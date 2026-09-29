@@ -1,0 +1,61 @@
+variables:
+  # `showDateTime` will show the passed time in milliseconds. You need to specify `--batch-mode` to make this work.
+  MAVEN_OPTS: >-
+    -Dhttps.protocols=TLSv1.2
+    -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+    -Dorg.slf4j.simpleLogger.showDateTime=true
+    -Djava.awt.headless=true
+
+  # As of Maven 3.3.0 instead of this you MAY define these options in `.mvn/maven.config` so the same config is used
+  # when running from the command line.
+  # As of Maven 3.6.1, the use of `--no-tranfer-progress` (or `-ntp`) suppresses download and upload messages. The use
+  # of the `Slf4jMavenTransferListener` is no longer necessary.
+  # `installAtEnd` and `deployAtEnd` are only effective with recent version of the corresponding plugins.
+  MAVEN_CLI_OPTS: >-
+    --batch-mode
+    --errors
+    --fail-at-end
+    --show-version
+    --no-transfer-progress
+    --no-snapshot-updates
+  #   -DinstallAtEnd=true
+  #   -DdeployAtEnd=true
+
+stages:
+  - compile_test_package_and_publish
+
+# Cache downloaded dependencies and plugins between builds.
+# To keep cache across branches add 'key: "$CI_JOB_NAME"'
+# Be aware that `mvn deploy` will install the built jar into this repository. If you notice your cache size
+# increasing, consider adding `-Dmaven.install.skip=true` to `MAVEN_OPTS` or in `.mvn/maven.config`
+cache:
+  key: "maven-$CI_COMMIT_REF_SLUG"
+  paths:
+    - .m2/repository/
+
+compile_test_package_and_publish:
+  stage: compile_test_package_and_publish
+  image: gitlab-edu.supsi.ch:5050/dti-isin/labingsw/common:maven3java21
+  script:
+    - cd backend
+    - 'JAVA_HOME=/root/.local/share/java mvn $MAVEN_CLI_OPTS clean'
+    - 'JAVA_HOME=/root/.local/share/java mvn $MAVEN_CLI_OPTS test'
+    - 'JAVA_HOME=/root/.local/share/java mvn $MAVEN_CLI_OPTS -DskipTests install'
+    - 'cd ..'
+    - 'cd frontend'
+    - 'Xvfb :99 -screen 0 1920x1080x16 &'
+    - 'DISPLAY=:99 JAVA_HOME=/root/.local/share/java mvn $MAVEN_CLI_OPTS clean'
+    - 'DISPLAY=:99 JAVA_HOME=/root/.local/share/java mvn $MAVEN_CLI_OPTS test'
+    - 'DISPLAY=:99 JAVA_HOME=/root/.local/share/java mvn $MAVEN_CLI_OPTS -DskipTests package -Pgui'
+    - 'DISPLAY=:99 JAVA_HOME=/root/.local/share/java mvn $MAVEN_CLI_OPTS -DskipTests package -Pcli'
+#    - 'mvn $MAVEN_CLI_OPTS jacoco:report'
+    - 'cd ..'
+  artifacts:
+    paths:
+      - backend/target/*-backend.jar
+      - frontend/target/*-jar-with-dependencies.jar
+#      - frontend/target/site/jacoco/*
+    expire_in: 1 hour
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /release\/.*/ ||  $CI_COMMIT_TAG =~ /^v\d+\.\d+$/ || $CI_COMMIT_BRANCH == "sprint/\d{2}"
+

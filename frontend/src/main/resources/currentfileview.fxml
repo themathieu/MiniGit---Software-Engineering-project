@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.geometry.Insets?>
+<HBox fx:id="currentFileContainerPane" alignment="BASELINE_LEFT" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1">
+<padding>
+    <Insets top="7" right="7" bottom="7" left="7"/>
+</padding>
+<Label fx:id="currentFileLabel" text="File"/>
+<Label fx:id="currentFileColon" text=":"/>
+<Region prefWidth="11" minWidth="11" maxWidth="11"/>
+<Label fx:id="currentFileName" text="current file name" style="-fx-text-fill: rgb(128, 128, 128);"/>
+</HBox>
