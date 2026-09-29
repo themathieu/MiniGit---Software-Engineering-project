@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<ToolBar fx:id="toolBar" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1">
+    <Button fx:id="newButton" mnemonicParsing="false" disable="false" text="New repository..."/>
+    <Button fx:id="saveButton" mnemonicParsing="false" disable="true" text="Save repository"/>
+    <Button fx:id="saveAsButton" mnemonicParsing="false" disable="true" text="Save repository as..."/>
+    <Separator fx:id="sep1" orientation="VERTICAL"/>
+    <Button fx:id="newBranchButton" mnemonicParsing="false" disable="true" text="New branch..."/>
+    <Separator fx:id="sep2" orientation="VERTICAL"/>
+    <Button fx:id="newFileButton" mnemonicParsing="false" disable="true" text="New file..."/>
+    <Button fx:id="editFileButton" mnemonicParsing="false" disable="true" text="Edit file"/>
+    <Button fx:id="saveFileButton" mnemonicParsing="false" disable="true" text="Save file"/>
+    <Button fx:id="resetButton" mnemonicParsing="false" disable="true" text="Reset file"/>
+    <Button fx:id="deleteFileButton" mnemonicParsing="false" disable="true" text="Delete file"/>
+</ToolBar>

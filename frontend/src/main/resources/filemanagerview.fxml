@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.collections.FXCollections?>
+<?import javafx.scene.control.ListView?>
+<?import java.lang.String?>
+<ListView fx:id="fileManagerView" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <items>
+        <FXCollections fx:factory="observableArrayList">
+            <String fx:value="file_01.txt"/>
+            <String fx:value="file_02.txt"/>
+            <String fx:value="file_03.txt"/>
+            <String fx:value="file_04.txt"/>
+            <String fx:value="file_05.txt"/>
+            <String fx:value="file_06.txt"/>
+            <String fx:value="file_07.txt"/>
+            <String fx:value="file_08.txt"/>
+            <String fx:value="file_09.txt"/>
+            <String fx:value="file_10.txt"/>
+            <String fx:value="file_11.txt"/>
+            <String fx:value="file_12.txt"/>
+            <String fx:value="file_13.txt"/>
+            <String fx:value="file_14.txt"/>
+            <String fx:value="file_15.txt"/>
+            <String fx:value="file_16.txt"/>
+            <String fx:value="file_17.txt"/>
+            <String fx:value="file_18.txt"/>
+            <String fx:value="file_19.txt"/>
+        </FXCollections>
+    </items>
+</ListView>
