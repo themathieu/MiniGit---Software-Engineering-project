@@ -1,4 +1,4 @@
-package ch.supsi.minigit.backend.dataaccess;
+package ch.supsi.minigit.backend.business.dataaccess;
 
 import ch.supsi.minigit.backend.business.entity.ExampleEntity;
 import ch.supsi.minigit.backend.dataaccess.db.config.JpaManager;
