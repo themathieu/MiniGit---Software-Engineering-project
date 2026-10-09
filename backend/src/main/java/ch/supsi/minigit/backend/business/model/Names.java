@@ -5,7 +5,7 @@ import ch.supsi.minigit.backend.business.exception.DomainException;
 /**
  * A class that validates the names of every artifact (repositories, branches, later files)
  */
-public class Names {
+final class Names {
     static final String BLANK_NAME_KEY = "error.name.blank";
 
     private Names() {
