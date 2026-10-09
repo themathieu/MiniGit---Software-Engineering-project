@@ -31,4 +31,12 @@ public class BranchTest {
     void toStringIsTheName() throws DomainException {
         assertEquals("dev", new Branch("dev").toString());
     }
+
+    @Test
+    void constructorRejectsNamesWithIllegalCharacters() {
+        for (String invalid : new String[]{"a b", "feature/x", "a:b", ".."}) {
+            DomainException e = assertThrows(DomainException.class, () -> new Branch(invalid));
+            assertEquals(Names.INVALID_NAME_KEY, e.getMessageKey());
+        }
+    }
 }
