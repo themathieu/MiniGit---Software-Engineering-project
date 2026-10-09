@@ -63,6 +63,20 @@ class RepositoryTest {
         assertEquals(new Branch("main"), repo.getCurrentBranch());
     }
 
+    @Test
+    void constructorRejectsNamesWithIllegalCharacters() {
+        for (String invalid : new String[]{"a b", "a/b", "a\\b", "a:b", "a*b", "a?b", "a\"b", "a<b", "a>b", "a|b", "a\tb", ".", ".."}) {
+            DomainException e = assertThrows(DomainException.class, () -> new Repository(invalid));
+            assertEquals(Names.INVALID_NAME_KEY, e.getMessageKey());
+            assertEquals(List.of(invalid), e.getParameters());
+        }
+    }
 
+    @Test
+    void constructorAcceptsNamesWithLettersDigitsDotUnderscoreAndDash() throws DomainException {
+        for (String valid : new String[]{"project", "my-repo_2", "repo.v1", "pablè", ".supsi"}) {
+            assertEquals(valid, new Repository(valid).getName());
+        }
+    }
 
 }
