@@ -1,4 +1,4 @@
-package ch.supsi.minigit.backend.business;
+package ch.supsi.minigit.backend.application;
 
 import org.junit.jupiter.api.Test;
 import java.util.List;

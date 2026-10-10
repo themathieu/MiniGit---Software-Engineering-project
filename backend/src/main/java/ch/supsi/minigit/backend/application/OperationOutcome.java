@@ -1,4 +1,4 @@
-package ch.supsi.minigit.backend.business;
+package ch.supsi.minigit.backend.application;
 
 import java.util.List;
 import java.util.Objects;
