@@ -1,6 +1,7 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
+import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.model.AbstractModel;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import javafx.fxml.FXML;
@@ -9,6 +10,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.TextInputDialog;
 
 import java.io.IOException;
 import java.net.URL;
@@ -88,14 +90,21 @@ public class MenuBarViewFxml implements ControlledFxView {
     }
 
     private void createBehaviour(HashMap<String, Command> commands) {
-        // new
-        this.newMenuItem.setOnAction(event -> commands.get("newFileSystem").execute());
+        NewRepositoryCommand newRepoCommand = (NewRepositoryCommand) commands.get("newRepositoryCommand");
 
-        // save
+        this.newMenuItem.setOnAction(event -> {
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle("New Repository");
+            dialog.setHeaderText("Create a new repository");
+            dialog.setContentText("Repository name:");
+
+            dialog.showAndWait().ifPresent(name -> {
+                newRepoCommand.setRepositoryName(name);
+                newRepoCommand.execute();
+            });
+        });
+
         this.saveMenuItem.setOnAction(event -> commands.get("saveFileSystem").execute());
-
-        // add event handlers for all necessary menu items
-        // ...
     }
 
     @Override

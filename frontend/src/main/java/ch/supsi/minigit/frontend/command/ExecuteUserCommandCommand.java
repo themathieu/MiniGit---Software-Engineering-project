@@ -1,14 +1,14 @@
 package ch.supsi.minigit.frontend.command;
 
-import ch.supsi.minigit.frontend.controller.CommandExecutionController;
+import ch.supsi.minigit.frontend.controller.CommandEventController;
 
 public class ExecuteUserCommandCommand implements Command {
 
-    final private CommandExecutionController receiver;
+    final private CommandEventController receiver;
 
     private String userCommand;
 
-    public ExecuteUserCommandCommand(CommandExecutionController receiver) {
+    public ExecuteUserCommandCommand(CommandEventController  receiver) {
         this.receiver = receiver;
     }
 

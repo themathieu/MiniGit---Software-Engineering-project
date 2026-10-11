@@ -1,12 +1,14 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
+import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.model.AbstractModel;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToolBar;
 
 import java.io.IOException;
@@ -69,17 +71,27 @@ public class ToolBarViewFxml implements ControlledFxView {
         this.miniGitModel = (MiniGitModel) model;
     }
 
-    private void createBehaviour(HashMap<String, Command> commands) {
-        // new
-        this.newButton.setOnAction(event -> commands.get("newRepository").execute());
-
-        // save
-        this.saveButton.setOnAction(event -> commands.get("saveRepository").execute());
-    }
-
     @Override
     public Node getNode() {
         return this.toolBar;
+    }
+
+    private void createBehaviour(HashMap<String, Command> commands) {
+        NewRepositoryCommand newRepoCommand = (NewRepositoryCommand) commands.get("newRepositoryCommand");
+
+        this.newButton.setOnAction(event -> {
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle("New Repository");
+            dialog.setHeaderText("Create a new repository");
+            dialog.setContentText("Repository name:");
+
+            dialog.showAndWait().ifPresent(name -> {
+                newRepoCommand.setRepositoryName(name);
+                newRepoCommand.execute();
+            });
+        });
+
+        this.saveButton.setOnAction(event -> commands.get("saveRepository").execute());
     }
 
     @Override

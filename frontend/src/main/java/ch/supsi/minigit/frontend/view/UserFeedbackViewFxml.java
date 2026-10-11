@@ -100,6 +100,14 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
 
         Text timeStampText = new Text("command executed on..." + dateFormat.format(date) + "\n");
         this.userFeedbackBar.getChildren().add(timeStampText);
+
+        this.miniGitModel.getLastOutcome().ifPresent(outcome -> {
+            this.appendTranslatedMessage(
+                    outcome.messageKey(),
+                    outcome.success(),
+                    outcome.parameters().toArray()
+            );
+        });
     }
 
 }

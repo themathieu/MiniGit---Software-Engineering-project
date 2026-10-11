@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
+import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.controller.ApplicationController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
@@ -59,6 +60,9 @@ public class MainFx extends Application {
 
         Command executeUserCommandCommand = new ExecuteUserCommandCommand(this.commandExecutionController);
         commands.put("executeUserCommandCommand", executeUserCommandCommand);
+
+        Command newRepositoryCommand = new NewRepositoryCommand(this.repositoryController);
+        commands.put("newRepositoryCommand", newRepositoryCommand);
 
         // SCAFFOLDING of M-V-C
         this.menuBarView.initialize(commands, this.miniGitModel);
