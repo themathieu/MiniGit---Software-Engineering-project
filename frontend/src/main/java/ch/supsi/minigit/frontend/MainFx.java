@@ -4,6 +4,7 @@ import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
 import ch.supsi.minigit.frontend.controller.ApplicationController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
+import ch.supsi.minigit.frontend.controller.RepositoryController;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
@@ -33,7 +34,7 @@ public class MainFx extends Application {
     final private UncontrolledFxView userFeedbackView;
     final private ApplicationController applicationController;
     final private CommandExecutionController commandExecutionController;
-
+    final private RepositoryController repositoryController;
     public MainFx() {
         // MODELS
         this.miniGitModel = MiniGitModel.getInstance();
@@ -51,6 +52,7 @@ public class MainFx extends Application {
         // CONTROLLERS
         this.applicationController = ApplicationController.getInstance();
         this.commandExecutionController = CommandExecutionController.getInstance();
+        this.repositoryController = RepositoryController.getInstance();
 
         // COMMANDS
         HashMap<String, Command> commands = new HashMap<>();
@@ -78,6 +80,12 @@ public class MainFx extends Application {
                 this.commandLineView,
                 this.userFeedbackView
         ));
+
+        this.repositoryController.initialize(List.of(
+                this.currentBranchView,
+                this.userFeedbackView
+        ));
+
     }
 
     @Override

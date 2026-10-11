@@ -22,7 +22,7 @@ public class  MiniGitControllerFacade {
     }
 
     //only testing purposes
-    MiniGitControllerFacade(MiniGitApplication application) {
+    protected MiniGitControllerFacade(MiniGitApplication application) {
         this.application = application;
     }
 
