@@ -17,6 +17,8 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
 
     private String currentRepositoryName;
 
+    private String currentBranchName;
+
     private OperationOutcome lastOperationOutcome;
 
     private final Map<String, String> fileContents = new LinkedHashMap<>();
@@ -67,6 +69,10 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         return Optional.ofNullable(currentRepositoryName);
     }
 
+    public Optional<String> getCurrentBranchName() {
+        return Optional.ofNullable(currentBranchName);
+    }
+
     public Optional<OperationOutcome> getLastOutcome() {
         return Optional.ofNullable(lastOperationOutcome);
     }
@@ -78,6 +84,7 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
 
         if (outcome.success()) {
             this.currentRepositoryName = name;
+            this.currentBranchName = "main";
         }
         return outcome;
     }

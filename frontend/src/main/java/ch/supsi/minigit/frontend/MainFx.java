@@ -49,6 +49,7 @@ public class MainFx extends Application {
         this.currentFileView = CurrentFileViewFxml.getInstance();
         this.textEditorView = TextEditorViewFxml.getInstance();
         this.userFeedbackView = UserFeedbackViewFxml.getInstance();
+        this.currentBranchView.initialize(this.miniGitModel);
 
         // CONTROLLERS
         this.applicationController = ApplicationController.getInstance();

@@ -33,6 +33,7 @@ class MiniGitModelTest {
         assertTrue(outcome.success());
         assertEquals("repository.created", outcome.messageKey());
         assertEquals("project", model.getCurrentRepositoryName().orElseThrow());
+        assertEquals("main", model.getCurrentBranchName().orElseThrow());
         assertSame(outcome, model.getLastOutcome().orElseThrow());
     }
 

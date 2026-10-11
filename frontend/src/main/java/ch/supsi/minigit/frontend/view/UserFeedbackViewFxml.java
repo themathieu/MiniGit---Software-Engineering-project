@@ -95,11 +95,6 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
     public void update() {
         // get your data from the model, if needed
         // then update this view here
-        DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
-        Date date = new Date(System.currentTimeMillis());
-
-        Text timeStampText = new Text("command executed on..." + dateFormat.format(date) + "\n");
-        this.userFeedbackBar.getChildren().add(timeStampText);
 
         this.miniGitModel.getLastOutcome().ifPresent(outcome -> {
             this.appendTranslatedMessage(
