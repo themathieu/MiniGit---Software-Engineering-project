@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.entity.ExampleEntity;
 import ch.supsi.minigit.backend.dataaccess.db.config.JpaManager;
 import ch.supsi.minigit.backend.dataaccess.db.repository.ExampleDao;
@@ -13,8 +14,20 @@ public class  MiniGitControllerFacade {
 
     private static MiniGitControllerFacade myself;
 
+    private final MiniGitApplication application;
+
     protected MiniGitControllerFacade() {
+        this(new MiniGitApplicationImpl(new DefaultRepositoryService()));
         this.initPersistence();
+    }
+
+    //only testing purposes
+    MiniGitControllerFacade(MiniGitApplication application) {
+        this.application = application;
+    }
+
+    public OperationOutcome createRepository(String name) {
+        return application.createRepository(name);
     }
 
     private void initPersistence() {
