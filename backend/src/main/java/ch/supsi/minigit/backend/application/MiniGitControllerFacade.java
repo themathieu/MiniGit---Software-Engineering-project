@@ -5,7 +5,7 @@ import ch.supsi.minigit.backend.business.entity.ExampleEntity;
 import ch.supsi.minigit.backend.dataaccess.db.config.JpaManager;
 import ch.supsi.minigit.backend.dataaccess.db.repository.ExampleDao;
 
-public class  MiniGitControllerFacade {
+public class MiniGitControllerFacade {
 
     // this class implements the façade design pattern
     // it is the backend's façade

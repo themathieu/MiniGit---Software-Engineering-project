@@ -7,6 +7,9 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 
 import java.io.IOException;
 import java.net.URL;
@@ -29,7 +32,7 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
     private ScrollPane userFeedbackBarContainerPane;
 
     @FXML
-    private TextArea userFeedbackBar;
+    private TextFlow userFeedbackBar;
 
     private UserFeedbackViewFxml() {}
 
@@ -55,8 +58,9 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
 
     @Override
     public void initialize(AbstractModel model) {
-        this.userFeedbackBar.appendText("\n");
         this.miniGitModel = (MiniGitModel) model;
+        this.userFeedbackBar.getChildren().add(new Text("This is the user feedback area...\n"));
+
     }
 
     @Override
@@ -69,7 +73,7 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
         this.bundle = ResourceBundle.getBundle("i18n.messages", newLanguage);
     }
 
-    public void appendTranslatedMessage(String key, Object... parameters) {
+    public void appendTranslatedMessage(String key, boolean success, Object... parameters) {
         String messageTemplate = this.bundle.getString(key);
 
         String formattedMessage = messageTemplate;
@@ -77,7 +81,14 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
             formattedMessage = MessageFormat.format(messageTemplate, parameters);
         }
 
-        this.userFeedbackBar.appendText(formattedMessage + "\n");
+        Text textNode = new Text(formattedMessage + "\n");
+        if(success)
+            textNode.setFill(Color.DARKGREEN);
+        else
+            textNode.setFill(Color.RED);
+
+        this.userFeedbackBar.getChildren().add(textNode);
+        this.userFeedbackBarContainerPane.setVvalue(1.0);
     }
 
     @Override
@@ -86,9 +97,9 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
         // then update this view here
         DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
         Date date = new Date(System.currentTimeMillis());
-        this.userFeedbackBar.appendText("command executed on..." + dateFormat.format(date) + "\n");
-        this.appendTranslatedMessage("repository.created", "TestRepo");
-        this.appendTranslatedMessage("error.name.invalid", "nome-sbagliato!");
+
+        Text timeStampText = new Text("command executed on..." + dateFormat.format(date) + "\n");
+        this.userFeedbackBar.getChildren().add(timeStampText);
     }
 
 }
