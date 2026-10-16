@@ -1,3 +1,4 @@
+package ch.supsi.minigit.frontend.i18n;
 
 import org.junit.jupiter.api.Test;
 

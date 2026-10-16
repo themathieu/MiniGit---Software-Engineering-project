@@ -1,4 +1,5 @@
-import ch.supsi.minigit.frontend.view.UserFeedbackViewFxml;
+package ch.supsi.minigit.frontend.view;
+
 import javafx.application.Platform;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
