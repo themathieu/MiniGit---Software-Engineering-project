@@ -30,6 +30,10 @@ public class MiniGitControllerFacade {
         return application.createRepository(name);
     }
 
+    public boolean hasActiveRepository() {
+        return application.hasActiveRepository();
+    }
+
     private void initPersistence() {
         try {
             // Initializes JPA and connects to PostgreSQL Docker container (applies hbm2ddl.auto = update)

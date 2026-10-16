@@ -69,4 +69,29 @@ class MiniGitModelTest {
 
         assertEquals("second", model.getCurrentRepositoryName().orElseThrow());
     }
+
+    @Test
+    void hasActiveRepositoryIsFalseAtStartup() {
+        MiniGitModel model = newModel();
+
+        assertFalse(model.hasActiveRepository());
+    }
+
+    @Test
+    void hasActiveRepositoryIsTrueAfterASuccessfulCreation() {
+        MiniGitModel model = newModel();
+
+        model.createRepository("project");
+
+        assertTrue(model.hasActiveRepository());
+    }
+
+    @Test
+    void hasActiveRepositoryStaysFalseAfterAFailedCreation() {
+        MiniGitModel model = newModel();
+
+        model.createRepository("bad/name");
+
+        assertFalse(model.hasActiveRepository());
+    }
 }

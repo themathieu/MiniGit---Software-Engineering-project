@@ -22,4 +22,9 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
             return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
         }
     }
+
+    @Override
+    public boolean hasActiveRepository() {
+        return repositoryService.getCurrentRepository().isPresent();
+    }
 }

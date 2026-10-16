@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 public class MiniGitControllerFacadeTest {
 
@@ -13,8 +14,9 @@ public class MiniGitControllerFacadeTest {
     @Test
     void createRepositoryReturnsTheOutcomeOfTheApplicationLayer() {
         OperationOutcome expected = OperationOutcome.success("repository.created", "project");
-        MiniGitApplication fakeApplication = name -> expected;
-        MiniGitControllerFacade facade = new MiniGitControllerFacade(fakeApplication);
+        MiniGitApplication application = mock(MiniGitApplication.class);
+        when(application.createRepository("project")).thenReturn(expected);
+        MiniGitControllerFacade facade = new MiniGitControllerFacade(application);
 
         OperationOutcome outcome = facade.createRepository("project");
 
@@ -54,6 +56,26 @@ public class MiniGitControllerFacadeTest {
         assertTrue(outcome.isError());
         assertEquals("error.name.invalid", outcome.messageKey());
         assertEquals(List.of("bad/name"), outcome.parameters());
+    }
+
+    @Test
+    void hasActiveRepositoryDelegatesToTheApplicationLayer() {
+        MiniGitApplication application = mock(MiniGitApplication.class);
+        when(application.hasActiveRepository()).thenReturn(true);
+        MiniGitControllerFacade facade = new MiniGitControllerFacade(application);
+
+        assertTrue(facade.hasActiveRepository());
+        verify(application).hasActiveRepository();
+    }
+
+    @Test
+    void hasActiveRepositoryIsTrueOnlyAfterACreation() {
+        MiniGitControllerFacade facade = new MiniGitControllerFacade(
+                new MiniGitApplicationImpl(new DefaultRepositoryService()));
+
+        assertFalse(facade.hasActiveRepository());
+        facade.createRepository("project");
+        assertTrue(facade.hasActiveRepository());
     }
 
 

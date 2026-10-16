@@ -69,6 +69,10 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         return Optional.ofNullable(currentRepositoryName);
     }
 
+    public boolean hasActiveRepository() {
+        return backend.hasActiveRepository();
+    }
+
     public Optional<String> getCurrentBranchName() {
         return Optional.ofNullable(currentBranchName);
     }
