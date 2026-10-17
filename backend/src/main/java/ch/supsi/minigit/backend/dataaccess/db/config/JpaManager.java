@@ -10,36 +10,17 @@ import java.util.function.Function;
 
 public class JpaManager {
 
-    private static JpaManager instance;
+    private final String persistenceUnitName;
 
-    private static String persistenceUnitName = "minigit-pu";
     private EntityManagerFactory entityManagerFactory;
 
-    private JpaManager() {
+    public JpaManager(String persistenceUnitName) {
+        this.persistenceUnitName = persistenceUnitName;
         this.entityManagerFactory = Persistence.createEntityManagerFactory(persistenceUnitName);
     }
 
-    public static synchronized JpaManager getInstance() {
-        if (instance == null) {
-            instance = new JpaManager();
-        }
-        return instance;
-    }
-
-    /**
-     * Allows configuring a different persistence unit name (e.g., for testing).
-     * Must be called before the first getInstance() or after close().
-     */
-    public static synchronized void setPersistenceUnitName(String name) {
-        if (instance != null) {
-            instance.close();
-            instance = null;
-        }
-        persistenceUnitName = name;
-    }
-
     public EntityManagerFactory getEntityManagerFactory() {
-        if (entityManagerFactory == null || !entityManagerFactory.isOpen()) {
+        if(entityManagerFactory == null || !entityManagerFactory.isOpen()) {
             entityManagerFactory = Persistence.createEntityManagerFactory(persistenceUnitName);
         }
         return entityManagerFactory;
@@ -94,6 +75,5 @@ public class JpaManager {
         if (entityManagerFactory != null && entityManagerFactory.isOpen()) {
             entityManagerFactory.close();
         }
-        instance = null;
     }
 }

@@ -16,10 +16,6 @@ public abstract class AbstractJpaDao<T, ID> implements GenericDao<T, ID> {
     private final Class<T> entityClass;
     protected final JpaManager jpaManager;
 
-    protected AbstractJpaDao(Class<T> entityClass) {
-        this.entityClass = entityClass;
-        this.jpaManager = JpaManager.getInstance();
-    }
 
     protected AbstractJpaDao(Class<T> entityClass, JpaManager jpaManager) {
         this.entityClass = entityClass;

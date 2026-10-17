@@ -1,4 +1,4 @@
-package ch.supsi.minigit.backend.business.dataaccess;
+package ch.supsi.minigit.backend.dataaccess;
 
 import ch.supsi.minigit.backend.business.entity.ExampleEntity;
 import ch.supsi.minigit.backend.dataaccess.db.config.JpaManager;
@@ -20,8 +20,7 @@ class ExampleDaoTest {
 
     @BeforeAll
     static void setUpAll() {
-        JpaManager.setPersistenceUnitName("minigit-test-pu");
-        jpaManager = JpaManager.getInstance();
+        jpaManager = new JpaManager("minigit-test-pu");
     }
 
     @AfterAll

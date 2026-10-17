@@ -1,7 +1,6 @@
 package ch.supsi.minigit.frontend.model;
 
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
-import ch.supsi.minigit.backend.application.MiniGitControllerFacade;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import org.junit.jupiter.api.Test;

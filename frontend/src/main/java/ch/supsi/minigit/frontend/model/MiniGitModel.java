@@ -1,6 +1,5 @@
 package ch.supsi.minigit.frontend.model;
 
-import ch.supsi.minigit.backend.application.MiniGitControllerFacade;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 
 import java.util.LinkedHashMap;

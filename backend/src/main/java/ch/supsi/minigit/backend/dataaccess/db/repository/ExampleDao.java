@@ -14,9 +14,6 @@ import java.util.Optional;
  */
 public class ExampleDao extends AbstractJpaDao<ExampleEntity, Long> {
 
-    public ExampleDao() {
-        super(ExampleEntity.class);
-    }
 
     public ExampleDao(JpaManager jpaManager) {
         super(ExampleEntity.class, jpaManager);
