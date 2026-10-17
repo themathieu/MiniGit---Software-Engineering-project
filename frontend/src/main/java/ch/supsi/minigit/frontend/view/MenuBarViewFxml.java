@@ -9,6 +9,8 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextInputDialog;
+
+import java.util.List;
 import java.util.Map;
 
 public class MenuBarViewFxml implements ControlledFxView {
@@ -84,12 +86,15 @@ public class MenuBarViewFxml implements ControlledFxView {
         return this.menuBar;
     }
 
+    // the menu items that make sense only with an active repository
+    private List<MenuItem> repositoryMenuItems() {
+        return List.of(saveMenuItem, saveAsMenuItem, newBranchMenuItem, newFileMenuItem, editFileMenuItem, saveFileMenutItem, resetFileMenuItem, deleteFileMenuItem);
+    }
+
     @Override
     public void update() {
-        // if needed...
-        // get your data from the model
-        // then update this view here
-        System.out.println(this.getClass().getSimpleName() + " updated on..." + System.currentTimeMillis());
+        boolean noRepository = !this.miniGitModel.hasActiveRepository();
+        this.repositoryMenuItems().forEach(item -> item.setDisable(noRepository));
     }
 
 }

@@ -80,7 +80,12 @@ public class MainFx extends Application {
         ));
 
         repositoryController.initialize(List.of(
+                this.menuBarView,
+                this.toolBarView,
+                this.commandLineView,
                 this.currentBranchView,
+                this.fileManagerView,
+                this.textEditorView,
                 this.userFeedbackView
         ));
 

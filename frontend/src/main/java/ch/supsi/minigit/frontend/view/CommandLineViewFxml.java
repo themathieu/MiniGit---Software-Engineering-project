@@ -54,9 +54,8 @@ public class CommandLineViewFxml implements ControlledFxView {
 
     @Override
     public void update() {
-        // get your data from the model, if needed
-        // then update this view here
-        System.out.println(this.getClass().getSimpleName() + " last command was..." + miniGitModel.getCurrentCommand());
+        // the text field and the button inherit the state of their container
+        this.commandLineContainerPane.setDisable(!this.miniGitModel.hasActiveRepository());
     }
 
 }

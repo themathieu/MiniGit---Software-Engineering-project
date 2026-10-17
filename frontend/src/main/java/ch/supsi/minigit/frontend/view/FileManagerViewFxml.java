@@ -99,7 +99,6 @@ public class FileManagerViewFxml implements ControlledFxView {
 
     @Override
     public void update() {
-        // ,,,
-        ;
+        this.fileManagerView.setDisable(!this.miniGitModel.hasActiveRepository());
     }
 }

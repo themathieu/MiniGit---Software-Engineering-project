@@ -8,6 +8,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToolBar;
+
+import java.util.List;
 import java.util.Map;
 
 public class ToolBarViewFxml implements ControlledFxView {
@@ -31,6 +33,8 @@ public class ToolBarViewFxml implements ControlledFxView {
     private Button editFileButton;
     @FXML
     private Button saveFileButton;
+    @FXML
+    private Button resetButton;
     @FXML
     private Button deleteFileButton;
     @FXML
@@ -66,12 +70,15 @@ public class ToolBarViewFxml implements ControlledFxView {
         this.saveButton.setOnAction(event -> commands.get("saveRepository").execute());
     }
 
+    // the buttons that make sense only with an active repository
+    private List<Button> repositoryButtons() {
+        return List.of(saveButton, saveAsButton, newBranchButton, newFileButton, editFileButton, saveFileButton, resetButton, deleteFileButton);
+    }
+
     @Override
     public void update() {
-        // if needed...
-        // get your data from the model
-        // then update this view here
-        System.out.println(this.getClass().getSimpleName() + " updated on..." + System.currentTimeMillis());
+        boolean hasActiveRepository = miniGitModel.hasActiveRepository();
+        this.repositoryButtons().forEach(button -> button.setDisable(!hasActiveRepository));
     }
 
 }

@@ -42,8 +42,7 @@ public class TextEditorViewFxml implements ControlledFxView {
 
     @Override
     public void update() {
-        // ...
-        ;
+        this.textEditorContainerPane.setDisable(!this.miniGitModel.hasActiveRepository());
     }
 
 }
