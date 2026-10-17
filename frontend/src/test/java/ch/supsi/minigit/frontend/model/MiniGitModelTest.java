@@ -1,18 +1,50 @@
 package ch.supsi.minigit.frontend.model;
 
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class MiniGitModelTest {
 
     private static MiniGitModel newModel() {
-        MiniGitControllerFacade facade =
-                new MiniGitControllerFacade(new MiniGitApplicationImpl(new DefaultRepositoryService())) {};
-        return new MiniGitModel(facade);
+        return new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+    }
+
+    @Test
+    void createRepositoryDelegatesToTheInjectedBackend() {
+        OperationOutcome expected = OperationOutcome.success("repository.created", "project");
+        MiniGitApplication backend = mock(MiniGitApplication.class);
+        when(backend.createRepository("project")).thenReturn(expected);
+        MiniGitModel model = new MiniGitModel(backend);
+
+        OperationOutcome outcome = model.createRepository("project");
+
+        assertSame(expected, outcome);
+        verify(backend).createRepository("project");
+    }
+
+    @Test
+    void hasActiveRepositoryDelegatesToTheInjectedBackend() {
+        MiniGitApplication backend = mock(MiniGitApplication.class);
+        when(backend.hasActiveRepository()).thenReturn(true);
+        MiniGitModel model = new MiniGitModel(backend);
+
+        assertTrue(model.hasActiveRepository());
+        verify(backend).hasActiveRepository();
+    }
+
+    @Test
+    void executeCommandStoresTheCurrentCommand() {
+        MiniGitModel model = newModel();
+
+        model.executeCommand("branch -l");
+
+        assertEquals("branch -l", model.getCurrentCommand());
     }
 
     @Test

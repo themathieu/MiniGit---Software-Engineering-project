@@ -1,41 +1,25 @@
 package ch.supsi.minigit.frontend.controller;
 
+import ch.supsi.minigit.frontend.model.CommandEventHandler;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import ch.supsi.minigit.frontend.view.DataView;
 
 import java.util.List;
 
-public class CommandExecutionController implements CommandEventController {
+public class CommandExecutionController extends AbstractEventController implements CommandEventController {
 
-    private static CommandExecutionController myself;
+    private final CommandEventHandler model;
 
-    private MiniGitModel miniGitModel;
-
-    private List<DataView> views;
-
-    protected CommandExecutionController() {
-        this.miniGitModel = MiniGitModel.getInstance();
-    }
-
-    public static CommandExecutionController getInstance() {
-        if (myself == null) {
-            myself = new CommandExecutionController();
-        }
-
-        return myself;
-    }
-
-    public void initialize(List<DataView> views) {
-        this.views = views;
+    protected CommandExecutionController(CommandEventHandler model) {
+        this.model = model;
     }
 
     @Override
     public void executeCommand(String command) {
-        // do whatever you must do to execute a command
-        miniGitModel.setCurrentCommand(command);
+        this.model.executeCommand(command);
 
         // then update your views
-        this.views.forEach(DataView::update);
+        this.updateViews();
     }
 
 }

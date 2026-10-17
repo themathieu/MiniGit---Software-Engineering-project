@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.model;
 
+import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 
 import java.util.LinkedHashMap;
@@ -8,9 +9,8 @@ import java.util.Optional;
 
 public class MiniGitModel extends AbstractModel implements CommandEventHandler, ApplicationEventHandler, RepositoryEventHandler {
 
-    private static MiniGitModel myself;
-
-    final private MiniGitControllerFacade backend;
+    /** The backend controller facade */
+    final private MiniGitApplication backend;
 
     private String currentCommand;
 
@@ -22,13 +22,7 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
 
     private final Map<String, String> fileContents = new LinkedHashMap<>();
 
-    protected MiniGitModel() {
-        this(MiniGitControllerFacade.getInstance());
-    }
-
-
-    // used by tests: injects the backend facade
-    protected MiniGitModel(MiniGitControllerFacade backend) {
+    public MiniGitModel(MiniGitApplication backend) {
         super();
         this.backend = backend;
         this.initDefaultFiles();
@@ -41,15 +35,6 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         fileContents.put("src/Main.java", "package ch.supsi.minigit;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello Git!\");\n    }\n}\n");
         fileContents.put("src/utils/Helper.java", "package ch.supsi.minigit.utils;\n\npublic class Helper {\n    public static String getVersion() {\n        return \"1.0.0\";\n    }\n}\n");
         fileContents.put(".gitignore", "target/\n*.class\n.DS_Store\n*.log\n");
-    }
-
-
-    public static MiniGitModel getInstance() {
-        if (myself == null) {
-            myself = new MiniGitModel();
-        }
-
-        return myself;
     }
 
     public String getFileContent(String path) {
