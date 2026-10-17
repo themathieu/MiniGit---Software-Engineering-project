@@ -1,5 +1,8 @@
 package ch.supsi.minigit.frontend;
 
+import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
@@ -19,12 +22,13 @@ import javafx.stage.Stage;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+// composition root of the GUI: the only place where backend and frontend objects are created and wired
 public class MainFx extends Application {
 
     public static final String APP_TITLE = "MiniGit";
 
-    final private MiniGitModel miniGitModel;
     final private ControlledFxView menuBarView;
     final private ControlledFxView toolBarView;
     final private ControlledFxView commandLineView;
@@ -33,60 +37,49 @@ public class MainFx extends Application {
     final private UncontrolledFxView currentFileView;
     final private ControlledFxView textEditorView;
     final private UncontrolledFxView userFeedbackView;
-    final private ApplicationController applicationController;
-    final private CommandExecutionController commandExecutionController;
-    final private RepositoryController repositoryController;
-    public MainFx() {
-        // MODELS
-        this.miniGitModel = MiniGitModel.getInstance();
 
-        // VIEWS
-        this.menuBarView = MenuBarViewFxml.getInstance();
-        this.toolBarView = ToolBarViewFxml.getInstance();
-        this.commandLineView = CommandLineViewFxml.getInstance();
-        this.currentBranchView = CurrentBranchViewFxml.getInstance();
-        this.fileManagerView = FileManagerViewFxml.getInstance();
-        this.currentFileView = CurrentFileViewFxml.getInstance();
-        this.textEditorView = TextEditorViewFxml.getInstance();
-        this.userFeedbackView = UserFeedbackViewFxml.getInstance();
-        this.currentBranchView.initialize(this.miniGitModel);
+    public MainFx() {
+        // BACKEND
+        MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+
+        // MODEL
+        MiniGitModel miniGitModel = new MiniGitModel(backend);
 
         // CONTROLLERS
-        this.applicationController = ApplicationController.getInstance();
-        this.commandExecutionController = CommandExecutionController.getInstance();
-        this.repositoryController = RepositoryController.getInstance();
+        ApplicationController applicationController = new ApplicationController(miniGitModel);
+        CommandExecutionController commandExecutionController = new CommandExecutionController(miniGitModel);
+        RepositoryController repositoryController = new RepositoryController(miniGitModel);
 
         // COMMANDS
-        HashMap<String, Command> commands = new HashMap<>();
+        Map<String, Command> commands = new HashMap<>();
+        commands.put("executeUserCommandCommand", new ExecuteUserCommandCommand(commandExecutionController));
+        commands.put("newRepositoryCommand", new NewRepositoryCommand(repositoryController));
 
-        Command executeUserCommandCommand = new ExecuteUserCommandCommand(this.commandExecutionController);
-        commands.put("executeUserCommandCommand", executeUserCommandCommand);
+        // VIEWS
+        this.menuBarView = new MenuBarViewFxml(commands, miniGitModel);
+        this.toolBarView = new ToolBarViewFxml(commands, miniGitModel);
+        this.commandLineView = new CommandLineViewFxml(commands, miniGitModel);
+        this.currentBranchView = new CurrentBranchViewFxml(miniGitModel);
+        this.fileManagerView = new FileManagerViewFxml(commands, miniGitModel);
+        this.currentFileView = new CurrentFileViewFxml(miniGitModel);
+        this.textEditorView = new TextEditorViewFxml(commands, miniGitModel);
+        this.userFeedbackView = new UserFeedbackViewFxml(miniGitModel);
 
-        Command newRepositoryCommand = new NewRepositoryCommand(this.repositoryController);
-        commands.put("newRepositoryCommand", newRepositoryCommand);
-
-        // SCAFFOLDING of M-V-C
-        this.menuBarView.initialize(commands, this.miniGitModel);
-        this.toolBarView.initialize(commands, this.miniGitModel);
-        this.commandLineView.initialize(commands, this.miniGitModel);
-        this.fileManagerView.initialize(commands, this.miniGitModel);
-        this.textEditorView.initialize(commands, this.miniGitModel);
-        this.userFeedbackView.initialize(this.miniGitModel);
-
-        this.applicationController.initialize(List.of(
+        applicationController.initialize(List.of(
                 this.menuBarView,
                 this.commandLineView,
                 this.userFeedbackView
         ));
 
-        this.commandExecutionController.initialize(List.of(
+        commandExecutionController.initialize(List.of(
                 this.menuBarView,
                 this.toolBarView,
                 this.commandLineView,
                 this.userFeedbackView
         ));
 
-        this.repositoryController.initialize(List.of(
+        repositoryController.initialize(List.of(
                 this.currentBranchView,
                 this.userFeedbackView
         ));

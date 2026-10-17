@@ -6,6 +6,9 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.frontend.model.MiniGitModel;
 
 import java.lang.reflect.Field;
 import java.util.Locale;
@@ -23,6 +26,10 @@ public class UserFeedbackViewFxmlTest {
         }
     }
 
+    private static UserFeedbackViewFxml newBar() {
+        return new UserFeedbackViewFxml(new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService())));
+    }
+
     private TextFlow getTextFlow(UserFeedbackViewFxml bar) throws Exception {
         Field field = UserFeedbackViewFxml.class.getDeclaredField("userFeedbackBar");
         field.setAccessible(true);
@@ -34,7 +41,7 @@ public class UserFeedbackViewFxmlTest {
     }
     @Test
     public void testAppendSuccessMessage() throws Exception {
-        UserFeedbackViewFxml bar = UserFeedbackViewFxml.getInstance();
+        UserFeedbackViewFxml bar = newBar();
         bar.setLanguage(Locale.ENGLISH);
         bar.appendTranslatedMessage("repository.created", true, "Test_Repo_Success");
         TextFlow textFlow = getTextFlow(bar);
@@ -45,7 +52,7 @@ public class UserFeedbackViewFxmlTest {
     }
     @Test
     public void testAppendErrorMessage() throws Exception {
-        UserFeedbackViewFxml bar = UserFeedbackViewFxml.getInstance();
+        UserFeedbackViewFxml bar = newBar();
         bar.setLanguage(Locale.ENGLISH);
         bar.appendTranslatedMessage("error.name.invalid", false, "NomeErrato*");
         TextFlow textFlow = getTextFlow(bar);
@@ -56,7 +63,7 @@ public class UserFeedbackViewFxmlTest {
     }
     @Test
     public void testLanguageSwitchToItalian() throws Exception {
-        UserFeedbackViewFxml bar = UserFeedbackViewFxml.getInstance();
+        UserFeedbackViewFxml bar = newBar();
         bar.setLanguage(Locale.ITALIAN);
         bar.appendTranslatedMessage("repository.created", true, "MioRepo");
         TextFlow textFlow = getTextFlow(bar);
@@ -64,5 +71,28 @@ public class UserFeedbackViewFxmlTest {
 
         assertTrue(lastText.getText().contains("Repository \"MioRepo\" creato."));
         assertEquals(Color.DARKGREEN, lastText.getFill());
+    }
+
+    @Test
+    public void updateShowsTheLastOutcomeOfTheModel() throws Exception {
+        MiniGitModel model = new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        UserFeedbackViewFxml bar = new UserFeedbackViewFxml(model);
+        bar.setLanguage(Locale.ENGLISH);
+        model.createRepository("project");
+
+        bar.update();
+
+        Text lastText = getLastTextNode(getTextFlow(bar));
+        assertTrue(lastText.getText().contains("Repository \"project\" created."));
+    }
+    @Test
+    public void eachInstanceHasItsOwnFeedbackArea() throws Exception {
+        UserFeedbackViewFxml first = newBar();
+        UserFeedbackViewFxml second = newBar();
+        first.setLanguage(Locale.ENGLISH);
+
+        first.appendTranslatedMessage("repository.created", true, "OnlyInFirst");
+
+        assertEquals(1, getTextFlow(second).getChildren().size());
     }
 }

@@ -2,25 +2,18 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
-import ch.supsi.minigit.frontend.model.AbstractModel;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextInputDialog;
-
-import java.io.IOException;
-import java.net.URL;
-import java.util.HashMap;
+import java.util.Map;
 
 public class MenuBarViewFxml implements ControlledFxView {
 
-    private static MenuBarViewFxml myself;
-
-    private MiniGitModel miniGitModel;
+    private final MiniGitModel miniGitModel;
 
     @FXML
     private MenuBar menuBar;
@@ -61,35 +54,14 @@ public class MenuBarViewFxml implements ControlledFxView {
     @FXML
     private MenuItem helpMenuItem;
 
-    private MenuBarViewFxml() {}
-
-    public static MenuBarViewFxml getInstance() {
-        if (myself == null) {
-            myself = new MenuBarViewFxml();
-
-            try {
-                URL fxmlUrl = MenuBarViewFxml.class.getResource("/menubar.fxml");
-                if (fxmlUrl != null) {
-                    FXMLLoader fxmlLoader = new FXMLLoader(fxmlUrl);
-                    fxmlLoader.setController(myself);
-                    fxmlLoader.load();
-                }
-
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return myself;
-    }
-
-    @Override
-    public void initialize(HashMap<String, Command> commands, AbstractModel model) {
+    public MenuBarViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
+        this.miniGitModel = miniGitModel;
+        FxmlViewLoader.load("/menubar.fxml", this);
         this.createBehaviour(commands);
-        this.miniGitModel = (MiniGitModel) model;
     }
 
-    private void createBehaviour(HashMap<String, Command> commands) {
+
+    private void createBehaviour(Map<String, Command> commands) {
         NewRepositoryCommand newRepoCommand = (NewRepositoryCommand) commands.get("newRepositoryCommand");
 
         this.newMenuItem.setOnAction(event -> {

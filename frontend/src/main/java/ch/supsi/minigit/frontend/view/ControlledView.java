@@ -1,13 +1,7 @@
 package ch.supsi.minigit.frontend.view;
 
-
-import ch.supsi.minigit.frontend.command.Command;
-import ch.supsi.minigit.frontend.model.AbstractModel;
-
-import java.util.HashMap;
-
+// a view with user actions: it receives its commands and the model through its constructor
 public interface ControlledView extends DataView {
 
-    void initialize(HashMap<String, Command> commands, AbstractModel model);
 
 }

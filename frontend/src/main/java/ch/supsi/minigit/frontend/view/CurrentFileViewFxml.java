@@ -16,8 +16,6 @@ import java.util.Date;
 
 public class CurrentFileViewFxml implements UncontrolledFxView {
 
-    private static CurrentFileViewFxml myself;
-
     private MiniGitModel miniGitModel;
 
     @FXML
@@ -29,32 +27,10 @@ public class CurrentFileViewFxml implements UncontrolledFxView {
     @FXML
     private Label currentFileName;
 
-    private CurrentFileViewFxml() {}
-
-    public static CurrentFileViewFxml getInstance() {
-        if (myself == null) {
-            myself = new CurrentFileViewFxml();
-
-            try {
-                URL fxmlUrl = CurrentFileViewFxml.class.getResource("/currentfileview.fxml");
-                if (fxmlUrl != null) {
-                    FXMLLoader fxmlLoader = new FXMLLoader(fxmlUrl);
-                    fxmlLoader.setController(myself);
-                    fxmlLoader.load();
-                }
-
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return myself;
-    }
-
-    @Override
-    public void initialize(AbstractModel model) {
+    public CurrentFileViewFxml(MiniGitModel miniGitModel) {
+        this.miniGitModel = miniGitModel;
+        FxmlViewLoader.load("/currentfileview.fxml", this);
         this.currentFileName.setText("current file name");
-        this.miniGitModel = (MiniGitModel) model;
     }
 
     @Override

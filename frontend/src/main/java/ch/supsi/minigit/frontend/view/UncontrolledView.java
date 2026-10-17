@@ -1,9 +1,7 @@
 package ch.supsi.minigit.frontend.view;
 
-import ch.supsi.minigit.frontend.model.AbstractModel;
+// a display-only view: it receives the model through its constructor
 
 public interface UncontrolledView extends DataView {
-
-    void initialize(AbstractModel model);
 
 }

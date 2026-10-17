@@ -2,24 +2,17 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
-import ch.supsi.minigit.frontend.model.AbstractModel;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToolBar;
-
-import java.io.IOException;
-import java.net.URL;
-import java.util.HashMap;
+import java.util.Map;
 
 public class ToolBarViewFxml implements ControlledFxView {
 
-    private static ToolBarViewFxml myself;
-
-    private MiniGitModel miniGitModel;
+    private final MiniGitModel miniGitModel;
 
     @FXML
     private ToolBar toolBar;
@@ -43,40 +36,19 @@ public class ToolBarViewFxml implements ControlledFxView {
     @FXML
     private Button preferencesButton;
 
-    private ToolBarViewFxml() {}
-
-    public static ToolBarViewFxml getInstance() {
-        if (myself == null) {
-            myself = new ToolBarViewFxml();
-
-            try {
-                URL fxmlUrl = ToolBarViewFxml.class.getResource("/toolbar.fxml");
-                if (fxmlUrl != null) {
-                    FXMLLoader fxmlLoader = new FXMLLoader(fxmlUrl);
-                    fxmlLoader.setController(myself);
-                    fxmlLoader.load();
-                }
-
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return myself;
-    }
-
-    @Override
-    public void initialize(HashMap<String, Command> commands, AbstractModel model) {
+    public ToolBarViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
+        this.miniGitModel = miniGitModel;
+        FxmlViewLoader.load("/toolbar.fxml", this);
         this.createBehaviour(commands);
-        this.miniGitModel = (MiniGitModel) model;
     }
+
 
     @Override
     public Node getNode() {
         return this.toolBar;
     }
 
-    private void createBehaviour(HashMap<String, Command> commands) {
+    private void createBehaviour(Map<String, Command> commands) {
         NewRepositoryCommand newRepoCommand = (NewRepositoryCommand) commands.get("newRepositoryCommand");
 
         this.newButton.setOnAction(event -> {

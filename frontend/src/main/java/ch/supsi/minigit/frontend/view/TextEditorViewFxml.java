@@ -12,10 +12,9 @@ import javafx.scene.control.TextArea;
 import java.io.IOException;
 import java.net.URL;
 import java.util.HashMap;
+import java.util.Map;
 
 public class TextEditorViewFxml implements ControlledFxView {
-
-    private static TextEditorViewFxml myself;
 
     private MiniGitModel miniGitModel;
 
@@ -25,34 +24,14 @@ public class TextEditorViewFxml implements ControlledFxView {
     @FXML
     private TextArea fileEditor;
 
-    private TextEditorViewFxml() {}
-
-    public static TextEditorViewFxml getInstance() {
-        if (myself == null) {
-            myself = new TextEditorViewFxml();
-
-            try {
-                URL fxmlUrl = TextEditorViewFxml.class.getResource("/texteditorview.fxml");
-                if (fxmlUrl != null) {
-                    FXMLLoader fxmlLoader = new FXMLLoader(fxmlUrl);
-                    fxmlLoader.setController(myself);
-                    fxmlLoader.load();
-                }
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return myself;
-    }
-
-    @Override
-    public void initialize(HashMap<String, Command> commands, AbstractModel model) {
+    public TextEditorViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
+        this.miniGitModel = miniGitModel;
+        FxmlViewLoader.load("/texteditorview.fxml", this);
         this.createBehaviour(commands);
-        this.miniGitModel = (MiniGitModel) model;
     }
 
-    private void createBehaviour(HashMap<String, Command> commands) {
+
+    private void createBehaviour(Map<String, Command> commands) {
         // ...
     }
 

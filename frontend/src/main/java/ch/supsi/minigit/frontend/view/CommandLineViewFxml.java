@@ -15,10 +15,9 @@ import javafx.scene.layout.HBox;
 import java.io.IOException;
 import java.net.URL;
 import java.util.HashMap;
+import java.util.Map;
 
 public class CommandLineViewFxml implements ControlledFxView {
-
-    private static CommandLineViewFxml myself;
 
     private MiniGitModel miniGitModel;
 
@@ -34,37 +33,14 @@ public class CommandLineViewFxml implements ControlledFxView {
     @FXML
     private Button enterButton;
 
-    private CommandLineViewFxml() {}
-
-    public static CommandLineViewFxml getInstance() {
-        if (myself == null) {
-            myself = new CommandLineViewFxml();
-
-            try {
-                URL fxmlUrl = CommandLineViewFxml.class.getResource("/commandlinebar.fxml");
-                if (fxmlUrl != null) {
-                    FXMLLoader fxmlLoader = new FXMLLoader(fxmlUrl);
-                    fxmlLoader.setController(myself);
-                    fxmlLoader.load();
-                }
-
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return myself;
-    }
-
-    @Override
-    public void initialize(HashMap<String, Command> commands, AbstractModel model) {
+    public CommandLineViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
+        this.miniGitModel = miniGitModel;
+        FxmlViewLoader.load("/commandlinebar.fxml", this);
         this.createBehaviour(commands);
-
-        // useful in case we need to fetch extra info from our filesystem model
-        this.miniGitModel = (MiniGitModel) model;
     }
 
-    private void createBehaviour(HashMap<String, Command> commands) {
+
+    private void createBehaviour(Map<String, Command> commands) {
         ExecuteUserCommandCommand command = (ExecuteUserCommandCommand) commands.get("executeUserCommandCommand");
 
         this.enterButton.setOnAction(event -> { command.setUserCommand(commandTextField.getText()); command.execute(); });

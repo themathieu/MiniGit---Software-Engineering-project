@@ -18,8 +18,6 @@ import java.util.Date;
 
 public class CurrentBranchViewFxml implements UncontrolledFxView {
 
-    private static CurrentBranchViewFxml myself;
-
     private MiniGitModel miniGitModel;
 
     @FXML
@@ -31,32 +29,10 @@ public class CurrentBranchViewFxml implements UncontrolledFxView {
     @FXML
     private Label currentBranchName;
 
-    private CurrentBranchViewFxml() {}
-
-    public static CurrentBranchViewFxml getInstance() {
-        if (myself == null) {
-            myself = new CurrentBranchViewFxml();
-
-            try {
-                URL fxmlUrl = CurrentBranchViewFxml.class.getResource("/currentbranchview.fxml");
-                if (fxmlUrl != null) {
-                    FXMLLoader fxmlLoader = new FXMLLoader(fxmlUrl);
-                    fxmlLoader.setController(myself);
-                    fxmlLoader.load();
-                }
-
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return myself;
-    }
-
-    @Override
-    public void initialize(AbstractModel model) {
+    public CurrentBranchViewFxml(MiniGitModel miniGitModel) {
+        this.miniGitModel = miniGitModel;
+        FxmlViewLoader.load("/currentbranchview.fxml", this);
         this.currentBranchName.setText("current branch name");
-        this.miniGitModel = (MiniGitModel) model;
     }
 
     @Override

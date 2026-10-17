@@ -15,10 +15,9 @@ import javafx.scene.input.MouseButton;
 import java.io.IOException;
 import java.net.URL;
 import java.util.HashMap;
+import java.util.Map;
 
 public class FileManagerViewFxml implements ControlledFxView {
-
-    private static FileManagerViewFxml myself;
 
     private MiniGitModel miniGitModel;
 
@@ -35,7 +34,9 @@ public class FileManagerViewFxml implements ControlledFxView {
 
     private MenuItem deleteMenuItem;
 
-    private FileManagerViewFxml() {
+    public FileManagerViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
+        this.miniGitModel = miniGitModel;
+
         this.editMenuItem = new MenuItem("Edit");
         this.saveMenuItem = new MenuItem("Save");
         this.resetMenuItem = new MenuItem("Reset");
@@ -48,34 +49,13 @@ public class FileManagerViewFxml implements ControlledFxView {
                 this.resetMenuItem,
                 this.deleteMenuItem
         );
-    }
 
-    public static FileManagerViewFxml getInstance() {
-        if (myself == null) {
-            myself = new FileManagerViewFxml();
-
-            try {
-                URL fxmlUrl = FileManagerViewFxml.class.getResource("/filemanagerview.fxml");
-                if (fxmlUrl != null) {
-                    FXMLLoader fxmlLoader = new FXMLLoader(fxmlUrl);
-                    fxmlLoader.setController(myself);
-                    fxmlLoader.load();
-                }
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return myself;
-    }
-
-    @Override
-    public void initialize(HashMap<String, Command> commands, AbstractModel model) {
+        FxmlViewLoader.load("/filemanagerview.fxml", this);
         this.createBehaviour(commands);
-        this.miniGitModel = (MiniGitModel) model;
     }
 
-    private void createBehaviour(HashMap<String, Command> commands) {
+
+    private void createBehaviour(Map<String, Command> commands) {
         // edit file
         this.fileManagerView.setOnMouseClicked(event -> {
             if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {

@@ -10,7 +10,7 @@ public class CommandExecutionController extends AbstractEventController implemen
 
     private final CommandEventHandler model;
 
-    protected CommandExecutionController(CommandEventHandler model) {
+    public CommandExecutionController(CommandEventHandler model) {
         this.model = model;
     }
 

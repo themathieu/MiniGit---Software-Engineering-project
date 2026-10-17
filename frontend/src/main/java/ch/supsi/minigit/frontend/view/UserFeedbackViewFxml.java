@@ -22,8 +22,6 @@ import java.util.ResourceBundle;
 
 public class UserFeedbackViewFxml implements UncontrolledFxView {
 
-    private static UserFeedbackViewFxml myself;
-
     private MiniGitModel miniGitModel;
 
     private ResourceBundle bundle = ResourceBundle.getBundle("i18n.messages", Locale.getDefault());
@@ -34,34 +32,13 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
     @FXML
     private TextFlow userFeedbackBar;
 
-    private UserFeedbackViewFxml() {}
-
-    public static UserFeedbackViewFxml getInstance() {
-        if (myself == null) {
-            myself = new UserFeedbackViewFxml();
-
-            try {
-                URL fxmlUrl = UserFeedbackViewFxml.class.getResource("/userfeedbackbar.fxml");
-                if (fxmlUrl != null) {
-                    FXMLLoader fxmlLoader = new FXMLLoader(fxmlUrl);
-                    fxmlLoader.setController(myself);
-                    fxmlLoader.load();
-                }
-
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return myself;
-    }
-
-    @Override
-    public void initialize(AbstractModel model) {
-        this.miniGitModel = (MiniGitModel) model;
+    public UserFeedbackViewFxml(MiniGitModel miniGitModel) {
+        this.miniGitModel = miniGitModel;
+        FxmlViewLoader.load("/userfeedbackbar.fxml", this);
         this.userFeedbackBar.getChildren().add(new Text("This is the user feedback area...\n"));
 
     }
+
 
     @Override
     public Node getNode() {
