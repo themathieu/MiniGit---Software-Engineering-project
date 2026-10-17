@@ -65,4 +65,22 @@ class DefaultRepositoryServiceTest {
         assertSame(first, service.getCurrentRepository().orElseThrow());
     }
 
+    @Test
+    void requireCurrentRepositoryRejectsTheOperationWhenNoRepositoryIsActive() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, service::requireCurrentRepository);
+
+        assertEquals("error.repository.none", e.getMessageKey());
+        assertEquals(List.of(), e.getParameters());
+    }
+
+    @Test
+    void requireCurrentRepositoryReturnsTheActiveRepository() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository("project");
+
+        assertSame(service.getCurrentRepository().orElseThrow(), service.requireCurrentRepository());
+    }
+
 }

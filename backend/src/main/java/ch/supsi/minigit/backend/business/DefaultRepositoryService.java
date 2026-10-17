@@ -18,4 +18,11 @@ public class DefaultRepositoryService implements RepositoryService {
     public Optional<Repository> getCurrentRepository() {
         return Optional.ofNullable(currentRepository);
     }
+
+    @Override
+    public Repository requireCurrentRepository() throws DomainException {
+        if(currentRepository == null)
+            throw new DomainException(NO_ACTIVE_REPOSITORY);
+        return currentRepository;
+    }
 }
