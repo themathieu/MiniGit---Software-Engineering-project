@@ -13,8 +13,7 @@ import ch.supsi.minigit.frontend.model.MiniGitModel;
 import java.lang.reflect.Field;
 import java.util.Locale;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class UserFeedbackViewFxmlTest {
 
@@ -94,5 +93,22 @@ public class UserFeedbackViewFxmlTest {
         first.appendTranslatedMessage("repository.created", true, "OnlyInFirst");
 
         assertEquals(1, getTextFlow(second).getChildren().size());
+    }
+
+    @Test
+    public void updateClearsFeedbackAreaOnOutputClearOutcome() throws Exception {
+        MiniGitModel model = new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        UserFeedbackViewFxml bar = new UserFeedbackViewFxml(model);
+        TextFlow textFlow = getTextFlow(bar);
+
+        assertFalse(textFlow.getChildren().isEmpty());
+
+        Field lastOutcomeField = MiniGitModel.class.getDeclaredField("lastOperationOutcome");
+        lastOutcomeField.setAccessible(true);
+        lastOutcomeField.set(model, ch.supsi.minigit.backend.application.OperationOutcome.success("output.clear"));
+
+        bar.update();
+
+        assertTrue(textFlow.getChildren().isEmpty(), "L'area deve essere vuota dopo il clear");
     }
 }

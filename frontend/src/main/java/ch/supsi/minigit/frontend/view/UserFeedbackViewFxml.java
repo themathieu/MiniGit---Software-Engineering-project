@@ -74,11 +74,14 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
         // then update this view here
 
         this.miniGitModel.consumeLastOutcome().ifPresent(outcome -> {
-            this.appendTranslatedMessage(
-                    outcome.messageKey(),
-                    outcome.success(),
-                    outcome.parameters().toArray()
-            );
+            if("output.clear".equals(outcome.messageKey()))
+                this.userFeedbackBar.getChildren().clear();
+            else
+                this.appendTranslatedMessage(
+                        outcome.messageKey(),
+                        outcome.success(),
+                        outcome.parameters().toArray()
+                );
         });
     }
 
