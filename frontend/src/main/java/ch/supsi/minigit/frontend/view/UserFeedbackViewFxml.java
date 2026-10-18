@@ -73,7 +73,7 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
         // get your data from the model, if needed
         // then update this view here
 
-        this.miniGitModel.getLastOutcome().ifPresent(outcome -> {
+        this.miniGitModel.consumeLastOutcome().ifPresent(outcome -> {
             this.appendTranslatedMessage(
                     outcome.messageKey(),
                     outcome.success(),

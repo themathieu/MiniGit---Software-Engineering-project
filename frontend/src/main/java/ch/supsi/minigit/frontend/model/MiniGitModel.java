@@ -77,6 +77,12 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         return outcome;
     }
 
+    public Optional<OperationOutcome> consumeLastOutcome() {
+        OperationOutcome outcome = this.lastOperationOutcome;
+        this.lastOperationOutcome = null;
+        return Optional.ofNullable(outcome);
+    }
+
     @Override
     public boolean save() {
         return false;
