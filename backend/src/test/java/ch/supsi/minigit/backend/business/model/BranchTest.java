@@ -39,4 +39,21 @@ public class BranchTest {
             assertEquals(Names.INVALID_NAME_KEY, e.getMessageKey());
         }
     }
+
+    @Test
+    void aNewBranchHasAnEmptyWorkingSet() throws DomainException {
+        Branch branch = new Branch("dev");
+
+        assertTrue(branch.getFiles().isEmpty());
+        assertTrue(branch.findFile("README.md").isEmpty());
+        assertFalse(branch.containsFile("README.md"));
+    }
+
+    @Test
+    void theWorkingSetCannotBeModifiedFromOutside() throws DomainException {
+        Branch branch = new Branch("dev");
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> branch.getFiles().add(new TextFile("README.md")));
+    }
 }

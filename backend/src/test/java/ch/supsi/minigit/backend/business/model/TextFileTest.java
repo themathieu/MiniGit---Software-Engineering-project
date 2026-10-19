@@ -1,0 +1,156 @@
+package ch.supsi.minigit.backend.business.model;
+
+import ch.supsi.minigit.backend.business.exception.DomainException;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class TextFileTest {
+
+    private static final Instant T0 = Instant.parse("2026-10-19T10:00:00Z");
+    private static final Instant T1 = Instant.parse("2026-10-19T11:30:00Z");
+
+
+    private static final class TestClock extends Clock {
+        private Instant now;
+
+        TestClock(Instant start) {
+            this.now = start;
+        }
+
+        void set(Instant instant) {
+            this.now = instant;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+
+    @Test
+    void aNewFileIsEmptyNeverCommittedAndNew() throws DomainException {
+        TextFile file = new TextFile("README.md", new TestClock(T0));
+
+        assertEquals("README.md", file.getName());
+        assertEquals("", file.getContent());
+        assertTrue(file.getCommittedContent().isEmpty());
+        assertEquals(FileState.NEW, file.getState());
+        assertEquals(T0, file.getLastModified());
+    }
+
+    @Test
+    void setContentReplacesTheWholeContentAndUpdatesTheModificationTime() throws DomainException {
+        TestClock clock = new TestClock(T0);
+        TextFile file = new TextFile("notes.txt", clock);
+        file.setContent("first version");
+
+        clock.set(T1);
+        file.setContent("second version");
+
+        assertEquals("second version", file.getContent());
+        assertEquals(T1, file.getLastModified());
+    }
+
+    @Test
+    void aFileStaysNewUntilItIsCommitted() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+
+        file.setContent("hello");
+
+        assertEquals(FileState.NEW, file.getState());
+    }
+
+    @Test
+    void aCommittedFileWithoutChangesIsUnchanged() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+        file.setContent("hello");
+
+        file.markCommitted();
+
+        assertEquals(FileState.UNCHANGED, file.getState());
+        assertEquals("hello", file.getCommittedContent().orElseThrow());
+    }
+
+    @Test
+    void anEmptyFileCanBeCommitted() throws DomainException {
+        TextFile file = new TextFile("empty.txt", new TestClock(T0));
+
+        file.markCommitted();
+
+        assertEquals(FileState.UNCHANGED, file.getState());
+        assertEquals("", file.getCommittedContent().orElseThrow());
+    }
+
+    @Test
+    void savingAfterACommitMakesTheFileModifiedWithoutTouchingTheCommittedVersion() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+        file.setContent("hello");
+        file.markCommitted();
+
+        file.setContent("hello world");
+
+        assertEquals(FileState.MODIFIED, file.getState());
+        assertEquals("hello world", file.getContent());
+        assertEquals("hello", file.getCommittedContent().orElseThrow());
+    }
+
+    @Test
+    void savingBackTheCommittedContentMakesTheFileUnchangedAgain() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+        file.setContent("hello");
+        file.markCommitted();
+        file.setContent("hello world");
+
+        file.setContent("hello");
+
+        assertEquals(FileState.UNCHANGED, file.getState());
+    }
+
+    @Test
+    void rejectsNullContent() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+
+        assertThrows(NullPointerException.class, () -> file.setContent(null));
+        assertEquals("", file.getContent());
+    }
+
+    @Test
+    void rejectsInvalidNames() {
+        DomainException blank = assertThrows(DomainException.class, () -> new TextFile(" "));
+        assertEquals(Names.BLANK_NAME_KEY, blank.getMessageKey());
+
+        DomainException invalid = assertThrows(DomainException.class, () -> new TextFile("src/Main.java"));
+        assertEquals(Names.INVALID_NAME_KEY, invalid.getMessageKey());
+    }
+
+    @Test
+    void rejectsANullClock() {
+        assertThrows(NullPointerException.class, () -> new TextFile("notes.txt", null));
+    }
+
+    @Test
+    void theDefaultConstructorUsesTheCurrentTime() throws DomainException {
+        Instant before = Instant.now();
+        TextFile file = new TextFile("notes.txt");
+        Instant after = Instant.now();
+
+        assertFalse(file.getLastModified().isBefore(before));
+        assertFalse(file.getLastModified().isAfter(after));
+    }
+}
