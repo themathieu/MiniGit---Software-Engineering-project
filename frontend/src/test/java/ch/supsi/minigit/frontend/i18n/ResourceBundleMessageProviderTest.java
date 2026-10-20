@@ -1,0 +1,64 @@
+package ch.supsi.minigit.frontend.i18n;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Locale;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ResourceBundleMessageProviderTest {
+
+    private static final String BUNDLE = "i18n.messages";
+
+    @Test
+    void returnsTheEnglishMessage() {
+        MessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.ENGLISH);
+
+        assertEquals("The name must not be blank.", messages.message("error.name.blank"));
+    }
+
+    @Test
+    void returnsTheItalianMessage() {
+        MessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.ITALIAN);
+
+        assertEquals("Il nome non può essere vuoto.", messages.message("error.name.blank"));
+    }
+
+    @Test
+    void acceptsALocaleWithACountry() {
+        MessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.forLanguageTag("it-CH"));
+
+        assertEquals("Il nome non può essere vuoto.", messages.message("error.name.blank"));
+    }
+
+    @Test
+    void insertsTheParameters() {
+        MessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.ENGLISH);
+
+        assertEquals("Repository \"project\" created.", messages.message("repository.created", List.of("project")));
+    }
+
+    @Test
+    void anUnsupportedLanguageFallsBackToEnglish() {
+        ResourceBundleMessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.GERMAN);
+
+        assertEquals("The name must not be blank.", messages.message("error.name.blank"));
+        assertEquals(Locale.ENGLISH, messages.getLocale());
+    }
+
+    @Test
+    void anUnknownKeyIsReturnedAsIs() {
+        MessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.ITALIAN);
+
+        assertEquals("no.such.key", messages.message("no.such.key"));
+    }
+
+    @Test
+    void rejectsNullArguments() {
+        assertThrows(NullPointerException.class, () -> new ResourceBundleMessageProvider(null, Locale.ENGLISH));
+        assertThrows(NullPointerException.class, () -> new ResourceBundleMessageProvider(BUNDLE, null));
+        MessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.ENGLISH);
+        assertThrows(NullPointerException.class, () -> messages.message(null));
+    }
+}
