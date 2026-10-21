@@ -10,6 +10,8 @@ public final class Branch {
 
     private final Map<String, TextFile> files = new LinkedHashMap<>();
 
+    public static final String DUPLICATE_FILE_KEY = "error.file.duplicate";
+
 
     public Branch(String name) throws DomainException {
         this.name = Names.requireValid(name);
@@ -29,6 +31,15 @@ public final class Branch {
 
     public boolean containsFile(String fileName) {
         return files.containsKey(fileName);
+    }
+
+
+    public void addFile(TextFile file) throws DomainException {
+        Objects.requireNonNull(file, "file cannot be null");
+        if (files.containsKey(file.getName())) {
+            throw new DomainException(DUPLICATE_FILE_KEY, file.getName());
+        }
+        files.put(file.getName(), file);
     }
 
 

@@ -56,4 +56,48 @@ public class BranchTest {
         assertThrows(UnsupportedOperationException.class,
                 () -> branch.getFiles().add(new TextFile("README.md")));
     }
+
+    @Test
+    void addFilePutsTheFileInTheWorkingSet() throws DomainException {
+        Branch branch = new Branch("main");
+        TextFile file = new TextFile("README.md");
+
+        branch.addFile(file);
+
+        assertTrue(branch.containsFile("README.md"));
+        assertSame(file, branch.findFile("README.md").orElseThrow());
+    }
+
+    @Test
+    void filesKeepTheirInsertionOrder() throws DomainException {
+        Branch branch = new Branch("main");
+        branch.addFile(new TextFile("b.txt"));
+        branch.addFile(new TextFile("a.txt"));
+        branch.addFile(new TextFile("c.txt"));
+
+        assertEquals(java.util.List.of("b.txt", "a.txt", "c.txt"),
+                branch.getFiles().stream().map(TextFile::getName).toList());
+    }
+
+    @Test
+    void addFileRejectsADuplicateNameAndKeepsTheOriginalFile() throws DomainException {
+        Branch branch = new Branch("main");
+        TextFile original = new TextFile("README.md");
+        original.setContent("original content");
+        branch.addFile(original);
+
+        DomainException e = assertThrows(DomainException.class, () -> branch.addFile(new TextFile("README.md")));
+
+        assertEquals(Branch.DUPLICATE_FILE_KEY, e.getMessageKey());
+        assertEquals(java.util.List.of("README.md"), e.getParameters());
+        assertEquals(1, branch.getFiles().size());
+        assertSame(original, branch.findFile("README.md").orElseThrow());
+    }
+
+    @Test
+    void addFileRejectsNull() throws DomainException {
+        Branch branch = new Branch("main");
+
+        assertThrows(NullPointerException.class, () -> branch.addFile(null));
+    }
 }

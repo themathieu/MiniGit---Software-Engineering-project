@@ -3,6 +3,7 @@ package ch.supsi.minigit.backend.business;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface RepositoryService {
@@ -18,4 +19,7 @@ public interface RepositoryService {
      * @throws DomainException with key @value NO_ACTIVE_REPOSITORY if no repository is active
      */
     Repository requireCurrentRepository() throws DomainException;
+
+    void addFiles(List<String> names) throws DomainException;
+
 }
