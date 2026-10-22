@@ -12,6 +12,8 @@ public final class Branch {
 
     public static final String DUPLICATE_FILE_KEY = "error.file.duplicate";
 
+    public static final String UNKNOWN_FILE_KEY = "error.file.unknown";
+
 
     public Branch(String name) throws DomainException {
         this.name = Names.requireValid(name);

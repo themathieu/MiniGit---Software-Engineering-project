@@ -57,4 +57,24 @@ public class DefaultRepositoryService implements RepositoryService {
             branch.addFile(file);
         }
     }
+
+    @Override
+    public List<TextFile> listFiles(List<String> names) throws DomainException {
+        Objects.requireNonNull(names, "names must not be null");
+        Branch branch = requireCurrentRepository().getCurrentBranch();
+
+        if (names.isEmpty()) {
+            return List.copyOf(branch.getFiles());
+        }
+
+        Set<String> requested = new LinkedHashSet<>(names);
+        for (String name : requested) {
+            if (!branch.containsFile(name)) {
+                throw new DomainException(Branch.UNKNOWN_FILE_KEY, name);
+            }
+        }
+        return branch.getFiles().stream()
+                .filter(file -> requested.contains(file.getName()))
+                .toList();
+    }
 }

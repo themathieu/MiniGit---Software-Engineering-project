@@ -179,4 +179,92 @@ class DefaultRepositoryServiceTest {
         assertEquals(List.of(), fileNames(service));
     }
 
+
+    private static TextFile file(RepositoryService service, String name) throws DomainException {
+        return service.requireCurrentRepository().getCurrentBranch().findFile(name).orElseThrow();
+    }
+
+    private static List<String> names(List<TextFile> files) {
+        return files.stream().map(TextFile::getName).toList();
+    }
+
+    @Test
+    void listFilesRejectsTheOperationWhenNoRepositoryIsActive() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, service::listFiles);
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
+
+    @Test
+    void listFilesOfAnEmptyBranchIsEmpty() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+
+        assertEquals(List.of(), service.listFiles());
+    }
+
+    @Test
+    void listFilesReturnsAllTheFilesInTheOrderOfTheWorkingSet() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("b.txt", "a.txt", "c.txt"));
+
+        assertEquals(List.of("b.txt", "a.txt", "c.txt"), names(service.listFiles()));
+    }
+
+    @Test
+    void listFilesExposesTheStateOfEachFile() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("new.txt", "modified.txt", "unchanged.txt"));
+        file(service, "modified.txt").markCommitted();
+        file(service, "modified.txt").setContent("changed");
+        file(service, "unchanged.txt").markCommitted();
+
+        List<FileState> states = service.listFiles().stream().map(TextFile::getState).toList();
+
+        assertEquals(List.of(FileState.NEW, FileState.MODIFIED, FileState.UNCHANGED), states);
+    }
+
+    @Test
+    void listFilesFiltersByNameKeepingTheOrderOfTheWorkingSet() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt", "b.txt", "c.txt"));
+
+        List<TextFile> files = service.listFiles(List.of("c.txt", "a.txt"));
+
+        assertEquals(List.of("a.txt", "c.txt"), names(files));
+    }
+
+    @Test
+    void aNameRequestedTwiceIsListedOnce() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt", "b.txt"));
+
+        assertEquals(List.of("a.txt"), names(service.listFiles(List.of("a.txt", "a.txt"))));
+    }
+
+    @Test
+    void listFilesRejectsAnUnknownFile() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+
+        DomainException e = assertThrows(DomainException.class,
+                () -> service.listFiles(List.of("a.txt", "missing.txt")));
+
+        assertEquals(Branch.UNKNOWN_FILE_KEY, e.getMessageKey());
+        assertEquals(List.of("missing.txt"), e.getParameters());
+    }
+
+    @Test
+    void theReturnedListIsASnapshotThatCannotBeModified() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+
+        List<TextFile> files = service.listFiles();
+        service.addFiles(List.of("b.txt"));
+
+        assertEquals(List.of("a.txt"), names(files));
+        assertThrows(UnsupportedOperationException.class, () -> files.add(file(service, "b.txt")));
+    }
+
 }

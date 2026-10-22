@@ -2,6 +2,7 @@ package ch.supsi.minigit.backend.business;
 
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Repository;
+import ch.supsi.minigit.backend.business.model.TextFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,5 +22,11 @@ public interface RepositoryService {
     Repository requireCurrentRepository() throws DomainException;
 
     void addFiles(List<String> names) throws DomainException;
+
+    List<TextFile> listFiles(List<String> names) throws DomainException;
+
+    default List<TextFile> listFiles() throws DomainException {
+        return listFiles(List.of());
+    }
 
 }
