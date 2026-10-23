@@ -78,4 +78,41 @@ class MiniGitApplicationImplTest {
         assertTrue(application.hasActiveRepository());
     }
 
+    @Test
+    void addFilesReturnsSuccessOutcomeWithFileNames() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.addFiles(List.of("file1", "file2"));
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.FILES_CREATED_KEY, outcome.messageKey());
+        assertEquals(List.of("file1", "file2"), outcome.parameters());
+        verify(service).addFiles(List.of("file1", "file2"));
+    }
+
+    @Test
+    void addFilesTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        doThrow(new DomainException("error.file.duplicate", "file1"))
+                .when(service).addFiles(List.of("file1"));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.addFiles(List.of("file1"));
+
+        assertTrue(outcome.isError());
+        assertEquals("error.file.duplicate", outcome.messageKey());
+        assertEquals(List.of("file1"), outcome.parameters());
+    }
+
+    @Test
+    void addFilesWorksEndToEndWithTheRealService() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository("project");
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        assertTrue(application.addFiles(List.of("README.md")).success());
+        assertEquals("error.file.duplicate", application.addFiles(List.of("README.md")).messageKey());
+    }
+
 }
