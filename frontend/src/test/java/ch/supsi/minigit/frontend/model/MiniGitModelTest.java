@@ -6,6 +6,8 @@ import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -124,5 +126,66 @@ class MiniGitModelTest {
         model.createRepository("bad/name");
 
         assertFalse(model.hasActiveRepository());
+    }
+
+    @Test
+    void executeCommandTouchCreatesFilesWhenRepositoryIsActive() {
+        MiniGitModel model = newModel();
+        model.createRepository("project");
+
+        model.executeCommand("touch file1.txt file2.txt");
+
+        OperationOutcome outcome = model.getLastOutcome().orElseThrow();
+        assertTrue(outcome.success());
+        assertEquals("files.created", outcome.messageKey());
+        assertEquals(List.of("file1.txt", "file2.txt"), outcome.parameters());
+    }
+
+    @Test
+    void executeCommandTouchFailsWhenNoActiveRepository() {
+        MiniGitModel model = newModel();
+
+        model.executeCommand("touch file1.txt");
+
+        OperationOutcome outcome = model.getLastOutcome().orElseThrow();
+        assertTrue(outcome.isError());
+        assertEquals("error.repository.none", outcome.messageKey());
+    }
+
+    @Test
+    void executeCommandTouchFailsOnDuplicateFile() {
+        MiniGitModel model = newModel();
+        model.createRepository("project");
+        model.executeCommand("touch file1.txt");
+        assertTrue(model.getLastOutcome().orElseThrow().success());
+
+        model.executeCommand("touch file1.txt");
+
+        OperationOutcome outcome = model.getLastOutcome().orElseThrow();
+        assertTrue(outcome.isError());
+        assertEquals("error.file.duplicate", outcome.messageKey());
+    }
+
+    @Test
+    void executeCommandTouchDelegatesToInjectedBackend() {
+        java.util.List<java.util.List<String>> recordedCalls = new java.util.ArrayList<>();
+        OperationOutcome expected = OperationOutcome.success("files.created", "f1");
+        MiniGitApplication fakeBackend = new MiniGitApplication() {
+            @Override
+            public OperationOutcome createRepository(String name) { return null; }
+            @Override
+            public boolean hasActiveRepository() { return false; }
+            @Override
+            public OperationOutcome addFiles(List<String> fileNames) {
+                recordedCalls.add(fileNames);
+                return expected;
+            }
+        };
+        MiniGitModel model = new MiniGitModel(fakeBackend);
+
+        model.executeCommand("touch f1");
+
+        assertSame(expected, model.getLastOutcome().orElseThrow());
+        assertEquals(List.of(List.of("f1")), recordedCalls);
     }
 }

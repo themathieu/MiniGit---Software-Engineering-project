@@ -2,10 +2,9 @@ package ch.supsi.minigit.frontend.model;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public class MiniGitModel extends AbstractModel implements CommandEventHandler, ApplicationEventHandler, RepositoryEventHandler {
 
@@ -22,9 +21,16 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
 
     private final Map<String, String> fileContents = new LinkedHashMap<>();
 
+    private final CommandExecutor executor;
+
     public MiniGitModel(MiniGitApplication backend) {
+        this(backend, new CommandExecutor(new ch.supsi.minigit.frontend.interpreter.CommandRegistry()));
+    }
+
+    public MiniGitModel(MiniGitApplication backend, CommandExecutor executor) {
         super();
         this.backend = backend;
+        this.executor = executor;
         this.initDefaultFiles();
     }
 
@@ -96,7 +102,13 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         if(command.equals("clear"))
             this.lastOperationOutcome = OperationOutcome.success("output.clear");
 
+        //comando per utilizzare touch senza parser
+        else if(command.equals("touch") || command.startsWith("touch ")) {
+            String[] parts = command.trim().split("\\s+");
+            List<String> fileNames = Arrays.asList(parts).subList(1, parts.length);
 
+            this.lastOperationOutcome = this.backend.addFiles(fileNames);
+        }
         // do whatever is needed to parse, interpret, and execute the user command
         // ...
     }

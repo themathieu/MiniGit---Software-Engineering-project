@@ -10,6 +10,7 @@ import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.controller.ApplicationController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
+import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
 import ch.supsi.minigit.frontend.interpreter.CommandRegistry;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import ch.supsi.minigit.frontend.view.*;
@@ -44,9 +45,15 @@ public class MainFx extends Application {
         // BACKEND
         MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
 
+        // BUILT IN COMMANDS REGISTRY
+        CommandRegistry registry = new CommandRegistry();
+        registry.register("clear", cmd -> OperationOutcome.success("output.clear"));
+        registry.register("touch", cmd -> backend.addFiles(cmd.arguments()));
+
+        CommandExecutor executor = new CommandExecutor(registry);
 
         // MODEL
-        MiniGitModel miniGitModel = new MiniGitModel(backend);
+        MiniGitModel miniGitModel = new MiniGitModel(backend, executor);
 
         // CONTROLLERS
         ApplicationController applicationController = new ApplicationController(miniGitModel);
@@ -91,8 +98,6 @@ public class MainFx extends Application {
                 this.userFeedbackView
         ));
 
-        CommandRegistry registry = new CommandRegistry();
-        registry.register("clear", cmd -> OperationOutcome.success("output.clear"));
     }
 
     @Override

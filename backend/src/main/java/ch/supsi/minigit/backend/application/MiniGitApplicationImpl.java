@@ -6,8 +6,8 @@ import ch.supsi.minigit.backend.business.exception.DomainException;
 import java.util.List;
 
 public class MiniGitApplicationImpl implements MiniGitApplication {
-    public static final String FILES_CREATED_KEY = "repository.created";
-    public static final String FILES_CREATE_KEY = "files.created";
+    public static final String REPOSITORY_CREATED_KEY = "repository.created";
+    public static final String FILES_CREATED_KEY = "files.created";
 
     private final RepositoryService repositoryService;
 
@@ -19,7 +19,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public OperationOutcome createRepository(String name) {
         try {
             repositoryService.createRepository(name);
-            return OperationOutcome.success(FILES_CREATED_KEY, name);
+            return OperationOutcome.success(REPOSITORY_CREATED_KEY, name);
         } catch (DomainException e) {
             return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
         }
@@ -34,7 +34,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public OperationOutcome addFiles(List<String> fileNames) {
         try {
             repositoryService.addFiles(fileNames);
-            return OperationOutcome.success(FILES_CREATE_KEY, fileNames.toArray());
+            return OperationOutcome.success(FILES_CREATED_KEY, fileNames.toArray());
         } catch (DomainException e) {
             return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
         }
