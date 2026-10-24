@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
@@ -9,6 +10,7 @@ import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.controller.ApplicationController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
+import ch.supsi.minigit.frontend.interpreter.CommandRegistry;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
@@ -89,6 +91,8 @@ public class MainFx extends Application {
                 this.userFeedbackView
         ));
 
+        CommandRegistry registry = new CommandRegistry();
+        registry.register("clear", cmd -> OperationOutcome.success("output.clear"));
     }
 
     @Override

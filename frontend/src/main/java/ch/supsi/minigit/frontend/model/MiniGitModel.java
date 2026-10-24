@@ -95,6 +95,8 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         //comando per utilizzare clear senza parser
         if(command.equals("clear"))
             this.lastOperationOutcome = OperationOutcome.success("output.clear");
+
+
         // do whatever is needed to parse, interpret, and execute the user command
         // ...
     }
