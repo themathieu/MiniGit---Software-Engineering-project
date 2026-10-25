@@ -18,21 +18,21 @@ class MiniGitApplicationImplTest {
         RepositoryService service = mock(RepositoryService.class);
         MiniGitApplication application = new MiniGitApplicationImpl(service);
 
-        OperationOutcome outcome = application.createRepository("project");
+        OperationOutcome outcome = application.createRepository();
 
         assertTrue(outcome.success());
-        assertEquals("repository.created", outcome.messageKey());
-        assertEquals(List.of("project"), outcome.parameters());
-        verify(service).createRepository("project");
+        assertEquals(MiniGitApplicationImpl.REPOSITORY_CREATED_KEY, outcome.messageKey());
+        assertEquals(List.of(), outcome.parameters());
+        verify(service).createRepository();
     }
 
     @Test
     void createRepositoryTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
         RepositoryService service = mock(RepositoryService.class);
-        doThrow(new DomainException("error.name.invalid", "bad name")).when(service).createRepository("bad name");
+        doThrow(new DomainException("error.name.invalid", "bad name")).when(service).createRepository();
         MiniGitApplication application = new MiniGitApplicationImpl(service);
 
-        OperationOutcome outcome = application.createRepository("bad name");
+        OperationOutcome outcome = application.createRepository();
 
         assertTrue(outcome.isError());
         assertEquals("error.name.invalid", outcome.messageKey());
@@ -43,8 +43,8 @@ class MiniGitApplicationImplTest {
     void createRepositoryWorksEndToEndWithTheRealService() {
         MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
 
-        assertTrue(application.createRepository("project").success());
-        assertEquals("error.name.blank", application.createRepository(" ").messageKey());
+        assertTrue(application.createRepository().success());
+        assertTrue(application.hasActiveRepository());
     }
 
     @Test
@@ -59,7 +59,7 @@ class MiniGitApplicationImplTest {
     @Test
     void hasActiveRepositoryIsTrueWhenTheServiceHasARepository() throws DomainException {
         RepositoryService service = mock(RepositoryService.class);
-        when(service.getCurrentRepository()).thenReturn(Optional.of(new Repository("project")));
+        when(service.getCurrentRepository()).thenReturn(Optional.of(new Repository()));
         MiniGitApplication application = new MiniGitApplicationImpl(service);
 
         assertTrue(application.hasActiveRepository());
@@ -71,10 +71,7 @@ class MiniGitApplicationImplTest {
 
         assertFalse(application.hasActiveRepository());
 
-        application.createRepository(" ");
-        assertFalse(application.hasActiveRepository());
-
-        application.createRepository("project");
+        application.createRepository();
         assertTrue(application.hasActiveRepository());
     }
 
@@ -108,7 +105,7 @@ class MiniGitApplicationImplTest {
     @Test
     void addFilesWorksEndToEndWithTheRealService() throws DomainException {
         RepositoryService service = new DefaultRepositoryService();
-        service.createRepository("project");
+        service.createRepository();
         MiniGitApplication application = new MiniGitApplicationImpl(service);
 
         assertTrue(application.addFiles(List.of("README.md")).success());

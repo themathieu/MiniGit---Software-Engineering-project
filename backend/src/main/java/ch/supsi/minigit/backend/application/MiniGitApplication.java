@@ -3,7 +3,7 @@ package ch.supsi.minigit.backend.application;
 import java.util.List;
 
 public interface MiniGitApplication {
-    OperationOutcome createRepository(String name);
+    OperationOutcome createRepository();
 
     boolean hasActiveRepository();
 

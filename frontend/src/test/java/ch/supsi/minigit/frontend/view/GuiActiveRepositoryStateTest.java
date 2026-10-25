@@ -1,6 +1,8 @@
 package ch.supsi.minigit.frontend.view;
 
+import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
@@ -19,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 // once a repository is active, update() enables the components that need one
 class GuiActiveRepositoryStateTest {
@@ -52,14 +55,14 @@ class GuiActiveRepositoryStateTest {
 
     private static MiniGitModel modelWithRepository() {
         MiniGitModel model = newModel();
-        model.createRepository("project");
+        model.createRepository();
         return model;
     }
 
     private static Map<String, Command> newCommands() {
         return Map.of(
                 "executeUserCommandCommand", new ExecuteUserCommandCommand(command -> {}),
-                "newRepositoryCommand", new NewRepositoryCommand(name -> {})
+                "newRepositoryCommand", new NewRepositoryCommand(() -> {})
         );
     }
 
@@ -144,13 +147,16 @@ class GuiActiveRepositoryStateTest {
 
     @Test
     void componentsStayDisabledWhenTheRepositoryCreationFails() {
-        MiniGitModel model = newModel();
+        MiniGitApplication backend = mock(MiniGitApplication.class);
+        when(backend.createRepository()).thenReturn(OperationOutcome.error("error.name.invalid", "main"));
+        when(backend.hasActiveRepository()).thenReturn(false);
+        MiniGitModel model = new MiniGitModel(backend);
         FileManagerViewFxml fileManager = new FileManagerViewFxml(newCommands(), model);
         TextEditorViewFxml editor = new TextEditorViewFxml(newCommands(), model);
         CommandLineViewFxml commandLine = new CommandLineViewFxml(newCommands(), model);
         MenuBarViewFxml menuBar = new MenuBarViewFxml(newCommands(), model);
         ToolBarViewFxml toolBar = new ToolBarViewFxml(newCommands(), model);
-        model.createRepository("bad name");
+        model.createRepository();
 
         List.of(fileManager, editor, commandLine, menuBar, toolBar).forEach(DataView::update);
 

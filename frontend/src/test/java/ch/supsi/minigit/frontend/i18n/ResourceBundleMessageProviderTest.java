@@ -36,7 +36,8 @@ class ResourceBundleMessageProviderTest {
     void insertsTheParameters() {
         MessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.ENGLISH);
 
-        assertEquals("Repository \"project\" created.", messages.message("repository.created", List.of("project")));
+        assertEquals("The branch \"dev\" does not exist.", messages.message("error.branch.unknown", List.of("dev")));
+
     }
 
     @Test

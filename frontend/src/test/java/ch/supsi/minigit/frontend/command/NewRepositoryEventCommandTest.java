@@ -7,25 +7,28 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class NewRepositoryEventCommandTest {
 
     @Test
-    void executeCallsReceiverWithRepositoryName() {
+    void executeAsksTheReceiverToCreateARepository() {
         List<String> calls = new ArrayList<>();
-        RepositoryEventController fakeReceiver = name -> calls.add(name);
+        RepositoryEventController fakeReceiver = () -> calls.add("createRepository");
         NewRepositoryCommand command = new NewRepositoryCommand(fakeReceiver);
-        command.setRepositoryName("mio-progetto");
+
         command.execute();
-        assertEquals(List.of("mio-progetto"), calls);
+
+        assertEquals(List.of("createRepository"), calls);
     }
+
     @Test
-    void executeDoesNothingWhenRepositoryNameIsNull() {
+    void eachExecutionCreatesANewRepository() {
         List<String> calls = new ArrayList<>();
-        RepositoryEventController fakeReceiver = name -> calls.add(name);
-        NewRepositoryCommand command = new NewRepositoryCommand(fakeReceiver);
+        NewRepositoryCommand command = new NewRepositoryCommand(() -> calls.add("createRepository"));
+
         command.execute();
-        assertTrue(calls.isEmpty());
+        command.execute();
+
+        assertEquals(List.of("createRepository", "createRepository"), calls);
     }
 }

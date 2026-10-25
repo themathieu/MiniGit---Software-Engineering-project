@@ -15,38 +15,38 @@ class RepositoryControllerTest {
     @Test
     void createRepositoryCallsTheModelAndNotifiesAllViews() {
         List<String> calls = new ArrayList<>();
-        RepositoryEventHandler model = name -> {
-            calls.add("model:" + name);
-            return OperationOutcome.success("repository.created", name);
+        RepositoryEventHandler model = () -> {
+            calls.add("model");
+            return OperationOutcome.success("repository.created");
         };
         DataView first = () -> calls.add("view1");
         DataView second = () -> calls.add("view2");
         RepositoryController controller = new RepositoryController(model);
         controller.initialize(List.of(first, second));
 
-        controller.createRepository("project");
+        controller.createRepository();
 
-        assertEquals(List.of("model:project", "view1", "view2"), calls);
+        assertEquals(List.of("model", "view1", "view2"), calls);
     }
 
     @Test
     void viewsAreNotifiedAlsoWhenTheCreationFails() {
         List<String> calls = new ArrayList<>();
-        RepositoryEventHandler model = name -> OperationOutcome.error("error.name.blank");
+        RepositoryEventHandler model = () -> OperationOutcome.error("error.repository.none");
         DataView view = () -> calls.add("view");
         RepositoryController controller = new RepositoryController(model);
         controller.initialize(List.of(view));
 
-        controller.createRepository(" ");
+        controller.createRepository();
 
         assertEquals(List.of("view"), calls);
     }
 
     @Test
     void createRepositoryWorksBeforeTheViewsAreInitialized() {
-        RepositoryEventHandler model = name -> OperationOutcome.success("repository.created", name);
+        RepositoryEventHandler model = () -> OperationOutcome.success("repository.created");
         RepositoryController controller = new RepositoryController(model);
 
-        assertDoesNotThrow(() -> controller.createRepository("project"));
+        assertDoesNotThrow(controller::createRepository);
     }
 }

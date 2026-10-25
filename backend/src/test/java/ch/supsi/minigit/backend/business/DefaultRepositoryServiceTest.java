@@ -11,7 +11,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,47 +27,25 @@ class DefaultRepositoryServiceTest {
     void createRepositoryMakesItTheCurrentOneWithMainAsCurrentBranch() throws DomainException {
         RepositoryService service = new DefaultRepositoryService();
 
-        service.createRepository("project");
+        service.createRepository();
 
         Repository current = service.getCurrentRepository().orElseThrow();
-        assertEquals("project", current.getName());
         assertEquals(List.of(new Branch("main")), current.getBranches());
         assertEquals(new Branch("main"), current.getCurrentBranch());
     }
 
 
     @Test
-    void createRepositoryRejectsAnInvalidNameAndLeavesNoCurrentRepository() {
-        RepositoryService service = new DefaultRepositoryService();
-
-        DomainException e = assertThrows(DomainException.class, () -> service.createRepository("bad name"));
-
-        assertEquals("error.name.invalid", e.getMessageKey());
-        assertEquals(List.of("bad name"), e.getParameters());
-        assertEquals(Optional.empty(), service.getCurrentRepository());
-    }
-
-    @Test
     void createRepositoryReplacesThePreviousOne() throws DomainException {
         RepositoryService service = new DefaultRepositoryService();
-        service.createRepository("first");
-
-        service.createRepository("second");
-
-        assertEquals("second", service.getCurrentRepository().orElseThrow().getName());
-    }
-
-    @Test
-    void aFailedCreationKeepsThePreviousRepository() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository("first");
-
+        service.createRepository();
         Repository first = service.getCurrentRepository().orElseThrow();
 
-        assertThrows(DomainException.class, () -> service.createRepository(" "));
+        service.createRepository();
 
-        assertSame(first, service.getCurrentRepository().orElseThrow());
+        assertNotSame(first, service.getCurrentRepository().orElseThrow());
     }
+
 
     @Test
     void requireCurrentRepositoryRejectsTheOperationWhenNoRepositoryIsActive() {
@@ -83,7 +60,7 @@ class DefaultRepositoryServiceTest {
     @Test
     void requireCurrentRepositoryReturnsTheActiveRepository() throws DomainException {
         RepositoryService service = new DefaultRepositoryService();
-        service.createRepository("project");
+        service.createRepository();
 
         assertSame(service.getCurrentRepository().orElseThrow(), service.requireCurrentRepository());
     }
@@ -93,7 +70,7 @@ class DefaultRepositoryServiceTest {
 
     private static RepositoryService serviceWithRepository() throws DomainException {
         RepositoryService service = new DefaultRepositoryService(Clock.fixed(NOW, ZoneOffset.UTC));
-        service.createRepository("project");
+        service.createRepository();
         return service;
     }
 

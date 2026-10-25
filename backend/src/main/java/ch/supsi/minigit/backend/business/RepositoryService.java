@@ -11,7 +11,7 @@ public interface RepositoryService {
 
     String NO_ACTIVE_REPOSITORY = "error.repository.none";
 
-    void createRepository(String name) throws DomainException;
+    void createRepository() throws DomainException;
     Optional<Repository> getCurrentRepository();
 
     /**

@@ -19,15 +19,15 @@ class MiniGitModelTest {
 
     @Test
     void createRepositoryDelegatesToTheInjectedBackend() {
-        OperationOutcome expected = OperationOutcome.success("repository.created", "project");
+        OperationOutcome expected = OperationOutcome.success("repository.created");
         MiniGitApplication backend = mock(MiniGitApplication.class);
-        when(backend.createRepository("project")).thenReturn(expected);
+        when(backend.createRepository()).thenReturn(expected);
         MiniGitModel model = new MiniGitModel(backend);
 
-        OperationOutcome outcome = model.createRepository("project");
+        OperationOutcome outcome = model.createRepository();
 
         assertSame(expected, outcome);
-        verify(backend).createRepository("project");
+        verify(backend).createRepository();
     }
 
     @Test
@@ -50,10 +50,10 @@ class MiniGitModelTest {
     }
 
     @Test
-    void thereIsNoCurrentRepositoryAtStartup() {
+    void thereIsNoCurrentBranchAtStartup() {
         MiniGitModel model = newModel();
 
-        assertTrue(model.getCurrentRepositoryName().isEmpty());
+        assertTrue(model.getCurrentBranchName().isEmpty());
         assertTrue(model.getLastOutcome().isEmpty());
     }
 
@@ -61,46 +61,26 @@ class MiniGitModelTest {
     void createRepositoryStoresTheCurrentRepositoryAndTheOutcome() {
         MiniGitModel model = newModel();
 
-        OperationOutcome outcome = model.createRepository("project");
+        OperationOutcome outcome = model.createRepository();
 
         assertTrue(outcome.success());
         assertEquals("repository.created", outcome.messageKey());
-        assertEquals("project", model.getCurrentRepositoryName().orElseThrow());
         assertEquals("main", model.getCurrentBranchName().orElseThrow());
         assertSame(outcome, model.getLastOutcome().orElseThrow());
     }
 
     @Test
-    void aFailedCreationStoresTheErrorAndNoRepository() {
-        MiniGitModel model = newModel();
+    void aFailedCreationStoresTheErrorAndNoCurrentBranch() {
+        OperationOutcome error = OperationOutcome.error("error.name.invalid", "main");
+        MiniGitApplication backend = mock(MiniGitApplication.class);
+        when(backend.createRepository()).thenReturn(error);
+        MiniGitModel model = new MiniGitModel(backend);
 
-        OperationOutcome outcome = model.createRepository("bad/name");
+        OperationOutcome outcome = model.createRepository();
 
-        assertTrue(outcome.isError());
-        assertEquals("error.name.invalid", outcome.messageKey());
-        assertTrue(model.getCurrentRepositoryName().isEmpty());
+        assertSame(error, outcome);
+        assertTrue(model.getCurrentBranchName().isEmpty());
         assertSame(outcome, model.getLastOutcome().orElseThrow());
-    }
-
-    @Test
-    void aFailedCreationKeepsThePreviousRepository() {
-        MiniGitModel model = newModel();
-        model.createRepository("first");
-
-        OperationOutcome outcome = model.createRepository(" ");
-
-        assertTrue(outcome.isError());
-        assertEquals("first", model.getCurrentRepositoryName().orElseThrow());
-    }
-
-    @Test
-    void creatingANewRepositoryReplacesTheCurrentOne() {
-        MiniGitModel model = newModel();
-        model.createRepository("first");
-
-        model.createRepository("second");
-
-        assertEquals("second", model.getCurrentRepositoryName().orElseThrow());
     }
 
     @Test
@@ -114,24 +94,16 @@ class MiniGitModelTest {
     void hasActiveRepositoryIsTrueAfterASuccessfulCreation() {
         MiniGitModel model = newModel();
 
-        model.createRepository("project");
+        model.createRepository();
 
         assertTrue(model.hasActiveRepository());
     }
 
-    @Test
-    void hasActiveRepositoryStaysFalseAfterAFailedCreation() {
-        MiniGitModel model = newModel();
-
-        model.createRepository("bad/name");
-
-        assertFalse(model.hasActiveRepository());
-    }
 
     @Test
     void executeCommandTouchCreatesFilesWhenRepositoryIsActive() {
         MiniGitModel model = newModel();
-        model.createRepository("project");
+        model.createRepository();
 
         model.executeCommand("touch file1.txt file2.txt");
 
@@ -155,7 +127,7 @@ class MiniGitModelTest {
     @Test
     void executeCommandTouchFailsOnDuplicateFile() {
         MiniGitModel model = newModel();
-        model.createRepository("project");
+        model.createRepository();
         model.executeCommand("touch file1.txt");
         assertTrue(model.getLastOutcome().orElseThrow().success());
 
@@ -172,7 +144,7 @@ class MiniGitModelTest {
         OperationOutcome expected = OperationOutcome.success("files.created", "f1");
         MiniGitApplication fakeBackend = new MiniGitApplication() {
             @Override
-            public OperationOutcome createRepository(String name) { return null; }
+            public OperationOutcome createRepository() { return null; }
             @Override
             public boolean hasActiveRepository() { return false; }
             @Override

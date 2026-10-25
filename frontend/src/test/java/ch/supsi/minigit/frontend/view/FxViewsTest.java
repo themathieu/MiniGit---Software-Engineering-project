@@ -34,7 +34,7 @@ public class FxViewsTest {
     private static Map<String, Command> newCommands() {
         return Map.of(
                 "executeUserCommandCommand", new ExecuteUserCommandCommand(command -> {}),
-                "newRepositoryCommand", new NewRepositoryCommand(name -> {})
+                "newRepositoryCommand", new NewRepositoryCommand(() -> {})
         );
     }
 
@@ -82,7 +82,7 @@ public class FxViewsTest {
     void currentBranchViewShowsTheBranchOfTheInjectedModel() {
         MiniGitModel model = newModel();
         CurrentBranchViewFxml view = new CurrentBranchViewFxml(model);
-        model.createRepository("project");
+        model.createRepository();
 
         view.update();
 

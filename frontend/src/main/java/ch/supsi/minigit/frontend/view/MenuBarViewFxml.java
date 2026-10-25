@@ -8,7 +8,6 @@ import javafx.scene.Node;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.TextInputDialog;
 
 import java.util.List;
 import java.util.Map;
@@ -66,17 +65,7 @@ public class MenuBarViewFxml implements ControlledFxView {
     private void createBehaviour(Map<String, Command> commands) {
         NewRepositoryCommand newRepoCommand = (NewRepositoryCommand) commands.get("newRepositoryCommand");
 
-        this.newMenuItem.setOnAction(event -> {
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle("New Repository");
-            dialog.setHeaderText("Create a new repository");
-            dialog.setContentText("Repository name:");
-
-            dialog.showAndWait().ifPresent(name -> {
-                newRepoCommand.setRepositoryName(name);
-                newRepoCommand.execute();
-            });
-        });
+        this.newMenuItem.setOnAction(event -> newRepoCommand.execute());
 
         this.saveMenuItem.setOnAction(event -> commands.get("saveFileSystem").execute());
     }

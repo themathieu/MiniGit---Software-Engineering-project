@@ -47,7 +47,7 @@ class GuiStartupStateTest {
     private static Map<String, Command> newCommands() {
         return Map.of(
                 "executeUserCommandCommand", new ExecuteUserCommandCommand(command -> {}),
-                "newRepositoryCommand", new NewRepositoryCommand(name -> {})
+                "newRepositoryCommand", new NewRepositoryCommand(() -> {})
         );
     }
 

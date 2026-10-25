@@ -11,23 +11,17 @@ class RepositoryTest {
 
     @Test
     void newRepositoryHasNameAndMainAsOnlyAndCurrentBranch() throws DomainException {
-        Repository repo = new Repository("project");
+        Repository repo = new Repository();
 
-        assertEquals("project", repo.getName());
         assertEquals(List.of(new Branch("main")), repo.getBranches());
         assertEquals(new Branch("main"), repo.getCurrentBranch());
 
     }
 
-    @Test
-    void constructorRejectsBlankName() {
-        DomainException e = assertThrows(DomainException.class, () -> new Repository(" "));
-        assertEquals(Names.BLANK_NAME_KEY, e.getMessageKey());
-    }
 
     @Test
     void getBranchesIsNotModifiableFromOutside() throws DomainException {
-        Repository repo = new Repository("project");
+        Repository repo = new Repository();
         List<Branch> branches = repo.getBranches();
 
         assertThrows(UnsupportedOperationException.class, () -> branches.add(new Branch("dev")));
@@ -35,7 +29,7 @@ class RepositoryTest {
 
     @Test
     void addBranchAppendsTheBranchWithoutChangingTheCurrentOne() throws DomainException {
-        Repository repo = new Repository("project");
+        Repository repo = new Repository();
 
         repo.addBranch(new Branch("dev"));
 
@@ -46,7 +40,7 @@ class RepositoryTest {
 
     @Test
     void addBranchRejectsDuplicates() throws DomainException {
-        Repository repo = new Repository("project");
+        Repository repo = new Repository();
         repo.addBranch(new Branch("dev"));
 
         repo.setCurrentBranch(new Branch("dev"));
@@ -56,27 +50,12 @@ class RepositoryTest {
 
     @Test
     void setCurrentBranchRejectsAnUnknownBranchAndKeepsTheCurrentOne() throws DomainException {
-        Repository repo = new Repository("project");
+        Repository repo = new Repository();
 
         DomainException e = assertThrows(DomainException.class, () -> repo.setCurrentBranch(new Branch("dev")));
         assertEquals(Repository.UNKNOWN_BRANCH_KEY, e.getMessageKey());
         assertEquals(new Branch("main"), repo.getCurrentBranch());
     }
 
-    @Test
-    void constructorRejectsNamesWithIllegalCharacters() {
-        for (String invalid : new String[]{"a b", "a/b", "a\\b", "a:b", "a*b", "a?b", "a\"b", "a<b", "a>b", "a|b", "a\tb", ".", ".."}) {
-            DomainException e = assertThrows(DomainException.class, () -> new Repository(invalid));
-            assertEquals(Names.INVALID_NAME_KEY, e.getMessageKey());
-            assertEquals(List.of(invalid), e.getParameters());
-        }
-    }
-
-    @Test
-    void constructorAcceptsNamesWithLettersDigitsDotUnderscoreAndDash() throws DomainException {
-        for (String valid : new String[]{"project", "my-repo_2", "repo.v1", "pablè", ".supsi"}) {
-            assertEquals(valid, new Repository(valid).getName());
-        }
-    }
 
 }

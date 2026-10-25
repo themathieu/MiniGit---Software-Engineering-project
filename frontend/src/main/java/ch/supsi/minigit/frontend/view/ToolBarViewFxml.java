@@ -6,7 +6,6 @@ import ch.supsi.minigit.frontend.model.MiniGitModel;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToolBar;
 
 import java.util.List;
@@ -55,17 +54,7 @@ public class ToolBarViewFxml implements ControlledFxView {
     private void createBehaviour(Map<String, Command> commands) {
         NewRepositoryCommand newRepoCommand = (NewRepositoryCommand) commands.get("newRepositoryCommand");
 
-        this.newButton.setOnAction(event -> {
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle("New Repository");
-            dialog.setHeaderText("Create a new repository");
-            dialog.setContentText("Repository name:");
-
-            dialog.showAndWait().ifPresent(name -> {
-                newRepoCommand.setRepositoryName(name);
-                newRepoCommand.execute();
-            });
-        });
+        this.newButton.setOnAction(event -> newRepoCommand.execute());
 
         this.saveButton.setOnAction(event -> commands.get("saveRepository").execute());
     }

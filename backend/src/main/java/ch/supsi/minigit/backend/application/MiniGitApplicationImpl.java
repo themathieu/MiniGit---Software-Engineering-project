@@ -16,10 +16,10 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     }
 
     @Override
-    public OperationOutcome createRepository(String name) {
+    public OperationOutcome createRepository() {
         try {
-            repositoryService.createRepository(name);
-            return OperationOutcome.success(REPOSITORY_CREATED_KEY, name);
+            repositoryService.createRepository();
+            return OperationOutcome.success(REPOSITORY_CREATED_KEY);
         } catch (DomainException e) {
             return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
         }

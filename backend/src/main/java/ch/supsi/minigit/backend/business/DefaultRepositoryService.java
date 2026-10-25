@@ -23,8 +23,8 @@ public class DefaultRepositoryService implements RepositoryService {
     }
 
     @Override
-    public void createRepository(String name) throws DomainException {
-        this.currentRepository = new Repository(name);
+    public void createRepository() throws DomainException {
+        this.currentRepository = new Repository();
     }
 
     @Override

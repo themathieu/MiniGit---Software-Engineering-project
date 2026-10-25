@@ -13,7 +13,6 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
 
     private String currentCommand;
 
-    private String currentRepositoryName;
 
     private String currentBranchName;
 
@@ -55,10 +54,6 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         this.currentCommand = command;
     }
 
-    public Optional<String> getCurrentRepositoryName() {
-        return Optional.ofNullable(currentRepositoryName);
-    }
-
     public boolean hasActiveRepository() {
         return backend.hasActiveRepository();
     }
@@ -72,12 +67,11 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
     }
 
     @Override
-    public OperationOutcome createRepository(String name) {
-        OperationOutcome outcome = backend.createRepository(name);
+    public OperationOutcome createRepository() {
+        OperationOutcome outcome = backend.createRepository();
         this.lastOperationOutcome = outcome;
 
         if (outcome.success()) {
-            this.currentRepositoryName = name;
             this.currentBranchName = "main";
         }
         return outcome;

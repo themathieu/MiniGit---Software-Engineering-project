@@ -42,11 +42,11 @@ public class UserFeedbackViewFxmlTest {
     public void testAppendSuccessMessage() throws Exception {
         UserFeedbackViewFxml bar = newBar();
         bar.setLanguage(Locale.ENGLISH);
-        bar.appendTranslatedMessage("repository.created", true, "Test_Repo_Success");
+        bar.appendTranslatedMessage("repository.created", true);
         TextFlow textFlow = getTextFlow(bar);
         Text lastText = getLastTextNode(textFlow);
 
-        assertTrue(lastText.getText().contains("Repository \"Test_Repo_Success\" created."));
+        assertTrue(lastText.getText().contains("New repository created."));
         assertEquals(Color.DARKGREEN, lastText.getFill(), "Il messaggio di successo deve essere verde");
     }
     @Test
@@ -64,11 +64,11 @@ public class UserFeedbackViewFxmlTest {
     public void testLanguageSwitchToItalian() throws Exception {
         UserFeedbackViewFxml bar = newBar();
         bar.setLanguage(Locale.ITALIAN);
-        bar.appendTranslatedMessage("repository.created", true, "MioRepo");
+        bar.appendTranslatedMessage("repository.created", true);
         TextFlow textFlow = getTextFlow(bar);
         Text lastText = getLastTextNode(textFlow);
 
-        assertTrue(lastText.getText().contains("Repository \"MioRepo\" creato."));
+        assertTrue(lastText.getText().contains("Nuovo repository creato."));
         assertEquals(Color.DARKGREEN, lastText.getFill());
     }
 
@@ -77,12 +77,12 @@ public class UserFeedbackViewFxmlTest {
         MiniGitModel model = new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()));
         UserFeedbackViewFxml bar = new UserFeedbackViewFxml(model);
         bar.setLanguage(Locale.ENGLISH);
-        model.createRepository("project");
+        model.createRepository();
 
         bar.update();
 
         Text lastText = getLastTextNode(getTextFlow(bar));
-        assertTrue(lastText.getText().contains("Repository \"project\" created."));
+        assertTrue(lastText.getText().contains("New repository created."));
     }
     @Test
     public void eachInstanceHasItsOwnFeedbackArea() throws Exception {
@@ -90,7 +90,7 @@ public class UserFeedbackViewFxmlTest {
         UserFeedbackViewFxml second = newBar();
         first.setLanguage(Locale.ENGLISH);
 
-        first.appendTranslatedMessage("repository.created", true, "OnlyInFirst");
+        first.appendTranslatedMessage("repository.created", true);
 
         assertEquals(1, getTextFlow(second).getChildren().size());
     }

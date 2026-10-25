@@ -11,9 +11,9 @@ public class RepositoryController extends AbstractEventController implements Rep
     }
 
     @Override
-    public void createRepository(String name) {
+    public void createRepository() {
         // the model calls the backend and stores the result
-        this.model.createRepository(name);
+        this.model.createRepository();
 
         // then notify the views, which read the outcome and the current repository from the model
         this.updateViews();
