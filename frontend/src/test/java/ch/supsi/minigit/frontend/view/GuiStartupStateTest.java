@@ -6,6 +6,7 @@ import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.interpreter.TestInterpreters;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.MenuBar;
@@ -41,7 +42,7 @@ class GuiStartupStateTest {
     }
 
     private static MiniGitModel newModel() {
-        return new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        return new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()), TestInterpreters.withoutCommands());
     }
 
     private static Map<String, Command> newCommands() {

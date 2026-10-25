@@ -12,6 +12,8 @@ import ch.supsi.minigit.frontend.controller.CommandExecutionController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
 import ch.supsi.minigit.frontend.interpreter.BuiltInCommandsContracts;
 import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
+import ch.supsi.minigit.frontend.interpreter.CommandInterpreter;
+import ch.supsi.minigit.frontend.interpreter.CommandParser;
 import ch.supsi.minigit.frontend.interpreter.CommandRegistry;
 import ch.supsi.minigit.frontend.interpreter.CommandResult;
 import ch.supsi.minigit.frontend.interpreter.handlers.HelpCommandHandler;
@@ -56,9 +58,10 @@ public class MainFx extends Application {
                 cmd -> CommandResult.of(backend.addFiles(cmd.arguments())));
         registry.register(BuiltInCommandsContracts.HELP_CONTRACT, new HelpCommandHandler(registry));
         CommandExecutor executor = new CommandExecutor(registry);
+        CommandInterpreter interpreter = new CommandInterpreter(new CommandParser(registry), executor);
 
         // MODEL
-        MiniGitModel miniGitModel = new MiniGitModel(backend, executor);
+        MiniGitModel miniGitModel = new MiniGitModel(backend, interpreter);
 
         // CONTROLLERS
         ApplicationController applicationController = new ApplicationController(miniGitModel);

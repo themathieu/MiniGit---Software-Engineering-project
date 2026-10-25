@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.interpreter.TestInterpreters;
 
 import java.lang.reflect.Field;
 import java.util.Locale;
@@ -26,7 +27,7 @@ public class UserFeedbackViewFxmlTest {
     }
 
     private static UserFeedbackViewFxml newBar() {
-        return new UserFeedbackViewFxml(new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService())));
+        return new UserFeedbackViewFxml(new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()), TestInterpreters.withoutCommands()));
     }
 
     private TextFlow getTextFlow(UserFeedbackViewFxml bar) throws Exception {
@@ -74,7 +75,7 @@ public class UserFeedbackViewFxmlTest {
 
     @Test
     public void updateShowsTheLastOutcomeOfTheModel() throws Exception {
-        MiniGitModel model = new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        MiniGitModel model = new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()), TestInterpreters.withoutCommands());
         UserFeedbackViewFxml bar = new UserFeedbackViewFxml(model);
         bar.setLanguage(Locale.ENGLISH);
         model.createRepository();
@@ -97,7 +98,7 @@ public class UserFeedbackViewFxmlTest {
 
     @Test
     public void updateClearsFeedbackAreaOnOutputClearOutcome() throws Exception {
-        MiniGitModel model = new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        MiniGitModel model = new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()), TestInterpreters.withoutCommands());
         UserFeedbackViewFxml bar = new UserFeedbackViewFxml(model);
         TextFlow textFlow = getTextFlow(bar);
 

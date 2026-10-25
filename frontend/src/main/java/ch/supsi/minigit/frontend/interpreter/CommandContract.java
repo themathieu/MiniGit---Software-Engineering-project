@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 
-public record CommandContract(String name, List<OptionSpec> options, int minArgs, int maxArgs, boolean acceptsWildcard, String synopsis) {
+public record CommandContract(String name, List<OptionSpec> options, int minArgs, int maxArgs, String synopsis) {
 
     public static final int UNLIMITED = Integer.MAX_VALUE;
 
@@ -30,9 +30,7 @@ public record CommandContract(String name, List<OptionSpec> options, int minArgs
         if (minArgs < 0 || maxArgs < minArgs) {
             throw new IllegalArgumentException("invalid argument range for " + name + ": " + minArgs + ".." + maxArgs);
         }
-        if (acceptsWildcard && maxArgs == 0) {
-            throw new IllegalArgumentException("a command without arguments cannot accept wildcards: " + name);
-        }
+
         if (synopsis == null || synopsis.isBlank()) {
             throw new IllegalArgumentException("synopsis must not be blank: " + name);
         }
@@ -59,7 +57,6 @@ public record CommandContract(String name, List<OptionSpec> options, int minArgs
         private final List<OptionSpec> options = new ArrayList<>();
         private int minArgs = 0;
         private int maxArgs = 0;
-        private boolean acceptsWildcard = false;
         private String synopsis;
 
         private Builder(String name) {
@@ -77,10 +74,6 @@ public record CommandContract(String name, List<OptionSpec> options, int minArgs
             return this;
         }
 
-        public Builder acceptsWildcard() {
-            this.acceptsWildcard = true;
-            return this;
-        }
 
         public Builder synopsis(String synopsis) {
             this.synopsis = synopsis;
@@ -88,7 +81,7 @@ public record CommandContract(String name, List<OptionSpec> options, int minArgs
         }
 
         public CommandContract build() {
-            return new CommandContract(name, options, minArgs, maxArgs, acceptsWildcard, synopsis);
+            return new CommandContract(name, options, minArgs, maxArgs, synopsis);
         }
     }
 }

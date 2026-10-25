@@ -8,6 +8,7 @@ import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.interpreter.TestInterpreters;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.MenuBar;
@@ -50,7 +51,7 @@ class GuiActiveRepositoryStateTest {
     }
 
     private static MiniGitModel newModel() {
-        return new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        return new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()), TestInterpreters.withoutCommands());
     }
 
     private static MiniGitModel modelWithRepository() {
@@ -150,7 +151,7 @@ class GuiActiveRepositoryStateTest {
         MiniGitApplication backend = mock(MiniGitApplication.class);
         when(backend.createRepository()).thenReturn(OperationOutcome.error("error.name.invalid", "main"));
         when(backend.hasActiveRepository()).thenReturn(false);
-        MiniGitModel model = new MiniGitModel(backend);
+        MiniGitModel model = new MiniGitModel(backend, TestInterpreters.withoutCommands());
         FileManagerViewFxml fileManager = new FileManagerViewFxml(newCommands(), model);
         TextEditorViewFxml editor = new TextEditorViewFxml(newCommands(), model);
         CommandLineViewFxml commandLine = new CommandLineViewFxml(newCommands(), model);
