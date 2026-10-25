@@ -43,8 +43,14 @@ public class CommandLineViewFxml implements ControlledFxView {
     private void createBehaviour(Map<String, Command> commands) {
         ExecuteUserCommandCommand command = (ExecuteUserCommandCommand) commands.get("executeUserCommandCommand");
 
-        this.enterButton.setOnAction(event -> { command.setUserCommand(commandTextField.getText()); command.execute(); });
-        this.commandTextField.setOnAction(event -> { command.setUserCommand(commandTextField.getText()); command.execute(); });
+        this.enterButton.setOnAction(event -> this.executeTypedCommand(command));
+        this.commandTextField.setOnAction(event -> this.executeTypedCommand(command));
+    }
+
+    private void executeTypedCommand(ExecuteUserCommandCommand command) {
+        command.setUserCommand(this.commandTextField.getText());
+        command.execute();
+        this.commandTextField.clear();
     }
 
     @Override
