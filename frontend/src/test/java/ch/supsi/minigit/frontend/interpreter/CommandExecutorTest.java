@@ -15,25 +15,35 @@ class CommandExecutorTest {
             .synopsis("init NAME")
             .build();
 
-    private CommandRegistry registryWith(String name, CommandHandler handler) {
+    private CommandRegistry registryWith(CommandContract contract, CommandHandler handler) {
         CommandRegistry registry = new CommandRegistry();
-        registry.register(name, handler);
+        registry.register(contract, handler);
         return registry;
     }
 
     @Test
     void executeDelegatesTheValidatedCommandToTheRegisteredHandler() {
         CommandHandler fakeHandler = cmd ->
-                OperationOutcome.success("repository.created", cmd.arguments().getFirst());
+                CommandResult.of(OperationOutcome.success("repository.created", cmd.arguments().getFirst()));
 
-        CommandExecutor executor = new CommandExecutor(registryWith("init", fakeHandler));
+        CommandExecutor executor = new CommandExecutor(registryWith(INIT_CONTRACT, fakeHandler));
         ValidatedCommand command = new ValidatedCommand(INIT_CONTRACT, Map.of(), List.of("my-repo"));
 
-        OperationOutcome outcome = executor.execute(command);
+        CommandResult result = executor.execute(command);
 
-        assertTrue(outcome.success());
-        assertEquals("repository.created", outcome.messageKey());
-        assertEquals(List.of("my-repo"), outcome.parameters());
+        assertTrue(result.outcome().success());
+        assertEquals("repository.created", result.outcome().messageKey());
+        assertEquals(List.of("my-repo"), result.outcome().parameters());
+    }
+
+    @Test
+    void executeReturnsTheOutputOfTheHandler() {
+        CommandHandler fakeHandler = cmd -> CommandResult.success(List.of("line 1", "line 2"));
+
+        CommandExecutor executor = new CommandExecutor(registryWith(INIT_CONTRACT, fakeHandler));
+        ValidatedCommand command = new ValidatedCommand(INIT_CONTRACT, Map.of(), List.of("my-repo"));
+
+        assertEquals(List.of("line 1", "line 2"), executor.execute(command).output());
     }
 
     @Test
@@ -42,14 +52,15 @@ class CommandExecutorTest {
             throw new RuntimeException("disk full");
         };
 
-        CommandExecutor executor = new CommandExecutor(registryWith("init", failingHandler));
+        CommandExecutor executor = new CommandExecutor(registryWith(INIT_CONTRACT, failingHandler));
         ValidatedCommand command = new ValidatedCommand(INIT_CONTRACT, Map.of(), List.of("my-repo"));
 
-        OperationOutcome outcome = executor.execute(command);
+        CommandResult result = executor.execute(command);
 
-        assertTrue(outcome.isError());
-        assertEquals(CommandExecutor.RUNTIME_ERROR_KEY, outcome.messageKey());
-        assertTrue(outcome.parameters().contains("disk full"));
+        assertTrue(result.outcome().isError());
+        assertEquals(CommandExecutor.RUNTIME_ERROR_KEY, result.outcome().messageKey());
+        assertTrue(result.outcome().parameters().contains("disk full"));
+        assertFalse(result.hasOutput());
     }
 
     @Test

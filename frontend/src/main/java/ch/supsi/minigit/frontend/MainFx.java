@@ -10,8 +10,11 @@ import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.controller.ApplicationController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
+import ch.supsi.minigit.frontend.interpreter.BuiltInCommandsContracts;
 import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
 import ch.supsi.minigit.frontend.interpreter.CommandRegistry;
+import ch.supsi.minigit.frontend.interpreter.CommandResult;
+import ch.supsi.minigit.frontend.interpreter.handlers.HelpCommandHandler;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
@@ -47,9 +50,11 @@ public class MainFx extends Application {
 
         // BUILT IN COMMANDS REGISTRY
         CommandRegistry registry = new CommandRegistry();
-        registry.register("clear", cmd -> OperationOutcome.success("output.clear"));
-        registry.register("touch", cmd -> backend.addFiles(cmd.arguments()));
-
+        registry.register(BuiltInCommandsContracts.CLEAR_CONTRACT,
+                cmd -> CommandResult.of(OperationOutcome.success("output.clear")));
+        registry.register(BuiltInCommandsContracts.TOUCH_CONTRACT,
+                cmd -> CommandResult.of(backend.addFiles(cmd.arguments())));
+        registry.register(BuiltInCommandsContracts.HELP_CONTRACT, new HelpCommandHandler(registry));
         CommandExecutor executor = new CommandExecutor(registry);
 
         // MODEL

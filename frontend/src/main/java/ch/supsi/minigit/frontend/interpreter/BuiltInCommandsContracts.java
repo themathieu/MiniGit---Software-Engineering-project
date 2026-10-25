@@ -1,6 +1,13 @@
 package ch.supsi.minigit.frontend.interpreter;
 
 public class BuiltInCommandsContracts {
+
+    private BuiltInCommandsContracts() {
+        // utility class, no instances
+    }
+
+
+
     public static final CommandContract CLEAR_CONTRACT = CommandContract.builder("clear")
             .arguments(0, 0)
             .synopsis("clear")
@@ -11,4 +18,8 @@ public class BuiltInCommandsContracts {
             .synopsis("touch FILE...")
             .build();
 
+    public static final CommandContract HELP_CONTRACT = CommandContract.builder("help")
+            .arguments(0, 0)
+            .synopsis("help")
+            .build();
 }
