@@ -2,6 +2,7 @@ package ch.supsi.minigit.backend.application;
 
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.TextFile;
 
 import java.util.List;
 
@@ -38,6 +39,11 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
         } catch (DomainException e) {
             return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
         }
+    }
+
+    @Override
+    public List<TextFile> listFiles(List<String> names) throws DomainException {
+        return repositoryService.listFiles(names);
     }
 
 
