@@ -2,6 +2,8 @@ package ch.supsi.minigit.frontend.model;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.TextFile;
 import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
 
 import java.util.*;
@@ -86,6 +88,19 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
     @Override
     public boolean save() {
         return false;
+    }
+
+    public List<String> getCurrentBranchFileNames() {
+        if (!hasActiveRepository())
+            return List.of();
+
+        try {
+            return backend.listFiles().stream()
+                    .map(TextFile::getName)
+                    .toList();
+        } catch (DomainException e) {
+            return List.of();
+        }
     }
 
     @Override

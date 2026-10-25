@@ -15,6 +15,7 @@ import javafx.scene.input.MouseButton;
 import java.io.IOException;
 import java.net.URL;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class FileManagerViewFxml implements ControlledFxView {
@@ -99,6 +100,14 @@ public class FileManagerViewFxml implements ControlledFxView {
 
     @Override
     public void update() {
-        this.fileManagerView.setDisable(!this.miniGitModel.hasActiveRepository());
+        boolean hasRepo = this.miniGitModel.hasActiveRepository();
+        this.fileManagerView.setDisable(!hasRepo);
+
+        if(!hasRepo) {
+            this.fileManagerView.getItems().clear();
+        } else {
+            List<String> files = miniGitModel.getCurrentBranchFileNames();
+            this.fileManagerView.getItems().setAll(files);
+        }
     }
 }

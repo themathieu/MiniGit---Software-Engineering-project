@@ -90,6 +90,7 @@ public class MainFx extends Application {
                 this.menuBarView,
                 this.toolBarView,
                 this.commandLineView,
+                this.fileManagerView,
                 this.userFeedbackView
         ));
 
