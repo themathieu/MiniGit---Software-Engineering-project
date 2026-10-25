@@ -18,7 +18,6 @@ public class CommandContractTest {
         assertTrue(clear.options().isEmpty());
         assertEquals(0, clear.minArgs());
         assertEquals(0, clear.maxArgs());
-        assertFalse(clear.acceptsWildcard());
         assertEquals("clear", clear.synopsis());
     }
 
@@ -27,13 +26,11 @@ public class CommandContractTest {
         CommandContract commit = CommandContract.builder("commit")
                 .option(OptionSpec.requiredWithValue("-m"))
                 .arguments(1, UNLIMITED)
-                .acceptsWildcard()
                 .synopsis("commit -m \"message\" FILE...")
                 .build();
 
         assertEquals(List.of(OptionSpec.requiredWithValue("-m")), commit.requiredOptions());
         assertTrue(commit.option("-m").orElseThrow().takesValue());
-        assertTrue(commit.acceptsWildcard());
     }
 
     @Test
@@ -41,7 +38,6 @@ public class CommandContractTest {
         CommandContract ls = CommandContract.builder("ls")
                 .option(OptionSpec.flag("-l"))
                 .arguments(0, UNLIMITED)
-                .acceptsWildcard()
                 .synopsis("ls [-l] FILE...")
                 .build();
 
@@ -78,7 +74,7 @@ public class CommandContractTest {
     @Test
     void optionsCannotBeModifiedAfterCreation() {
         List<OptionSpec> options = new ArrayList<>(List.of(OptionSpec.flag("-l")));
-        CommandContract contract = new CommandContract("ls", options, 0, UNLIMITED, true, "ls [-l] FILE...");
+        CommandContract contract = new CommandContract("ls", options, 0, UNLIMITED,"ls [-l] FILE...");
 
         options.add(OptionSpec.flag("-a"));
 
@@ -88,7 +84,7 @@ public class CommandContractTest {
 
     @Test
     void nullOptionsBecomeAnEmptyList() {
-        CommandContract contract = new CommandContract("help", null, 0, 0, false, "help");
+        CommandContract contract = new CommandContract("help", null, 0, 0, "help");
 
         assertTrue(contract.options().isEmpty());
     }
@@ -117,12 +113,6 @@ public class CommandContractTest {
                 () -> CommandContract.builder("rm").arguments(-1, 1).synopsis("rm").build());
         assertThrows(IllegalArgumentException.class,
                 () -> CommandContract.builder("rm").arguments(2, 1).synopsis("rm").build());
-    }
-
-    @Test
-    void rejectsWildcardsOnACommandWithoutArguments() {
-        assertThrows(IllegalArgumentException.class,
-                () -> CommandContract.builder("clear").acceptsWildcard().synopsis("clear").build());
     }
 
     @Test

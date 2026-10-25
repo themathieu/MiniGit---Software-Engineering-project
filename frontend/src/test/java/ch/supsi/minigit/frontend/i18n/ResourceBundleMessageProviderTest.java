@@ -50,6 +50,17 @@ class ResourceBundleMessageProviderTest {
     }
 
     @Test
+    void commandNotFoundAndUsageFollowTheRequiredFormat() {
+        MessageProvider english = new ResourceBundleMessageProvider(BUNDLE, Locale.ENGLISH);
+        MessageProvider italian = new ResourceBundleMessageProvider(BUNDLE, Locale.ITALIAN);
+
+        assertEquals("foo: command not found", english.message("error.command.unknown", List.of("foo")));
+        assertEquals("usage: touch FILE...", english.message("error.command.usage", List.of("touch FILE...")));
+        assertEquals("foo: comando non trovato", italian.message("error.command.unknown", List.of("foo")));
+        assertEquals("uso: touch FILE...", italian.message("error.command.usage", List.of("touch FILE...")));
+    }
+
+    @Test
     void anUnsupportedLanguageFallsBackToEnglish() {
         ResourceBundleMessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.GERMAN);
 
