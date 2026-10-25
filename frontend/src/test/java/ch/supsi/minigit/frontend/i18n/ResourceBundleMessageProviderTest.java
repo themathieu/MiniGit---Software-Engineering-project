@@ -71,4 +71,13 @@ class ResourceBundleMessageProviderTest {
         MessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.ENGLISH);
         assertThrows(NullPointerException.class, () -> messages.message(null));
     }
+
+    @Test
+    void anUnclosedQuoteIsReportedInBothLanguages() {
+        MessageProvider english = new ResourceBundleMessageProvider(BUNDLE, Locale.ENGLISH);
+        MessageProvider italian = new ResourceBundleMessageProvider(BUNDLE, Locale.ITALIAN);
+
+        assertEquals("Unclosed quote", english.message("error.command.quote.unclosed"));
+        assertEquals("Virgolette non chiuse", italian.message("error.command.quote.unclosed"));
+    }
 }
