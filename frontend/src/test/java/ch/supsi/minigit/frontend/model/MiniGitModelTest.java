@@ -4,6 +4,8 @@ import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.TextFile;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -151,6 +153,11 @@ class MiniGitModelTest {
             public OperationOutcome addFiles(List<String> fileNames) {
                 recordedCalls.add(fileNames);
                 return expected;
+            }
+
+            @Override
+            public List<TextFile> listFiles(List<String> names) throws DomainException {
+                return List.of();
             }
         };
         MiniGitModel model = new MiniGitModel(fakeBackend);
