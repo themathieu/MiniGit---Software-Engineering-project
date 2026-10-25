@@ -41,6 +41,15 @@ class ResourceBundleMessageProviderTest {
     }
 
     @Test
+    void touchingAnExistingFileReportsThatTheFileAlreadyExists() {
+        MessageProvider english = new ResourceBundleMessageProvider(BUNDLE, Locale.ENGLISH);
+        MessageProvider italian = new ResourceBundleMessageProvider(BUNDLE, Locale.ITALIAN);
+
+        assertEquals("README.md already exists", english.message("error.file.duplicate", List.of("README.md")));
+        assertEquals("README.md esiste già", italian.message("error.file.duplicate", List.of("README.md")));
+    }
+
+    @Test
     void anUnsupportedLanguageFallsBackToEnglish() {
         ResourceBundleMessageProvider messages = new ResourceBundleMessageProvider(BUNDLE, Locale.GERMAN);
 
