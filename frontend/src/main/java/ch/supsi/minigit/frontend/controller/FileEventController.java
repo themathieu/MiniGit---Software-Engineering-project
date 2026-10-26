@@ -1,0 +1,5 @@
+package ch.supsi.minigit.frontend.controller;
+
+public interface FileEventController extends EventController {
+    void createNewFile(String fileName);
+}

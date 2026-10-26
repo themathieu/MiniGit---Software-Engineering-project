@@ -8,9 +8,10 @@ import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
 import ch.supsi.minigit.frontend.interpreter.CommandInterpreter;
 import ch.supsi.minigit.frontend.interpreter.CommandResult;
 
+import java.io.File;
 import java.util.*;
 
-public class MiniGitModel extends AbstractModel implements CommandEventHandler, ApplicationEventHandler, RepositoryEventHandler {
+public class MiniGitModel extends AbstractModel implements CommandEventHandler, ApplicationEventHandler, RepositoryEventHandler, FileEventHandler {
 
     /** The backend controller facade */
     final private MiniGitApplication backend;
@@ -77,6 +78,14 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         if (outcome.success()) {
             this.currentBranchName = "main";
         }
+        return outcome;
+    }
+
+    @Override
+    public OperationOutcome createNewFile(String fileName) {
+        OperationOutcome outcome = backend.addFiles(fileName);
+        this.lastOperationOutcome = outcome;
+
         return outcome;
     }
 

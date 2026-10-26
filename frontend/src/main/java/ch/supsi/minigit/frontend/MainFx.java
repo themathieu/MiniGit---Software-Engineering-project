@@ -6,9 +6,11 @@ import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
+import ch.supsi.minigit.frontend.command.NewFileCommand;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.controller.ApplicationController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
+import ch.supsi.minigit.frontend.controller.FileController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
 import ch.supsi.minigit.frontend.interpreter.BuiltInCommandsContracts;
 import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
@@ -23,6 +25,7 @@ import javafx.application.Application;
 import javafx.geometry.Orientation;
 import javafx.scene.Scene;
 import javafx.scene.control.SplitPane;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -31,6 +34,8 @@ import javafx.stage.Stage;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 // composition root of the GUI: the only place where backend and frontend objects are created and wired
 public class MainFx extends Application {
@@ -67,11 +72,22 @@ public class MainFx extends Application {
         ApplicationController applicationController = new ApplicationController(miniGitModel);
         CommandExecutionController commandExecutionController = new CommandExecutionController(miniGitModel);
         RepositoryController repositoryController = new RepositoryController(miniGitModel);
+        FileController fileController = new FileController(miniGitModel);
 
         // COMMANDS
         Map<String, Command> commands = new HashMap<>();
         commands.put("executeUserCommandCommand", new ExecuteUserCommandCommand(commandExecutionController));
         commands.put("newRepositoryCommand", new NewRepositoryCommand(repositoryController));
+
+        Supplier<Optional<String>> fileDialogSupplier = () -> {
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle("New File");
+            dialog.setHeaderText("Create a new file");
+            dialog.setContentText("File name:");
+            return dialog.showAndWait();
+        };
+
+        commands.put("newFileCommand", new NewFileCommand(fileController, fileDialogSupplier));
 
         // VIEWS
         this.menuBarView = new MenuBarViewFxml(commands, miniGitModel);
