@@ -1,5 +1,8 @@
 package ch.supsi.minigit.frontend.view;
 
+import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.frontend.interpreter.*;
+import ch.supsi.minigit.frontend.interpreter.handlers.HelpCommandHandler;
 import javafx.application.Platform;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
@@ -9,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
-import ch.supsi.minigit.frontend.interpreter.TestInterpreters;
 
 import java.lang.reflect.Field;
 import java.util.Locale;
@@ -111,5 +113,27 @@ public class UserFeedbackViewFxmlTest {
         bar.update();
 
         assertTrue(textFlow.getChildren().isEmpty(), "L'area deve essere vuota dopo il clear");
+    }
+
+    @Test
+    public void updateShowsTheOutputOfHelpInBlack() throws Exception {
+        MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        CommandRegistry registry = new CommandRegistry();
+        registry.register(BuiltInCommandsContracts.HELP_CONTRACT, new HelpCommandHandler(registry));
+        registry.register(BuiltInCommandsContracts.TOUCH_CONTRACT,
+                cmd -> CommandResult.of(backend.addFiles(cmd.arguments())));
+        MiniGitModel model = new MiniGitModel(backend,
+                new CommandInterpreter(new CommandParser(registry), new CommandExecutor(registry)));
+        UserFeedbackViewFxml bar = new UserFeedbackViewFxml(model);
+        int before = getTextFlow(bar).getChildren().size();
+
+        model.executeCommand("help");
+        bar.update();
+
+        TextFlow textFlow = getTextFlow(bar);
+        assertEquals(before + 2, textFlow.getChildren().size());
+        Text last = getLastTextNode(textFlow);
+        assertEquals("touch FILE...\n", last.getText());
+        assertEquals(Color.BLACK, last.getFill());
     }
 }

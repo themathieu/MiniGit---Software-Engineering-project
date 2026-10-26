@@ -70,9 +70,11 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
 
     @Override
     public void update() {
-        // get your data from the model, if needed
-        // then update this view here
+        // output of the last command
+        this.miniGitModel.consumeLastCommandOutput().forEach(this::appendOutputLine);
 
+
+        // feedback of the last operation
         this.miniGitModel.consumeLastOutcome().ifPresent(outcome -> {
             if("output.clear".equals(outcome.messageKey()))
                 this.userFeedbackBar.getChildren().clear();
@@ -83,6 +85,13 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
                         outcome.parameters().toArray()
                 );
         });
+    }
+
+    private void appendOutputLine(String line) {
+        Text textNode = new Text(line + "\n");
+        textNode.setFill(Color.BLACK);
+        this.userFeedbackBar.getChildren().add(textNode);
+        this.userFeedbackBarContainerPane.setVvalue(1.0);
     }
 
 }

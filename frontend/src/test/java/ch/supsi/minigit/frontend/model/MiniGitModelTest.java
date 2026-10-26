@@ -6,10 +6,8 @@ import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.TextFile;
-import ch.supsi.minigit.frontend.interpreter.BuiltInCommandsContracts;
-import ch.supsi.minigit.frontend.interpreter.CommandRegistry;
-import ch.supsi.minigit.frontend.interpreter.CommandResult;
-import ch.supsi.minigit.frontend.interpreter.TestInterpreters;
+import ch.supsi.minigit.frontend.interpreter.*;
+import ch.supsi.minigit.frontend.interpreter.handlers.HelpCommandHandler;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -213,5 +211,46 @@ class MiniGitModelTest {
         model.executeCommand("   ");
 
         assertTrue(model.getLastOutcome().isEmpty());
+    }
+
+    private static MiniGitModel newModelWithHelpAndTouch() {
+        MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        CommandRegistry registry = new CommandRegistry();
+        registry.register(BuiltInCommandsContracts.HELP_CONTRACT, new HelpCommandHandler(registry));
+        registry.register(BuiltInCommandsContracts.TOUCH_CONTRACT,
+                cmd -> CommandResult.of(backend.addFiles(cmd.arguments())));
+        CommandInterpreter interpreter =
+                new CommandInterpreter(new CommandParser(registry), new CommandExecutor(registry));
+        return new MiniGitModel(backend, interpreter);
+    }
+
+    @Test
+    void helpStoresTheListOfCommandsAndNoMessage() {
+        MiniGitModel model = newModelWithHelpAndTouch();
+
+        model.executeCommand("help");
+
+        assertEquals(List.of("help", "touch FILE..."), model.consumeLastCommandOutput());
+        assertTrue(model.getLastOutcome().isEmpty());
+    }
+
+    @Test
+    void theCommandOutputIsReturnedOnlyOnce() {
+        MiniGitModel model = newModelWithHelpAndTouch();
+        model.executeCommand("help");
+
+        model.consumeLastCommandOutput();
+
+        assertTrue(model.consumeLastCommandOutput().isEmpty());
+    }
+
+    @Test
+    void aCommandWithoutOutputStillStoresItsOutcome() {
+        MiniGitModel model = newModelWithHelpAndTouch();
+
+        model.executeCommand("touch a.txt");
+
+        assertTrue(model.consumeLastCommandOutput().isEmpty());
+        assertEquals("error.repository.none", model.getLastOutcome().orElseThrow().messageKey());
     }
 }

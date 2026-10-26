@@ -2,10 +2,11 @@ package ch.supsi.minigit.frontend.model;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
-import ch.supsi.minigit.frontend.interpreter.CommandInterpreter;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.TextFile;
 import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
+import ch.supsi.minigit.frontend.interpreter.CommandInterpreter;
+import ch.supsi.minigit.frontend.interpreter.CommandResult;
 
 import java.util.*;
 
@@ -16,14 +17,16 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
 
     private String currentCommand;
 
-
     private String currentBranchName;
 
     private OperationOutcome lastOperationOutcome;
 
+    private List<String> lastCommandOutput = List.of();
+
     private final Map<String, String> fileContents = new LinkedHashMap<>();
 
     private final CommandInterpreter interpreter;
+
 
 
     public MiniGitModel(MiniGitApplication backend, CommandInterpreter interpreter) {
@@ -83,6 +86,13 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         return Optional.ofNullable(outcome);
     }
 
+    // Returns the output lines of the last command and forgets them, so that they are shown only once.
+    public List<String> consumeLastCommandOutput() {
+        List<String> output = this.lastCommandOutput;
+        this.lastCommandOutput = List.of();
+        return output;
+    }
+
     @Override
     public boolean save() {
         return false;
@@ -106,8 +116,13 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         this.currentCommand = command;
 
         // a blank line holds no command: nothing to show
-        this.interpreter.interpret(command)
-                .ifPresent(result -> this.lastOperationOutcome = result.outcome());
+        this.interpreter.interpret(command).ifPresent(result -> {
+            this.lastCommandOutput = result.output();
+
+            if (!CommandResult.SUCCESS_KEY.equals(result.outcome().messageKey())) {
+                this.lastOperationOutcome = result.outcome();
+            }
+        });
     }
 
 }
