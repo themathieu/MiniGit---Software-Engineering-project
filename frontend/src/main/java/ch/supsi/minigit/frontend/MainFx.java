@@ -109,6 +109,11 @@ public class MainFx extends Application {
                 this.userFeedbackView
         ));
 
+        fileController.initialize(List.of(
+                this.fileManagerView,
+                this.userFeedbackView
+        ));
+
     }
 
     @Override
