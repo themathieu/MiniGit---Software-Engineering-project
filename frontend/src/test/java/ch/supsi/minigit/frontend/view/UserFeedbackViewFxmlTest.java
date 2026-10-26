@@ -98,22 +98,7 @@ public class UserFeedbackViewFxmlTest {
         assertEquals(1, getTextFlow(second).getChildren().size());
     }
 
-    @Test
-    public void updateClearsFeedbackAreaOnOutputClearOutcome() throws Exception {
-        MiniGitModel model = new MiniGitModel(new MiniGitApplicationImpl(new DefaultRepositoryService()), TestInterpreters.withoutCommands());
-        UserFeedbackViewFxml bar = new UserFeedbackViewFxml(model);
-        TextFlow textFlow = getTextFlow(bar);
 
-        assertFalse(textFlow.getChildren().isEmpty());
-
-        Field lastOutcomeField = MiniGitModel.class.getDeclaredField("lastOperationOutcome");
-        lastOutcomeField.setAccessible(true);
-        lastOutcomeField.set(model, ch.supsi.minigit.backend.application.OperationOutcome.success("output.clear"));
-
-        bar.update();
-
-        assertTrue(textFlow.getChildren().isEmpty(), "L'area deve essere vuota dopo il clear");
-    }
 
     @Test
     public void updateShowsTheOutputOfHelpInBlack() throws Exception {

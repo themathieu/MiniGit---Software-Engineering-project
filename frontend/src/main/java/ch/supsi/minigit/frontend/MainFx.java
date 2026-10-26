@@ -2,7 +2,6 @@ package ch.supsi.minigit.frontend;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
-import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
@@ -12,13 +11,7 @@ import ch.supsi.minigit.frontend.controller.ApplicationController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
 import ch.supsi.minigit.frontend.controller.FileController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
-import ch.supsi.minigit.frontend.interpreter.BuiltInCommandsContracts;
-import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
-import ch.supsi.minigit.frontend.interpreter.CommandInterpreter;
-import ch.supsi.minigit.frontend.interpreter.CommandParser;
-import ch.supsi.minigit.frontend.interpreter.CommandRegistry;
-import ch.supsi.minigit.frontend.interpreter.CommandResult;
-import ch.supsi.minigit.frontend.interpreter.handlers.HelpCommandHandler;
+import ch.supsi.minigit.frontend.interpreter.*;
 import ch.supsi.minigit.frontend.model.MiniGitModel;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
@@ -55,15 +48,8 @@ public class MainFx extends Application {
         // BACKEND
         MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
 
-        // BUILT IN COMMANDS REGISTRY
-        CommandRegistry registry = new CommandRegistry();
-        registry.register(BuiltInCommandsContracts.CLEAR_CONTRACT,
-                cmd -> CommandResult.of(OperationOutcome.success("output.clear")));
-        registry.register(BuiltInCommandsContracts.TOUCH_CONTRACT,
-                cmd -> CommandResult.of(backend.addFiles(cmd.arguments())));
-        registry.register(BuiltInCommandsContracts.HELP_CONTRACT, new HelpCommandHandler(registry));
-        CommandExecutor executor = new CommandExecutor(registry);
-        CommandInterpreter interpreter = new CommandInterpreter(new CommandParser(registry), executor);
+        // COMMAND INTERPRETER
+        CommandInterpreter interpreter = BuiltInCommands.interpreter(backend);
 
         // MODEL
         MiniGitModel miniGitModel = new MiniGitModel(backend, interpreter);

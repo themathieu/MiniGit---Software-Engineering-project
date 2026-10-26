@@ -4,7 +4,6 @@ import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.TextFile;
-import ch.supsi.minigit.frontend.interpreter.CommandExecutor;
 import ch.supsi.minigit.frontend.interpreter.CommandInterpreter;
 import ch.supsi.minigit.frontend.interpreter.CommandResult;
 
@@ -22,7 +21,7 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
 
     private OperationOutcome lastOperationOutcome;
 
-    private List<String> lastCommandOutput = List.of();
+    private CommandResult lastCommandResult;
 
     private final Map<String, String> fileContents = new LinkedHashMap<>();
 
@@ -95,11 +94,14 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
         return Optional.ofNullable(outcome);
     }
 
-    // Returns the output lines of the last command and forgets them, so that they are shown only once.
-    public List<String> consumeLastCommandOutput() {
-        List<String> output = this.lastCommandOutput;
-        this.lastCommandOutput = List.of();
-        return output;
+    public Optional<CommandResult> getLastCommandResult() {
+        return Optional.ofNullable(lastCommandResult);
+    }
+
+    public Optional<CommandResult> consumeLastCommandResult() {
+        CommandResult result = this.lastCommandResult;
+        this.lastCommandResult = null;
+        return Optional.ofNullable(result);
     }
 
     @Override
@@ -124,14 +126,7 @@ public class MiniGitModel extends AbstractModel implements CommandEventHandler, 
     public void executeCommand(String command) {
         this.currentCommand = command;
 
-        // a blank line holds no command: nothing to show
-        this.interpreter.interpret(command).ifPresent(result -> {
-            this.lastCommandOutput = result.output();
-
-            if (!CommandResult.SUCCESS_KEY.equals(result.outcome().messageKey())) {
-                this.lastOperationOutcome = result.outcome();
-            }
-        });
+        this.interpreter.interpret(command).ifPresent(result -> this.lastCommandResult = result);
     }
 
 }

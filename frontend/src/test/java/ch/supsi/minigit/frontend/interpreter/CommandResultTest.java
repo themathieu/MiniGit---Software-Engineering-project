@@ -44,4 +44,20 @@ class CommandResultTest {
     void rejectsANullOutcome() {
         assertThrows(NullPointerException.class, () -> CommandResult.of(null));
     }
+
+
+    @Test
+    void clearIsASuccessThatClearsTheOutput() {
+        CommandResult result = CommandResult.clear();
+
+        assertTrue(result.outcome().success());
+        assertTrue(result.clearOutput());
+        assertFalse(result.hasOutput());
+    }
+
+    @Test
+    void ofAndSuccessDoNotClearTheOutput() {
+        assertFalse(CommandResult.of(OperationOutcome.error("error.name.blank")).clearOutput());
+        assertFalse(CommandResult.success(List.of("a")).clearOutput());
+    }
 }
