@@ -77,4 +77,20 @@ public class DefaultRepositoryService implements RepositoryService {
                 .filter(file -> requested.contains(file.getName()))
                 .toList();
     }
+
+    @Override
+    public void removeFiles(List<String> names) throws DomainException {
+        Objects.requireNonNull(names, "names must not be null");
+        Branch branch = requireCurrentRepository().getCurrentBranch();
+
+        Set<String> requested = new LinkedHashSet<>(names);
+        for (String name : requested) {
+            if (!branch.containsFile(name)) {
+                throw new DomainException(Branch.UNKNOWN_FILE_KEY, name);
+            }
+        }
+        for (String name : requested) {
+            branch.removeFile(name);
+        }
+    }
 }

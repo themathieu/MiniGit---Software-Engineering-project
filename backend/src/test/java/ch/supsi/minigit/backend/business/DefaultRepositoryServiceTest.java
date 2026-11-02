@@ -156,6 +156,49 @@ class DefaultRepositoryServiceTest {
         assertEquals(List.of(), fileNames(service));
     }
 
+    @Test
+    void removeFilesRejectsTheOperationWhenNoRepositoryIsActive() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class,
+                () -> service.removeFiles(List.of("README.md")));
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
+
+    @Test
+    void removeFilesRemovesSeveralFilesFromTheCurrentBranch() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt", "b.txt", "c.txt"));
+
+        service.removeFiles(List.of("a.txt", "c.txt"));
+
+        assertEquals(List.of("b.txt"), fileNames(service));
+    }
+
+    @Test
+    void removeFilesRejectsAnUnknownFileAndRemovesNothing() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt", "b.txt"));
+
+        DomainException e = assertThrows(DomainException.class,
+                () -> service.removeFiles(List.of("a.txt", "missing.txt")));
+
+        assertEquals(Branch.UNKNOWN_FILE_KEY, e.getMessageKey());
+        assertEquals(List.of("missing.txt"), e.getParameters());
+        assertEquals(List.of("a.txt", "b.txt"), fileNames(service));
+    }
+
+    @Test
+    void removeFilesWithAnEmptyListChangesNothing() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+
+        service.removeFiles(List.of());
+
+        assertEquals(List.of("a.txt"), fileNames(service));
+    }
+
 
     private static TextFile file(RepositoryService service, String name) throws DomainException {
         return service.requireCurrentRepository().getCurrentBranch().findFile(name).orElseThrow();

@@ -29,4 +29,6 @@ public interface RepositoryService {
         return listFiles(List.of());
     }
 
+    void removeFiles(List<String> names) throws DomainException;
+
 }

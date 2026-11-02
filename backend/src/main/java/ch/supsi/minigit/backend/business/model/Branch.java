@@ -44,6 +44,12 @@ public final class Branch {
         files.put(file.getName(), file);
     }
 
+    public void removeFile(String fileName) throws DomainException {
+        if (!files.containsKey(fileName)) {
+            throw new DomainException(UNKNOWN_FILE_KEY, fileName);
+        }
+        files.remove(fileName);
+    }
 
 
     @Override
