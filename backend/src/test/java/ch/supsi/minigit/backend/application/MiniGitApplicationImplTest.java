@@ -112,4 +112,44 @@ class MiniGitApplicationImplTest {
         assertEquals("error.file.duplicate", application.addFiles(List.of("README.md")).messageKey());
     }
 
+    @Test
+    void removeFilesReturnsSuccessOutcomeWithFileNames() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.removeFiles(List.of("file1", "file2"));
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.FILES_REMOVED_KEY, outcome.messageKey());
+        assertEquals(List.of("file1", "file2"), outcome.parameters());
+        verify(service).removeFiles(List.of("file1", "file2"));
+    }
+
+    @Test
+    void removeFilesTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        doThrow(new DomainException("error.file.unknown", "missing.txt"))
+                .when(service).removeFiles(List.of("missing.txt"));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.removeFiles(List.of("missing.txt"));
+
+        assertTrue(outcome.isError());
+        assertEquals("error.file.unknown", outcome.messageKey());
+        assertEquals(List.of("missing.txt"), outcome.parameters());
+    }
+
+    @Test
+    void removeFilesWorksEndToEndWithTheRealService() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+        service.addFiles(List.of("README.md", "LICENSE"));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.removeFiles(List.of("README.md", "LICENSE"));
+
+        assertTrue(outcome.success());
+        assertEquals(List.of(), service.listFiles());
+    }
+
 }

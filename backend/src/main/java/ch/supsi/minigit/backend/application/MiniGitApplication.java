@@ -21,4 +21,6 @@ public interface MiniGitApplication {
     default List<TextFile> listFiles() throws DomainException {
         return listFiles(List.of());
     }
+
+    OperationOutcome removeFiles(List<String> fileNames);
 }

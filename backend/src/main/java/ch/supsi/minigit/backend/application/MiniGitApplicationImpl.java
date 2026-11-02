@@ -8,6 +8,7 @@ import java.util.List;
 
 public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String REPOSITORY_CREATED_KEY = "repository.created";
+    public static final String FILES_REMOVED_KEY = "files.removed";
     public static final String FILES_CREATED_KEY = "files.created";
 
     private final RepositoryService repositoryService;
@@ -36,6 +37,16 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
         try {
             repositoryService.addFiles(fileNames);
             return OperationOutcome.success(FILES_CREATED_KEY, fileNames.toArray());
+        } catch (DomainException e) {
+            return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
+        }
+    }
+
+    @Override
+    public OperationOutcome removeFiles(List<String> fileNames) {
+        try {
+            repositoryService.removeFiles(fileNames);
+            return OperationOutcome.success(FILES_REMOVED_KEY, fileNames.toArray());
         } catch (DomainException e) {
             return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
         }
