@@ -1,22 +1,16 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
-import ch.supsi.minigit.frontend.model.AbstractModel;
-import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.model.event.ModelEventSource;
+import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 
-import java.io.IOException;
-import java.net.URL;
-import java.util.HashMap;
 import java.util.Map;
 
 public class TextEditorViewFxml implements ControlledFxView {
-
-    private MiniGitModel miniGitModel;
 
     @FXML
     private ScrollPane textEditorContainerPane;
@@ -24,8 +18,7 @@ public class TextEditorViewFxml implements ControlledFxView {
     @FXML
     private TextArea fileEditor;
 
-    public TextEditorViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
-        this.miniGitModel = miniGitModel;
+    public TextEditorViewFxml(Map<String, Command> commands) {
         FxmlViewLoader.load("/texteditorview.fxml", this);
         this.createBehaviour(commands);
     }
@@ -41,8 +34,9 @@ public class TextEditorViewFxml implements ControlledFxView {
     }
 
     @Override
-    public void update() {
-        this.textEditorContainerPane.setDisable(!this.miniGitModel.hasActiveRepository());
+    public void subscribeTo(ModelEventSource events) {
+        events.subscribe(RepositoryChangedEvent.class,
+                event -> this.textEditorContainerPane.setDisable(!event.active()));
     }
 
 }

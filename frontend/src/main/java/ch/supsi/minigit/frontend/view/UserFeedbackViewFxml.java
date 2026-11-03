@@ -1,27 +1,22 @@
 package ch.supsi.minigit.frontend.view;
 
+import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.frontend.interpreter.CommandFeedback;
 import ch.supsi.minigit.frontend.interpreter.CommandResult;
-import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.model.event.CommandExecutedEvent;
+import ch.supsi.minigit.frontend.model.event.ModelEventSource;
+import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextArea;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 
-import java.io.IOException;
-import java.net.URL;
-import java.text.DateFormat;
 import java.text.MessageFormat;
-import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class UserFeedbackViewFxml implements UncontrolledFxView {
-
-    private MiniGitModel miniGitModel;
 
     private static final Color SUCCESS_COLOR = Color.DARKGREEN;
     private static final Color ERROR_COLOR = Color.RED;
@@ -38,8 +33,7 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
     @FXML
     private TextFlow userFeedbackBar;
 
-    public UserFeedbackViewFxml(MiniGitModel miniGitModel) {
-        this.miniGitModel = miniGitModel;
+    public UserFeedbackViewFxml() {
         FxmlViewLoader.load("/userfeedbackbar.fxml", this);
         this.userFeedbackBar.getChildren().add(new Text("This is the user feedback area...\n"));
 
@@ -62,11 +56,13 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
     }
 
     @Override
-    public void update() {
-        this.miniGitModel.consumeLastOutcome().ifPresent(outcome ->
-                this.appendTranslatedMessage(outcome.messageKey(), outcome.success(), outcome.parameters().toArray()));
+    public void subscribeTo(ModelEventSource events) {
+        events.subscribe(OperationCompletedEvent.class, event -> this.showOutcome(event.outcome()));
+        events.subscribe(CommandExecutedEvent.class, event -> this.showCommandResult(event.result()));
+    }
 
-        this.miniGitModel.consumeLastCommandResult().ifPresent(this::showCommandResult);
+    private void showOutcome(OperationOutcome outcome) {
+        this.appendTranslatedMessage(outcome.messageKey(), outcome.success(), outcome.parameters().toArray());
     }
 
     private void showCommandResult(CommandResult result) {

@@ -5,6 +5,7 @@ import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.TextFile;
 
 import java.util.List;
+import java.util.Optional;
 
 public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String REPOSITORY_CREATED_KEY = "repository.created";
@@ -30,6 +31,11 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public boolean hasActiveRepository() {
         return repositoryService.getCurrentRepository().isPresent();
+    }
+
+    @Override
+    public Optional<String> currentBranchName() {
+        return repositoryService.getCurrentRepository().map(r -> r.getCurrentBranch().getName());
     }
 
     @Override

@@ -1,22 +1,12 @@
 package ch.supsi.minigit.frontend.view;
 
-import ch.supsi.minigit.frontend.model.AbstractModel;
-import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 
-import java.io.IOException;
-import java.net.URL;
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-
 public class CurrentFileViewFxml implements UncontrolledFxView {
-
-    private MiniGitModel miniGitModel;
 
     @FXML
     private HBox currentFileContainerPane;
@@ -27,8 +17,7 @@ public class CurrentFileViewFxml implements UncontrolledFxView {
     @FXML
     private Label currentFileName;
 
-    public CurrentFileViewFxml(MiniGitModel miniGitModel) {
-        this.miniGitModel = miniGitModel;
+    public CurrentFileViewFxml() {
         FxmlViewLoader.load("/currentfileview.fxml", this);
         this.currentFileName.setText("current file name");
     }
@@ -39,11 +28,8 @@ public class CurrentFileViewFxml implements UncontrolledFxView {
     }
 
     @Override
-    public void update() {
-        // get your data from the model, if needed, then update this view here
-        DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
-        Date date = new Date(System.currentTimeMillis());
-        this.currentFileName.setText("updated on..." + dateFormat.format(date) + "\n");
+    public void subscribeTo(ModelEventSource events) {
+        // no event to show yet: the view/edit file features (US#8, US#9) will add a "current file changed" event
     }
 
 }

@@ -3,10 +3,14 @@ package ch.supsi.minigit.backend.application;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.TextFile;
 
+
 import java.util.List;
+import java.util.Optional;
 
 public interface MiniGitApplication {
     OperationOutcome createRepository();
+
+    Optional<String> currentBranchName();
 
     boolean hasActiveRepository();
 

@@ -2,7 +2,8 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
-import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.model.event.ModelEventSource;
+import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Menu;
@@ -13,8 +14,6 @@ import java.util.List;
 import java.util.Map;
 
 public class MenuBarViewFxml implements ControlledFxView {
-
-    private final MiniGitModel miniGitModel;
 
     @FXML
     private MenuBar menuBar;
@@ -55,8 +54,7 @@ public class MenuBarViewFxml implements ControlledFxView {
     @FXML
     private MenuItem helpMenuItem;
 
-    public MenuBarViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
-        this.miniGitModel = miniGitModel;
+    public MenuBarViewFxml(Map<String, Command> commands) {
         FxmlViewLoader.load("/menubar.fxml", this);
         this.createBehaviour(commands);
     }
@@ -84,9 +82,12 @@ public class MenuBarViewFxml implements ControlledFxView {
     }
 
     @Override
-    public void update() {
-        boolean noRepository = !this.miniGitModel.hasActiveRepository();
-        this.repositoryMenuItems().forEach(item -> item.setDisable(noRepository));
+    public void subscribeTo(ModelEventSource events) {
+        events.subscribe(RepositoryChangedEvent.class, this::onRepositoryChanged);
+    }
+
+    private void onRepositoryChanged(RepositoryChangedEvent event) {
+        this.repositoryMenuItems().forEach(item -> item.setDisable(!event.active()));
     }
 
 }

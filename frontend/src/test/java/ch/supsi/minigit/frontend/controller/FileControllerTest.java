@@ -1,0 +1,20 @@
+package ch.supsi.minigit.frontend.controller;
+
+import ch.supsi.minigit.frontend.model.FileEventHandler;
+import org.junit.jupiter.api.Test;
+
+import static org.mockito.Mockito.*;
+
+class FileControllerTest {
+
+    @Test
+    void createNewFileAsksTheModelWithTheSameName() {
+        FileEventHandler model = mock(FileEventHandler.class);
+        FileController controller = new FileController(model);
+
+        controller.createNewFile("a.txt");
+
+        verify(model).createNewFile("a.txt");
+        verifyNoMoreInteractions(model);
+    }
+}

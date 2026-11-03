@@ -1,9 +1,9 @@
 package ch.supsi.minigit.frontend.controller;
 
-import ch.supsi.minigit.frontend.model.FileEventHandler;
 import ch.supsi.minigit.frontend.model.RepositoryEventHandler;
 
-public class RepositoryController extends AbstractEventController implements RepositoryEventController {
+// knows only the model handler: the views are refreshed by the events the model publishes
+public class RepositoryController implements RepositoryEventController {
 
     private final RepositoryEventHandler repositoryModel;
 
@@ -13,11 +13,7 @@ public class RepositoryController extends AbstractEventController implements Rep
 
     @Override
     public void createRepository() {
-        // the model calls the backend and stores the result
         this.repositoryModel.createRepository();
-
-        // then notify the views, which read the outcome and the current repository from the model
-        this.updateViews();
     }
 
 }

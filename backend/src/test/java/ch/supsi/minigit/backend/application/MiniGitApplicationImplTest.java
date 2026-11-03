@@ -76,6 +76,21 @@ class MiniGitApplicationImplTest {
     }
 
     @Test
+    void currentBranchNameIsEmptyWithoutAnActiveRepository() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+        assertTrue(application.currentBranchName().isEmpty());
+    }
+
+    @Test
+    void currentBranchNameIsMainAfterTheCreationOfARepository() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        application.createRepository();
+
+        assertEquals(Optional.of("main"), application.currentBranchName());
+    }
+
+    @Test
     void addFilesReturnsSuccessOutcomeWithFileNames() throws DomainException {
         RepositoryService service = mock(RepositoryService.class);
         MiniGitApplication application = new MiniGitApplicationImpl(service);

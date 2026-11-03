@@ -1,12 +1,8 @@
 package ch.supsi.minigit.frontend.controller;
 
 import ch.supsi.minigit.frontend.model.ApplicationEventHandler;
-import ch.supsi.minigit.frontend.model.MiniGitModel;
-import ch.supsi.minigit.frontend.view.DataView;
 
-import java.util.List;
-
-public class ApplicationController extends AbstractEventController implements ApplicationEventController {
+public class ApplicationController implements ApplicationEventController {
 
     private final ApplicationEventHandler model;
 
@@ -14,21 +10,14 @@ public class ApplicationController extends AbstractEventController implements Ap
         this.model = model;
     }
 
-
     @Override
     public void save() {
-        // todo: do whatever you must do to save the current filesystem
-
-        // then update your views
-        this.updateViews();
+        // todo: ask the model to save the repository
     }
 
     @Override
     public void saveFileContent(String filePath, String content) {
-        // todo: do whatever you must do to save the current filesystem
-
-        // then update your views
-        this.updateViews();
+        // todo: ask the model to save the file content
     }
 
 }

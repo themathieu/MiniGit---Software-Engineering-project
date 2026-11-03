@@ -1,10 +1,10 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
-import ch.supsi.minigit.frontend.model.AbstractModel;
-import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
+import ch.supsi.minigit.frontend.model.event.ModelEventSource;
+import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ListCell;
@@ -12,15 +12,9 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.input.MouseButton;
 
-import java.io.IOException;
-import java.net.URL;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class FileManagerViewFxml implements ControlledFxView {
-
-    private MiniGitModel miniGitModel;
 
     @FXML
     private ListView<String> fileManagerView;
@@ -35,9 +29,7 @@ public class FileManagerViewFxml implements ControlledFxView {
 
     private MenuItem deleteMenuItem;
 
-    public FileManagerViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
-        this.miniGitModel = miniGitModel;
-
+    public FileManagerViewFxml(Map<String, Command> commands) {
         this.editMenuItem = new MenuItem("Edit");
         this.saveMenuItem = new MenuItem("Save");
         this.resetMenuItem = new MenuItem("Reset");
@@ -99,15 +91,11 @@ public class FileManagerViewFxml implements ControlledFxView {
     }
 
     @Override
-    public void update() {
-        boolean hasRepo = this.miniGitModel.hasActiveRepository();
-        this.fileManagerView.setDisable(!hasRepo);
-
-        if(!hasRepo) {
-            this.fileManagerView.getItems().clear();
-        } else {
-            List<String> files = miniGitModel.getCurrentBranchFileNames();
-            this.fileManagerView.getItems().setAll(files);
-        }
+    public void subscribeTo(ModelEventSource events) {
+        events.subscribe(RepositoryChangedEvent.class,
+                event -> this.fileManagerView.setDisable(!event.active()));
+        // the event always carries the whole list (empty without a repository)
+        events.subscribe(FilesChangedEvent.class,
+                event -> this.fileManagerView.getItems().setAll(event.fileNames()));
     }
 }

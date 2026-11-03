@@ -12,7 +12,6 @@ import ch.supsi.minigit.frontend.controller.CommandExecutionController;
 import ch.supsi.minigit.frontend.controller.FileController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
 import ch.supsi.minigit.frontend.interpreter.*;
-import ch.supsi.minigit.frontend.model.MiniGitModel;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
 import javafx.geometry.Orientation;
@@ -23,6 +22,11 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import ch.supsi.minigit.frontend.model.CommandModel;
+import ch.supsi.minigit.frontend.model.FileModel;
+import ch.supsi.minigit.frontend.model.RepositoryModel;
+import ch.supsi.minigit.frontend.model.RepositoryStatePublisher;
+import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 
 import java.util.HashMap;
 import java.util.List;
@@ -51,14 +55,18 @@ public class MainFx extends Application {
         // COMMAND INTERPRETER
         CommandInterpreter interpreter = BuiltInCommands.interpreter(backend);
 
-        // MODEL
-        MiniGitModel miniGitModel = new MiniGitModel(backend, interpreter);
+        // MODEL: one publisher shared by the models (Subject side) and the views (Observer side)
+        ModelEventPublisher events = new ModelEventPublisher();
+        RepositoryStatePublisher repositoryState = new RepositoryStatePublisher(backend, events);
+        RepositoryModel repositoryModel = new RepositoryModel(backend, repositoryState, events);
+        FileModel fileModel = new FileModel(backend, repositoryState, events);
+        CommandModel commandModel = new CommandModel(interpreter, repositoryState, events);
 
-        // CONTROLLERS
-        ApplicationController applicationController = new ApplicationController(miniGitModel);
-        CommandExecutionController commandExecutionController = new CommandExecutionController(miniGitModel);
-        RepositoryController repositoryController = new RepositoryController(miniGitModel);
-        FileController fileController = new FileController(miniGitModel);
+        // CONTROLLERS: each one knows only the handler interface of its model
+        ApplicationController applicationController = new ApplicationController(repositoryModel);
+        CommandExecutionController commandExecutionController = new CommandExecutionController(commandModel);
+        RepositoryController repositoryController = new RepositoryController(repositoryModel);
+        FileController fileController = new FileController(fileModel);
 
         // COMMANDS
         Map<String, Command> commands = new HashMap<>();
@@ -76,43 +84,29 @@ public class MainFx extends Application {
         commands.put("newFileCommand", new NewFileCommand(fileController, fileDialogSupplier));
 
         // VIEWS
-        this.menuBarView = new MenuBarViewFxml(commands, miniGitModel);
-        this.toolBarView = new ToolBarViewFxml(commands, miniGitModel);
-        this.commandLineView = new CommandLineViewFxml(commands, miniGitModel);
-        this.currentBranchView = new CurrentBranchViewFxml(miniGitModel);
-        this.fileManagerView = new FileManagerViewFxml(commands, miniGitModel);
-        this.currentFileView = new CurrentFileViewFxml(miniGitModel);
-        this.textEditorView = new TextEditorViewFxml(commands, miniGitModel);
-        this.userFeedbackView = new UserFeedbackViewFxml(miniGitModel);
+        this.menuBarView = new MenuBarViewFxml(commands);
+        this.toolBarView = new ToolBarViewFxml(commands);
+        this.commandLineView = new CommandLineViewFxml(commands);
+        this.currentBranchView = new CurrentBranchViewFxml();
+        this.fileManagerView = new FileManagerViewFxml(commands);
+        this.currentFileView = new CurrentFileViewFxml();
+        this.textEditorView = new TextEditorViewFxml(commands);
+        this.userFeedbackView = new UserFeedbackViewFxml();
 
-        applicationController.initialize(List.of(
-                this.menuBarView,
-                this.commandLineView,
-                this.userFeedbackView
-        ));
-
-        commandExecutionController.initialize(List.of(
-                this.menuBarView,
-                this.toolBarView,
-                this.commandLineView,
-                this.fileManagerView,
-                this.userFeedbackView
-        ));
-
-        repositoryController.initialize(List.of(
+        // OBSERVERS: every view subscribes to the model events it shows
+        List.of(
                 this.menuBarView,
                 this.toolBarView,
                 this.commandLineView,
                 this.currentBranchView,
                 this.fileManagerView,
+                this.currentFileView,
                 this.textEditorView,
                 this.userFeedbackView
-        ));
+        ).forEach(view -> view.subscribeTo(events));
 
-        fileController.initialize(List.of(
-                this.fileManagerView,
-                this.userFeedbackView
-        ));
+
+
 
     }
 

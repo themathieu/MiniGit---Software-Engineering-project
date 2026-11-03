@@ -2,24 +2,18 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
-import ch.supsi.minigit.frontend.model.AbstractModel;
-import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.model.event.ModelEventSource;
+import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 
-import java.io.IOException;
-import java.net.URL;
-import java.util.HashMap;
 import java.util.Map;
 
 public class CommandLineViewFxml implements ControlledFxView {
-
-    private MiniGitModel miniGitModel;
 
     @FXML
     private HBox commandLineContainerPane;
@@ -33,8 +27,7 @@ public class CommandLineViewFxml implements ControlledFxView {
     @FXML
     private Button enterButton;
 
-    public CommandLineViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
-        this.miniGitModel = miniGitModel;
+    public CommandLineViewFxml(Map<String, Command> commands) {
         FxmlViewLoader.load("/commandlinebar.fxml", this);
         this.createBehaviour(commands);
     }
@@ -59,9 +52,10 @@ public class CommandLineViewFxml implements ControlledFxView {
     }
 
     @Override
-    public void update() {
+    public void subscribeTo(ModelEventSource events) {
         // the text field and the button inherit the state of their container
-        this.commandLineContainerPane.setDisable(!this.miniGitModel.hasActiveRepository());
+        events.subscribe(RepositoryChangedEvent.class,
+                event -> this.commandLineContainerPane.setDisable(!event.active()));
     }
 
 }

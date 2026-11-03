@@ -2,7 +2,7 @@ package ch.supsi.minigit.frontend.controller;
 
 import ch.supsi.minigit.frontend.model.FileEventHandler;
 
-public class FileController extends AbstractEventController implements FileEventController{
+public class FileController implements FileEventController {
 
     private final FileEventHandler fileModel;
 
@@ -13,7 +13,5 @@ public class FileController extends AbstractEventController implements FileEvent
     @Override
     public void createNewFile(String fileName) {
         this.fileModel.createNewFile(fileName);
-
-        this.updateViews();
     }
 }

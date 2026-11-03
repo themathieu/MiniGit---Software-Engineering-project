@@ -2,7 +2,8 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
-import ch.supsi.minigit.frontend.model.MiniGitModel;
+import ch.supsi.minigit.frontend.model.event.ModelEventSource;
+import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -12,8 +13,6 @@ import java.util.List;
 import java.util.Map;
 
 public class ToolBarViewFxml implements ControlledFxView {
-
-    private final MiniGitModel miniGitModel;
 
     @FXML
     private ToolBar toolBar;
@@ -39,8 +38,7 @@ public class ToolBarViewFxml implements ControlledFxView {
     @FXML
     private Button preferencesButton;
 
-    public ToolBarViewFxml(Map<String, Command> commands, MiniGitModel miniGitModel) {
-        this.miniGitModel = miniGitModel;
+    public ToolBarViewFxml(Map<String, Command> commands) {
         FxmlViewLoader.load("/toolbar.fxml", this);
         this.createBehaviour(commands);
     }
@@ -68,9 +66,12 @@ public class ToolBarViewFxml implements ControlledFxView {
     }
 
     @Override
-    public void update() {
-        boolean hasActiveRepository = miniGitModel.hasActiveRepository();
-        this.repositoryButtons().forEach(button -> button.setDisable(!hasActiveRepository));
+    public void subscribeTo(ModelEventSource events) {
+        events.subscribe(RepositoryChangedEvent.class, this::onRepositoryChanged);
+    }
+
+    private void onRepositoryChanged(RepositoryChangedEvent event) {
+        this.repositoryButtons().forEach(button -> button.setDisable(!event.active()));
     }
 
 }

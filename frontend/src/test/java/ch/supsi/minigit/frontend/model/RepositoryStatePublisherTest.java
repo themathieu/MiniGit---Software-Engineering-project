@@ -1,0 +1,74 @@
+package ch.supsi.minigit.frontend.model;
+
+import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
+import ch.supsi.minigit.frontend.model.event.ModelEvent;
+import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static ch.supsi.minigit.frontend.model.EventRecorder.record;
+import static ch.supsi.minigit.frontend.model.EventRecorder.recordInOrder;
+import static org.junit.jupiter.api.Assertions.*;
+
+class RepositoryStatePublisherTest {
+
+    // real collaborators: the in-memory backend is fast and deterministic
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final ModelEventPublisher events = new ModelEventPublisher();
+    private final RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
+
+    @Test
+    void withoutARepositoryItPublishesNoActiveRepositoryAndNoFiles() {
+        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+
+        state.publishAll();
+
+        assertEquals(List.of(new RepositoryChangedEvent(false, "")), repositories);
+        assertEquals(List.of(new FilesChangedEvent(List.of())), files);
+    }
+
+    @Test
+    void withARepositoryItPublishesItsCurrentBranch() {
+        backend.createRepository();
+        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+
+        state.publishAll();
+
+        assertEquals(List.of(new RepositoryChangedEvent(true, "main")), repositories);
+    }
+
+    @Test
+    void publishAllPublishesTheRepositoryBeforeItsFiles() {
+        backend.createRepository();
+        List<ModelEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+
+        state.publishAll();
+
+        assertEquals(List.of(new RepositoryChangedEvent(true, "main"), new FilesChangedEvent(List.of())), published);
+    }
+
+    @Test
+    void publishFilesPublishesOnlyTheFilesOfTheCurrentBranch() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt");
+        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+
+        state.publishFiles();
+
+        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt", "b.txt"))), files);
+        assertTrue(repositories.isEmpty());
+    }
+
+    @Test
+    void nullCollaboratorsAreRejected() {
+        assertThrows(NullPointerException.class, () -> new RepositoryStatePublisher(null, events));
+        assertThrows(NullPointerException.class, () -> new RepositoryStatePublisher(backend, null));
+    }
+}
