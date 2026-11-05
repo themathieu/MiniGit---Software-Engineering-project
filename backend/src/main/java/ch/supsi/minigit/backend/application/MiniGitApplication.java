@@ -27,4 +27,6 @@ public interface MiniGitApplication {
     }
 
     OperationOutcome removeFiles(List<String> fileNames);
+
+    FileContentResult getFileContent(String fileName);
 }

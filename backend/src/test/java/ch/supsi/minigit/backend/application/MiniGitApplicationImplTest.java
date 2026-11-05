@@ -167,4 +167,65 @@ class MiniGitApplicationImplTest {
         assertEquals(List.of(), service.listFiles());
     }
 
+    @Test
+    void getFileContentReturnsTheContentReadByTheService() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        when(service.readFile("a.txt")).thenReturn("hello");
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        FileContentResult result = application.getFileContent("a.txt");
+
+        assertTrue(result.success());
+        assertEquals(Optional.of("hello"), result.content());
+        assertTrue(result.error().isEmpty());
+        verify(service).readFile("a.txt");
+    }
+
+    @Test
+    void getFileContentTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        when(service.readFile("missing.txt")).thenThrow(new DomainException("error.file.unknown", "missing.txt"));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        FileContentResult result = application.getFileContent("missing.txt");
+
+        assertFalse(result.success());
+        assertTrue(result.content().isEmpty());
+        OperationOutcome error = result.error().orElseThrow();
+        assertEquals("error.file.unknown", error.messageKey());
+        assertEquals(List.of("missing.txt"), error.parameters());
+    }
+
+    @Test
+    void getFileContentWorksEndToEndWithTheRealService() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+        service.addFiles(List.of("a.txt"));
+        service.requireCurrentRepository().getCurrentBranch().findFile("a.txt").orElseThrow().setContent("hello");
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        assertEquals(Optional.of("hello"), application.getFileContent("a.txt").content());
+    }
+
+    @Test
+    void getFileContentWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+        FileContentResult result = application.getFileContent("a.txt");
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, result.error().orElseThrow().messageKey());
+    }
+
+    @Test
+    void getFileContentOfAnUnknownFileReturnsTheUnknownFileError() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome error = application.getFileContent("missing.txt").error().orElseThrow();
+
+        assertEquals("error.file.unknown", error.messageKey());
+        assertEquals(List.of("missing.txt"), error.parameters());
+    }
+
 }

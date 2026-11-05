@@ -63,5 +63,14 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
         return repositoryService.listFiles(names);
     }
 
+    @Override
+    public FileContentResult getFileContent(String fileName) {
+        try {
+            return FileContentResult.of(repositoryService.readFile(fileName));
+        } catch (DomainException e) {
+            return FileContentResult.error(OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray()));
+        }
+    }
+
 
 }
