@@ -21,6 +21,7 @@ public final class BuiltInCommands {
 
         registry.register(CLEAR_CONTRACT, cmd -> CommandResult.clear());
         registry.register(TOUCH_CONTRACT, cmd -> CommandResult.of(backend.addFiles(cmd.arguments())));
+        registry.register(RM_CONTRACT, cmd -> CommandResult.of(backend.removeFiles(cmd.arguments())));
         registry.register(HELP_CONTRACT, new HelpCommandHandler(registry));
     }
 

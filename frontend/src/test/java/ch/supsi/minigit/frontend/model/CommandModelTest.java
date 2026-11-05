@@ -96,6 +96,70 @@ class CommandModelTest {
     }
 
     @Test
+    void rmRemovesTheFilesAndPublishesTheRemainingOnes() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt", "c.txt");
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+
+        model.executeCommand("rm a.txt c.txt");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of("b.txt"), last(files).fileNames());
+    }
+
+    @Test
+    void rmWithAnUnknownFileRemovesNothing() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+
+        model.executeCommand("rm a.txt missing.txt");
+
+        assertEquals("error.file.unknown", lastOutcome().messageKey());
+        assertEquals(List.of("missing.txt"), lastOutcome().parameters());
+        assertEquals(List.of("a.txt"), last(files).fileNames());
+    }
+
+    @Test
+    void rmFailsWhenNoRepositoryIsActive() {
+        model.executeCommand("rm a.txt");
+
+        assertTrue(lastOutcome().isError());
+        assertEquals("error.repository.none", lastOutcome().messageKey());
+    }
+
+    @Test
+    void rmWithoutFilesPublishesTheUsage() {
+        model.executeCommand("rm");
+
+        assertEquals("error.command.usage", lastOutcome().messageKey());
+        assertEquals(List.of("rm FILE..."), lastOutcome().parameters());
+    }
+
+    @Test
+    void rmWithAnOptionPublishesTheUsage() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+
+        model.executeCommand("rm -f a.txt");
+
+        assertEquals("error.command.usage", lastOutcome().messageKey());
+        assertEquals(List.of("rm FILE..."), lastOutcome().parameters());
+        assertEquals(List.of("a.txt"), last(files).fileNames());
+    }
+
+    @Test
+    void aSuccessfulRmHasNoOutput() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+
+        model.executeCommand("rm a.txt");
+
+        assertFalse(last(commands).result().hasOutput());
+    }
+
+    @Test
     void anUnknownCommandPublishesANotFoundError() {
         model.executeCommand("foo a.txt");
 
@@ -127,7 +191,7 @@ class CommandModelTest {
 
         CommandResult result = last(commands).result();
         assertTrue(result.outcome().success());
-        assertEquals(List.of("clear", "help", "touch FILE..."), result.output());
+        assertEquals(List.of("clear", "help", "rm FILE...", "touch FILE..."), result.output());
     }
 
     @Test
@@ -164,4 +228,6 @@ class CommandModelTest {
         assertThrows(NullPointerException.class, () -> new CommandModel(BuiltInCommands.interpreter(backend), null, events));
         assertThrows(NullPointerException.class, () -> new CommandModel(BuiltInCommands.interpreter(backend), state, null));
     }
+
+
 }

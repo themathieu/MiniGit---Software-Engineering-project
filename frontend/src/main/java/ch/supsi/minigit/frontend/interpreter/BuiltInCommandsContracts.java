@@ -22,4 +22,11 @@ public class BuiltInCommandsContracts {
             .arguments(0, 0)
             .synopsis("help")
             .build();
+
+
+
+    public static final CommandContract RM_CONTRACT = CommandContract.builder("rm")
+            .arguments(1, CommandContract.UNLIMITED)
+            .synopsis("rm FILE...")
+            .build();
 }
