@@ -5,49 +5,45 @@ import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
+import ch.supsi.minigit.frontend.model.event.ModelEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
-import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import ch.supsi.minigit.frontend.model.operation.DefaultFileOperations;
+import ch.supsi.minigit.frontend.model.operation.FileOperations;
+import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static ch.supsi.minigit.frontend.model.EventRecorder.record;
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class FileModelTest {
 
+    // wired as in MainFx, on the real in-memory backend
     private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
     private final ModelEventPublisher events = new ModelEventPublisher();
-    private final FileModel model = new FileModel(backend, new RepositoryStatePublisher(backend, events), events);
+    private final FileModel model = new FileModel(
+            new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events)), events);
 
     @Test
-    void createNewFilePublishesTheFilesAndTheOutcome() {
+    void createNewFilePublishesTheFilesThenTheOutcome() {
         backend.createRepository();
-        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
-        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        List<ModelEvent> published = recordInOrder(events, FilesChangedEvent.class, OperationCompletedEvent.class);
 
         OperationOutcome outcome = model.createNewFile("a.txt");
 
         assertTrue(outcome.success());
-        assertEquals("files.created", outcome.messageKey());
         assertEquals(List.of("a.txt"), outcome.parameters());
-        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt"))), files);
-        assertEquals(List.of(new OperationCompletedEvent(outcome)), outcomes);
+        assertEquals(List.of(
+                new FilesChangedEvent(List.of("a.txt")),
+                new OperationCompletedEvent(outcome)), published);
     }
 
     @Test
-    void createNewFileDoesNotRepublishTheRepository() {
-        backend.createRepository();
-        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
-
-        model.createNewFile("a.txt");
-
-        assertTrue(repositories.isEmpty());
-    }
-
-    @Test
-    void aDuplicateFilePublishesTheErrorAndTheUnchangedFiles() {
+    void aDuplicateFileReportsTheErrorAndChangesNoFile() {
         backend.createRepository();
         model.createNewFile("a.txt");
         List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
@@ -55,20 +51,40 @@ class FileModelTest {
 
         OperationOutcome outcome = model.createNewFile("a.txt");
 
-        assertTrue(outcome.isError());
         assertEquals("error.file.duplicate", outcome.messageKey());
         assertEquals(List.of("a.txt"), outcome.parameters());
-        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt"))), files);
         assertEquals(List.of(new OperationCompletedEvent(outcome)), outcomes);
+        assertTrue(files.isEmpty());
     }
 
     @Test
     void withoutARepositoryTheFileIsRefused() {
-        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
         OperationOutcome outcome = model.createNewFile("a.txt");
 
         assertEquals("error.repository.none", outcome.messageKey());
-        assertEquals(List.of(new FilesChangedEvent(List.of())), files);
+        assertEquals(List.of(new OperationCompletedEvent(outcome)), outcomes);
+    }
+
+    // mock: checks that the GUI action becomes a one-file add
+    @Test
+    void createNewFileAddsExactlyThatFile() {
+        FileOperations operations = mock(FileOperations.class);
+        when(operations.addFiles(List.of("a.txt"))).thenReturn(OperationOutcome.success("files.created", "a.txt"));
+        FileModel mockedModel = new FileModel(operations, events);
+
+        mockedModel.createNewFile("a.txt");
+
+        verify(operations).addFiles(List.of("a.txt"));
+        verifyNoMoreInteractions(operations);
+    }
+
+    @Test
+    void nullCollaboratorsAreRejected() {
+        FileOperations operations = mock(FileOperations.class);
+
+        assertThrows(NullPointerException.class, () -> new FileModel(null, events));
+        assertThrows(NullPointerException.class, () -> new FileModel(operations, null));
     }
 }

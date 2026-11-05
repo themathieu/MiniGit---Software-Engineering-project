@@ -1,30 +1,29 @@
 package ch.supsi.minigit.frontend.model;
 
-import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
+import ch.supsi.minigit.frontend.model.operation.FileOperations;
 
+import java.util.List;
 import java.util.Objects;
 
-// file actions of the GUI: calls the backend, then publishes what changed
+// file actions of the GUI (new file, and later edit/save/reset/delete): runs the operation, then reports its outcome
 public class FileModel implements FileEventHandler {
 
-    private final MiniGitApplication backend;
-    private final RepositoryStatePublisher state;
+    private final FileOperations files;
     private final ModelEventPublisher events;
 
-    public FileModel(MiniGitApplication backend, RepositoryStatePublisher state, ModelEventPublisher events) {
-        this.backend = Objects.requireNonNull(backend, "backend must not be null");
-        this.state = Objects.requireNonNull(state, "state must not be null");
+    public FileModel(FileOperations files, ModelEventPublisher events) {
+        this.files = Objects.requireNonNull(files, "files must not be null");
         this.events = Objects.requireNonNull(events, "events must not be null");
     }
 
     @Override
     public OperationOutcome createNewFile(String fileName) {
-        OperationOutcome outcome = this.backend.addFiles(fileName);
-        this.state.publishFiles();
+        OperationOutcome outcome = this.files.addFiles(List.of(fileName));
         this.events.publish(new OperationCompletedEvent(outcome));
         return outcome;
     }
+
 }

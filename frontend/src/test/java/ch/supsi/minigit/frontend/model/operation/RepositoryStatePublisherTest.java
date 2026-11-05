@@ -1,4 +1,4 @@
-package ch.supsi.minigit.frontend.model;
+package ch.supsi.minigit.frontend.model.operation;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static ch.supsi.minigit.frontend.model.EventRecorder.record;
-import static ch.supsi.minigit.frontend.model.EventRecorder.recordInOrder;
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RepositoryStatePublisherTest {

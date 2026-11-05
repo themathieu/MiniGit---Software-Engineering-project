@@ -2,7 +2,6 @@ package ch.supsi.minigit.backend.application;
 
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
-import ch.supsi.minigit.backend.business.model.TextFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,7 +23,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
             repositoryService.createRepository();
             return OperationOutcome.success(REPOSITORY_CREATED_KEY);
         } catch (DomainException e) {
-            return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
+            return errorOf(e);
         }
     }
 
@@ -44,7 +43,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
             repositoryService.addFiles(fileNames);
             return OperationOutcome.success(FILES_CREATED_KEY, fileNames.toArray());
         } catch (DomainException e) {
-            return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
+            return errorOf(e);
         }
     }
 
@@ -54,13 +53,19 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
             repositoryService.removeFiles(fileNames);
             return OperationOutcome.success(FILES_REMOVED_KEY, fileNames.toArray());
         } catch (DomainException e) {
-            return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
+            return errorOf(e);
         }
     }
 
     @Override
-    public List<TextFile> listFiles(List<String> names) throws DomainException {
-        return repositoryService.listFiles(names);
+    public FileListResult listFiles(List<String> names) {
+        try {
+            return FileListResult.of(repositoryService.listFiles(names).stream()
+                    .map(file -> new FileInfo(file.getName()))
+                    .toList());
+        } catch (DomainException e) {
+            return FileListResult.error(errorOf(e));
+        }
     }
 
     @Override
@@ -68,9 +73,13 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
         try {
             return FileContentResult.of(repositoryService.readFile(fileName));
         } catch (DomainException e) {
-            return FileContentResult.error(OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray()));
+            return FileContentResult.error(errorOf(e));
         }
     }
 
+    // a domain error becomes an error outcome with the same key and parameters
+    private static OperationOutcome errorOf(DomainException e) {
+        return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
+    }
 
 }

@@ -1,0 +1,93 @@
+package ch.supsi.minigit.frontend.model.operation;
+
+import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
+import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
+import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
+import static org.junit.jupiter.api.Assertions.*;
+
+class DefaultFileOperationsTest {
+
+    // real collaborators: in-memory backend and publisher
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final ModelEventPublisher events = new ModelEventPublisher();
+    private final FileOperations operations = new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events));
+    private final List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+
+    @Test
+    void addFilesPublishesTheNewFiles() {
+        backend.createRepository();
+
+        OperationOutcome outcome = operations.addFiles(List.of("a.txt", "b.txt"));
+
+        assertTrue(outcome.success());
+        assertEquals("files.created", outcome.messageKey());
+        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt", "b.txt"))), files);
+    }
+
+    @Test
+    void aRefusedAddPublishesNothing() {
+        backend.createRepository();
+        operations.addFiles(List.of("a.txt"));
+        files.clear();
+
+        OperationOutcome outcome = operations.addFiles(List.of("a.txt"));
+
+        assertEquals("error.file.duplicate", outcome.messageKey());
+        assertEquals(List.of("a.txt"), outcome.parameters());
+        assertTrue(files.isEmpty());
+    }
+
+    @Test
+    void removeFilesPublishesTheRemainingFiles() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt", "c.txt");
+
+        OperationOutcome outcome = operations.removeFiles(List.of("a.txt", "c.txt"));
+
+        assertEquals("files.removed", outcome.messageKey());
+        assertEquals(List.of(new FilesChangedEvent(List.of("b.txt"))), files);
+    }
+
+    @Test
+    void aRefusedRemovePublishesNothing() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+
+        OperationOutcome outcome = operations.removeFiles(List.of("a.txt", "missing.txt"));
+
+        assertEquals("error.file.unknown", outcome.messageKey());
+        assertEquals(List.of("missing.txt"), outcome.parameters());
+        assertTrue(files.isEmpty());
+        assertEquals(List.of("a.txt"), backend.listFiles().files().stream().map(file -> file.name()).toList());
+    }
+
+    @Test
+    void withoutARepositoryEveryOperationIsRefused() {
+        assertEquals("error.repository.none", operations.addFiles(List.of("a.txt")).messageKey());
+        assertEquals("error.repository.none", operations.removeFiles(List.of("a.txt")).messageKey());
+        assertTrue(files.isEmpty());
+    }
+
+    @Test
+    void theOperationsNeverPublishAnOutcomeOrTheRepository() {
+        backend.createRepository();
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+
+        operations.addFiles(List.of("a.txt"));
+        operations.removeFiles(List.of("a.txt"));
+
+        assertTrue(outcomes.isEmpty());
+        assertTrue(repositories.isEmpty());
+    }
+}

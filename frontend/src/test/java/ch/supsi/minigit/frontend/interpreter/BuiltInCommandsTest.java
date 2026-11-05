@@ -1,9 +1,7 @@
 package ch.supsi.minigit.frontend.interpreter;
 
-import ch.supsi.minigit.backend.application.MiniGitApplication;
-import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
-import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.frontend.model.operation.FileOperations;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,48 +11,58 @@ import static org.mockito.Mockito.*;
 
 class BuiltInCommandsTest {
 
-    private static MiniGitApplication newBackend() {
-        return new MiniGitApplicationImpl(new DefaultRepositoryService());
+    // the handlers only forward to the operations: a mock is enough, and needs no backend
+    private final FileOperations files = mock(FileOperations.class);
+    private final CommandInterpreter interpreter = BuiltInCommands.interpreter(files);
+
+    @Test
+    void registersClearHelpRmAndTouch() {
+        CommandRegistry registry = new CommandRegistry();
+
+        BuiltInCommands.registerAll(registry, files);
+
+        assertEquals(List.of("clear", "help", "rm", "touch"),
+                registry.contracts().stream().map(CommandContract::name).toList());
     }
 
     @Test
     void clearAsksToClearTheOutputArea() {
-        CommandInterpreter interpreter = BuiltInCommands.interpreter(newBackend());
-
         CommandResult result = interpreter.interpret("clear").orElseThrow();
 
         assertTrue(result.outcome().success());
         assertTrue(result.clearOutput());
+        verifyNoInteractions(files);
     }
 
     @Test
     void helpListsTheSynopsisOfTheBuiltInCommands() {
-        CommandInterpreter interpreter = BuiltInCommands.interpreter(newBackend());
-
         CommandResult result = interpreter.interpret("help").orElseThrow();
 
         assertEquals(List.of("clear", "help", "rm FILE...", "touch FILE..."), result.output());
+        verifyNoInteractions(files);
     }
 
+    // the point is that the typed arguments reach the operations unchanged, in order
     @Test
-    void touchPassesTheArgumentsToTheBackend() {
-        OperationOutcome expected = OperationOutcome.success("files.created", "a.txt, b.txt");
-        MiniGitApplication backend = mock(MiniGitApplication.class);
-        when(backend.addFiles(List.of("a.txt", "b.txt"))).thenReturn(expected);
-        CommandInterpreter interpreter = BuiltInCommands.interpreter(backend);
+    void touchPassesTheArgumentsToTheFileOperations() {
+        OperationOutcome expected = OperationOutcome.success("files.created", "a.txt", "b.txt");
+        when(files.addFiles(List.of("a.txt", "b.txt"))).thenReturn(expected);
 
         CommandResult result = interpreter.interpret("touch a.txt b.txt").orElseThrow();
 
         assertSame(expected, result.outcome());
-        verify(backend).addFiles(List.of("a.txt", "b.txt"));
+        assertFalse(result.hasOutput());
     }
 
     @Test
-    void rejectsANullRegistryOrBackend() {
-        MiniGitApplication backend = newBackend();
+    void rmPassesTheArgumentsToTheFileOperations() {
+        OperationOutcome expected = OperationOutcome.success("files.removed", "a.txt", "b.txt");
+        when(files.removeFiles(List.of("a.txt", "b.txt"))).thenReturn(expected);
 
-        assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(null, backend));
-        assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(new CommandRegistry(), null));
+        CommandResult result = interpreter.interpret("rm a.txt b.txt").orElseThrow();
+
+        assertSame(expected, result.outcome());
+        assertFalse(result.hasOutput());
     }
 
     @Test
@@ -67,26 +75,8 @@ class BuiltInCommandsTest {
     }
 
     @Test
-    void registersClearHelpRmAndTouch() {
-        CommandRegistry registry = new CommandRegistry();
-
-        BuiltInCommands.registerAll(registry, newBackend());
-
-        assertEquals(List.of("clear", "help", "rm", "touch"),
-                registry.contracts().stream().map(CommandContract::name).toList());
-    }
-
-    // mock: the point is that the typed arguments reach the backend unchanged, in order
-    @Test
-    void rmPassesTheArgumentsToTheBackend() {
-        OperationOutcome expected = OperationOutcome.success("files.removed", "a.txt", "b.txt");
-        MiniGitApplication backend = mock(MiniGitApplication.class);
-        when(backend.removeFiles(List.of("a.txt", "b.txt"))).thenReturn(expected);
-        CommandInterpreter interpreter = BuiltInCommands.interpreter(backend);
-
-        CommandResult result = interpreter.interpret("rm a.txt b.txt").orElseThrow();
-
-        assertSame(expected, result.outcome());
-        assertFalse(result.hasOutput());
+    void rejectsANullRegistryOrFileOperations() {
+        assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(null, files));
+        assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(new CommandRegistry(), null));
     }
 }

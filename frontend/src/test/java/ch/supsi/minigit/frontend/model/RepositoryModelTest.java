@@ -9,12 +9,15 @@ import ch.supsi.minigit.frontend.model.event.ModelEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import ch.supsi.minigit.frontend.model.operation.DefaultRepositoryOperations;
+import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
+import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static ch.supsi.minigit.frontend.model.EventRecorder.record;
-import static ch.supsi.minigit.frontend.model.EventRecorder.recordInOrder;
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -22,85 +25,55 @@ class RepositoryModelTest {
 
     private final ModelEventPublisher events = new ModelEventPublisher();
 
-    private RepositoryModel modelWith(MiniGitApplication backend) {
-        return new RepositoryModel(backend, new RepositoryStatePublisher(backend, events), events);
-    }
-
+    // wired as in MainFx, on the real in-memory backend
     private RepositoryModel modelWithRealBackend() {
-        return modelWith(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        RepositoryOperations operations = new DefaultRepositoryOperations(backend, new RepositoryStatePublisher(backend, events));
+        return new RepositoryModel(operations, events);
     }
 
     @Test
-    void createRepositoryPublishesTheActiveRepositoryAndTheOutcome() {
-        RepositoryModel model = modelWithRealBackend();
-        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
-        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
-
-        OperationOutcome outcome = model.createRepository();
-
-        assertTrue(outcome.success());
-        assertEquals("repository.created", outcome.messageKey());
-        assertEquals(List.of(new RepositoryChangedEvent(true, "main")), repositories);
-        assertEquals(List.of(new OperationCompletedEvent(outcome)), outcomes);
-    }
-
-    @Test
-    void createRepositoryPublishesTheEmptyFileListOfTheNewRepository() {
-        RepositoryModel model = modelWithRealBackend();
-        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
-
-        model.createRepository();
-
-        assertEquals(List.of(new FilesChangedEvent(List.of())), files);
-    }
-
-    @Test
-    void theOutcomeIsPublishedAfterTheNewState() {
+    void createRepositoryPublishesTheNewStateThenTheOutcome() {
         RepositoryModel model = modelWithRealBackend();
         List<ModelEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
         OperationOutcome outcome = model.createRepository();
 
+        assertTrue(outcome.success());
         assertEquals(List.of(
                 new RepositoryChangedEvent(true, "main"),
                 new FilesChangedEvent(List.of()),
                 new OperationCompletedEvent(outcome)), published);
     }
 
-    // mock: a backend that refuses the creation is hard to reproduce with the real one
+    // mock of the operations: the model only has to report what the operation returned
     @Test
-    void aFailedCreationPublishesTheErrorAndNoActiveRepository() {
+    void aFailedCreationReportsTheError() {
         OperationOutcome error = OperationOutcome.error("error.name.invalid", "main");
-        MiniGitApplication backend = mock(MiniGitApplication.class);
-        when(backend.createRepository()).thenReturn(error);
-        RepositoryModel model = modelWith(backend);
-        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+        RepositoryOperations operations = mock(RepositoryOperations.class);
+        when(operations.createRepository()).thenReturn(error);
+        RepositoryModel model = new RepositoryModel(operations, events);
         List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.createRepository();
-
-        assertSame(error, outcome);
-        assertEquals(List.of(new RepositoryChangedEvent(false, "")), repositories);
+        assertSame(error, model.createRepository());
         assertEquals(List.of(new OperationCompletedEvent(error)), outcomes);
     }
 
     @Test
-    void saveIsNotImplementedYetAndDoesNotUseTheBackend() {
-        MiniGitApplication backend = mock(MiniGitApplication.class);
-        RepositoryModel model = modelWith(backend);
+    void saveIsNotImplementedYetAndDoesNotUseTheOperations() {
+        RepositoryOperations operations = mock(RepositoryOperations.class);
+        RepositoryModel model = new RepositoryModel(operations, events);
 
         assertFalse(model.save());
-        verifyNoInteractions(backend);
+        verifyNoInteractions(operations);
     }
 
     @Test
     void nullCollaboratorsAreRejected() {
-        MiniGitApplication backend = mock(MiniGitApplication.class);
-        RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
+        RepositoryOperations operations = mock(RepositoryOperations.class);
 
-        assertThrows(NullPointerException.class, () -> new RepositoryModel(null, state, events));
-        assertThrows(NullPointerException.class, () -> new RepositoryModel(backend, null, events));
-        assertThrows(NullPointerException.class, () -> new RepositoryModel(backend, state, null));
+        assertThrows(NullPointerException.class, () -> new RepositoryModel(null, events));
+        assertThrows(NullPointerException.class, () -> new RepositoryModel(operations, null));
     }
 }

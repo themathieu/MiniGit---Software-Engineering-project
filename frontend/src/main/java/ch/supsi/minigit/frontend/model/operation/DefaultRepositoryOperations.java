@@ -1,0 +1,27 @@
+package ch.supsi.minigit.frontend.model.operation;
+
+import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.backend.application.OperationOutcome;
+
+import java.util.Objects;
+
+public class DefaultRepositoryOperations implements RepositoryOperations {
+
+    private final MiniGitApplication backend;
+    private final RepositoryStatePublisher state;
+
+    public DefaultRepositoryOperations(MiniGitApplication backend, RepositoryStatePublisher state) {
+        this.backend = Objects.requireNonNull(backend, "backend must not be null");
+        this.state = Objects.requireNonNull(state, "state must not be null");
+    }
+
+    @Override
+    public OperationOutcome createRepository() {
+        OperationOutcome outcome = this.backend.createRepository();
+        if (outcome.success()) {
+            this.state.publishAll();
+        }
+        return outcome;
+    }
+
+}

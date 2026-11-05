@@ -228,4 +228,49 @@ class MiniGitApplicationImplTest {
         assertEquals(List.of("missing.txt"), error.parameters());
     }
 
+    @Test
+    void listFilesReturnsTheFilesOfTheCurrentBranchAsFileInfo() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+        service.addFiles(List.of("a.txt", "b.txt"));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        FileListResult result = application.listFiles();
+
+        assertTrue(result.success());
+        assertEquals(List.of(new FileInfo("a.txt"), new FileInfo("b.txt")), result.files());
+    }
+
+    @Test
+    void listFilesWithNamesReturnsOnlyThoseFiles() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+        service.addFiles(List.of("a.txt", "b.txt"));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        assertEquals(List.of(new FileInfo("b.txt")), application.listFiles(List.of("b.txt")).files());
+    }
+
+    @Test
+    void listFilesWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+        FileListResult result = application.listFiles();
+
+        assertFalse(result.success());
+        assertEquals("error.repository.none", result.error().orElseThrow().messageKey());
+        assertTrue(result.files().isEmpty());
+    }
+
+    @Test
+    void listFilesOfAnUnknownFileReturnsTheUnknownFileError() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome error = application.listFiles(List.of("missing.txt")).error().orElseThrow();
+
+        assertEquals("error.file.unknown", error.messageKey());
+        assertEquals(List.of("missing.txt"), error.parameters());
+    }
 }
