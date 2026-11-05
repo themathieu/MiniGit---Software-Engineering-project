@@ -287,4 +287,72 @@ class DefaultRepositoryServiceTest {
         assertThrows(UnsupportedOperationException.class, () -> files.add(file(service, "b.txt")));
     }
 
+    @Test
+    void readFileRejectsTheOperationWhenNoRepositoryIsActive() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.readFile("a.txt"));
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
+
+    @Test
+    void readFileReturnsAnEmptyContentForANewFile() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+
+        assertEquals("", service.readFile("a.txt"));
+    }
+
+    @Test
+    void readFileReturnsTheSavedContent() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt", "b.txt"));
+        file(service, "a.txt").setContent("hello");
+
+        assertEquals("hello", service.readFile("a.txt"));
+        assertEquals("", service.readFile("b.txt"));
+    }
+
+    @Test
+    void readFileReturnsTheSavedContentNotTheCommittedOne() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+        TextFile file = file(service, "a.txt");
+        file.setContent("committed");
+        file.markCommitted();
+        file.setContent("saved");
+
+        assertEquals("saved", service.readFile("a.txt"));
+    }
+
+    @Test
+    void readFileRejectsAnUnknownFile() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+
+        DomainException e = assertThrows(DomainException.class, () -> service.readFile("missing.txt"));
+
+        assertEquals(Branch.UNKNOWN_FILE_KEY, e.getMessageKey());
+        assertEquals(List.of("missing.txt"), e.getParameters());
+    }
+
+    @Test
+    void readFileRejectsARemovedFile() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+        service.removeFiles(List.of("a.txt"));
+
+        DomainException e = assertThrows(DomainException.class, () -> service.readFile("a.txt"));
+
+        assertEquals(Branch.UNKNOWN_FILE_KEY, e.getMessageKey());
+    }
+
+    @Test
+    void readFileRejectsANullName() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+
+        assertThrows(NullPointerException.class, () -> service.readFile(null));
+    }
+
 }

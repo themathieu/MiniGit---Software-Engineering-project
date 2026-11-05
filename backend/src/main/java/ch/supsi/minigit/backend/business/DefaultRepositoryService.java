@@ -34,7 +34,7 @@ public class DefaultRepositoryService implements RepositoryService {
 
     @Override
     public Repository requireCurrentRepository() throws DomainException {
-        if(currentRepository == null)
+        if (currentRepository == null)
             throw new DomainException(NO_ACTIVE_REPOSITORY);
         return currentRepository;
     }
@@ -93,4 +93,15 @@ public class DefaultRepositoryService implements RepositoryService {
             branch.removeFile(name);
         }
     }
+
+    @Override
+    public String readFile(String name) throws DomainException {
+        Objects.requireNonNull(name, "name must not be null");
+        Branch branch = requireCurrentRepository().getCurrentBranch();
+
+        return branch.findFile(name)
+                .map(TextFile::getContent)
+                .orElseThrow(() -> new DomainException(Branch.UNKNOWN_FILE_KEY, name));
+    }
 }
+
