@@ -10,6 +10,8 @@ public final class Branch {
 
     private final Map<String, TextFile> files = new LinkedHashMap<>();
 
+    private final List<Commit> history = new ArrayList<>();
+
     public static final String DUPLICATE_FILE_KEY = "error.file.duplicate";
 
     public static final String UNKNOWN_FILE_KEY = "error.file.unknown";
@@ -70,4 +72,14 @@ public final class Branch {
     public String toString() {
         return name;
     }
+
+    public List<Commit> getHistory() {
+        return Collections.unmodifiableList(history);
+    }
+
+    public void addCommit(Commit commit) {
+        Objects.requireNonNull(commit, "commit cannot be null");
+        this.history.add(commit);
+    }
+
 }

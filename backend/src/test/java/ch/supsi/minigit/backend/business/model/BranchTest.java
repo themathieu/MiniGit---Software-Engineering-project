@@ -100,4 +100,39 @@ public class BranchTest {
 
         assertThrows(NullPointerException.class, () -> branch.addFile(null));
     }
+
+    @Test
+    void aNewBranchHasAnEmptyHistory() throws DomainException {
+        Branch branch = new Branch("dev");
+
+        assertTrue(branch.getHistory().isEmpty());
+    }
+
+    @Test
+    void addCommitAppendsCommitsToTheHistoryInOrder() throws DomainException {
+        Branch branch = new Branch("main");
+        Commit c1 = new Commit("c1", "first", java.time.Instant.now(), java.util.List.of());
+        Commit c2 = new Commit("c2", "second", java.time.Instant.now(), java.util.List.of());
+
+        branch.addCommit(c1);
+        branch.addCommit(c2);
+
+        assertEquals(java.util.List.of(c1, c2), branch.getHistory());
+    }
+
+    @Test
+    void theHistoryCannotBeModifiedFromOutside() throws DomainException {
+        Branch branch = new Branch("main");
+        Commit c1 = new Commit("c1", "first", java.time.Instant.now(), java.util.List.of());
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> branch.getHistory().add(c1));
+    }
+
+    @Test
+    void addCommitRejectsNull() throws DomainException {
+        Branch branch = new Branch("main");
+
+        assertThrows(NullPointerException.class, () -> branch.addCommit(null));
+    }
 }
