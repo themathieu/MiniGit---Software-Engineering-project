@@ -10,6 +10,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String REPOSITORY_CREATED_KEY = "repository.created";
     public static final String FILES_REMOVED_KEY = "files.removed";
     public static final String FILES_CREATED_KEY = "files.created";
+    public static final String FILES_SAVED_KEY = "files.saved";
 
     private final RepositoryService repositoryService;
 
@@ -74,6 +75,16 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
             return FileContentResult.of(repositoryService.readFile(fileName));
         } catch (DomainException e) {
             return FileContentResult.error(errorOf(e));
+        }
+    }
+
+    @Override
+    public OperationOutcome saveFileContent(String fileName, String content) {
+        try {
+            repositoryService.saveFile(fileName, content);
+            return OperationOutcome.success(FILES_SAVED_KEY, fileName);
+        } catch (DomainException e) {
+            return errorOf(e);
         }
     }
 
