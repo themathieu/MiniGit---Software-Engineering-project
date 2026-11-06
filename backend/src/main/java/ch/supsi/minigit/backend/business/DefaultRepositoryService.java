@@ -103,8 +103,6 @@ public class DefaultRepositoryService implements RepositoryService {
                 .map(TextFile::getContent)
                 .orElseThrow(() -> new DomainException(Branch.UNKNOWN_FILE_KEY, name));
     }
-}
-
 
     @Override
     public void saveFile(String name, String content) throws DomainException {
