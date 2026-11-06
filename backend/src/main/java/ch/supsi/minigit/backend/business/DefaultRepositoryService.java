@@ -93,4 +93,20 @@ public class DefaultRepositoryService implements RepositoryService {
             branch.removeFile(name);
         }
     }
+
+    @Override
+    public void saveFile(String name, String content) throws DomainException {
+        Objects.requireNonNull(name, "name cannot be null");
+        Objects.requireNonNull(content, "content cannot be null");
+        Branch branch = requireCurrentRepository().getCurrentBranch();
+
+        if (!branch.containsFile(name)) {
+            throw new DomainException(Branch.UNKNOWN_FILE_KEY, name);
+        }
+
+        TextFile file = branch.findFile(name)
+                .orElseThrow(() -> new DomainException(Branch.UNKNOWN_FILE_KEY, name));
+
+        file.setContent(content);
+    }
 }

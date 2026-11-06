@@ -31,4 +31,5 @@ public interface RepositoryService {
 
     void removeFiles(List<String> names) throws DomainException;
 
+    void saveFile(String name, String content) throws DomainException;
 }
