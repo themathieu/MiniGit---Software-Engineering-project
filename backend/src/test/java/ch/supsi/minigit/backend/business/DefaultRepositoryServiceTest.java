@@ -424,7 +424,7 @@ class DefaultRepositoryServiceTest {
         service.addFiles(List.of("a.txt"));
         TextFile file = file(service, "a.txt");
         file.setContent("initial content");
-        file.markCommitted();
+        file.markCommitted(NOW);
 
         assertEquals(Optional.of("initial content"), file.getCommittedContent());
         assertEquals(FileState.UNCHANGED, file.getState());
@@ -471,8 +471,6 @@ class DefaultRepositoryServiceTest {
         assertEquals(later, file(service, "a.txt").getLastModified());
     }
 
-}
-
     @Test
     void commitRejectsTheOperationWhenNoRepositoryIsActive() {
         RepositoryService service = new DefaultRepositoryService();
@@ -492,8 +490,8 @@ class DefaultRepositoryServiceTest {
 
         List<Commit> history = service.requireCurrentRepository().getCurrentBranch().getHistory();
         assertEquals(1, history.size());
-        assertEquals("first", history.get(0).getMessage());
-        assertEquals(NOW, history.get(0).getTimestamp());
+        assertEquals("first", history.getFirst().getMessage());
+        assertEquals(NOW, history.getFirst().getTimestamp());
         assertEquals(NOW, file(service, "a.txt").getLastCommitDate().orElseThrow());
         assertTrue(file(service, "b.txt").getLastCommitDate().isEmpty());
     }
@@ -523,5 +521,4 @@ class DefaultRepositoryServiceTest {
         assertTrue(service.requireCurrentRepository().getCurrentBranch().getHistory().isEmpty());
         assertTrue(file(service, "a.txt").getLastCommitDate().isEmpty());
     }
-
 }

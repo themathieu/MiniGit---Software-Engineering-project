@@ -212,7 +212,7 @@ class TextFileTest {
         TestClock clock = new TestClock(T0);
         TextFile original = new TextFile("a.txt", clock);
         original.setContent("v1");
-        original.markCommitted();
+        original.markCommitted(clock.instant());
 
         TextFile copy = new TextFile(original);
 
