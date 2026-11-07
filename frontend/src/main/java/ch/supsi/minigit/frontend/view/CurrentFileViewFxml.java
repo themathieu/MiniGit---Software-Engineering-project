@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.view;
 
+import ch.supsi.minigit.frontend.model.event.CurrentFileChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -29,7 +30,7 @@ public class CurrentFileViewFxml implements UncontrolledFxView {
 
     @Override
     public void subscribeTo(ModelEventSource events) {
-        // no event to show yet: the view/edit file features (US#8, US#9) will add a "current file changed" event
-    }
+        events.subscribe(CurrentFileChangedEvent.class,
+                event -> this.currentFileName.setText(event.fileName()));    }
 
 }

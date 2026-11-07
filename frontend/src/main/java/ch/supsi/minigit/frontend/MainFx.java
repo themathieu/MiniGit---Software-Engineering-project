@@ -94,6 +94,7 @@ public class MainFx extends Application {
         // confirmation dialog of "Delete file": texts come from the message bundles
         Predicate<String> deleteConfirmation = getDeleteConfirmation();
         commands.put("deleteFileCommand", new DeleteFileCommand(fileController, deleteConfirmation));
+        commands.put("selectFileCommand", new SelectFileCommand(fileController));
 
         // VIEWS
         this.menuBarView = new MenuBarViewFxml(commands);

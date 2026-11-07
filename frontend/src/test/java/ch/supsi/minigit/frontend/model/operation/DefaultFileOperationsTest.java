@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import ch.supsi.minigit.backend.application.FileContentResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
@@ -11,6 +12,7 @@ import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
 import static org.junit.jupiter.api.Assertions.*;
@@ -89,5 +91,27 @@ class DefaultFileOperationsTest {
 
         assertTrue(outcomes.isEmpty());
         assertTrue(repositories.isEmpty());
+    }
+
+    @Test
+    void readFileReturnsTheSavedContentAndPublishesNothing() {
+        backend.createRepository();
+        operations.addFiles(List.of("a.txt"));
+        backend.saveFileContent("a.txt", "hello");
+        files.clear();
+
+        FileContentResult result = operations.readFile("a.txt");
+
+        assertEquals(Optional.of("hello"), result.content());
+        assertTrue(files.isEmpty());
+    }
+
+    @Test
+    void readFileOfAnUnknownFileReturnsTheError() {
+        backend.createRepository();
+
+        FileContentResult result = operations.readFile("x.txt");
+
+        assertEquals("error.file.unknown", result.error().orElseThrow().messageKey());
     }
 }

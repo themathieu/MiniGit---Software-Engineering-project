@@ -1,6 +1,7 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
+import ch.supsi.minigit.frontend.model.event.CurrentFileChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import javafx.fxml.FXML;
@@ -25,7 +26,7 @@ public class TextEditorViewFxml implements ControlledFxView {
 
 
     private void createBehaviour(Map<String, Command> commands) {
-        // ...
+        this.fileEditor.setEditable(false);
     }
 
     @Override
@@ -37,6 +38,8 @@ public class TextEditorViewFxml implements ControlledFxView {
     public void subscribeTo(ModelEventSource events) {
         events.subscribe(RepositoryChangedEvent.class,
                 event -> this.textEditorContainerPane.setDisable(!event.active()));
+        events.subscribe(CurrentFileChangedEvent.class,
+                event -> this.fileEditor.setText(event.content()));
     }
 
 }

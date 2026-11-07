@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.DeleteFileCommand;
+import ch.supsi.minigit.frontend.command.SelectFileCommand;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
@@ -13,6 +14,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.input.MouseButton;
 
+import java.util.List;
 import java.util.Map;
 
 public class FileManagerViewFxml implements ControlledFxView {
@@ -92,6 +94,15 @@ public class FileManagerViewFxml implements ControlledFxView {
                 deleteFileCommand.execute();
             }
         });
+
+
+        SelectFileCommand selectFileCommand = (SelectFileCommand) commands.get("selectFileCommand");
+        this.fileManagerView.getSelectionModel().selectedItemProperty().addListener((observable, previous, selected) -> {
+            if (selected != null) {
+                selectFileCommand.setFileName(selected);
+                selectFileCommand.execute();
+            }
+        });
     }
 
     @Override
@@ -103,8 +114,14 @@ public class FileManagerViewFxml implements ControlledFxView {
     public void subscribeTo(ModelEventSource events) {
         events.subscribe(RepositoryChangedEvent.class,
                 event -> this.fileManagerView.setDisable(!event.active()));
-        // the event always carries the whole list (empty without a repository)
-        events.subscribe(FilesChangedEvent.class,
-                event -> this.fileManagerView.getItems().setAll(event.fileNames()));
+        events.subscribe(FilesChangedEvent.class, event -> this.showFiles(event.fileNames()));
+    }
+
+    private void showFiles(List<String> fileNames) {
+        String selected = this.fileManagerView.getSelectionModel().getSelectedItem();
+        this.fileManagerView.getItems().setAll(fileNames);
+        if (selected != null && fileNames.contains(selected)) {
+            this.fileManagerView.getSelectionModel().select(selected);
+        }
     }
 }

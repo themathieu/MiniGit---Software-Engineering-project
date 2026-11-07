@@ -7,4 +7,5 @@ public interface FileEventHandler extends EventHandler {
 
     OperationOutcome deleteFile(String fileName);
 
+    void selectFile(String fileName);
 }
