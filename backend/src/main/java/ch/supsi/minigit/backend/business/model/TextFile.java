@@ -15,6 +15,7 @@ public final class TextFile {
     private String content;
     private String committedContent;
     private Instant lastModified;
+    private Instant lastCommitDate;
 
     public TextFile(String name) throws DomainException {
         this(name, Clock.systemUTC());
@@ -69,6 +70,10 @@ public final class TextFile {
         return lastModified;
     }
 
+    public Optional<Instant> getLastCommitDate() {
+        return Optional.ofNullable(lastCommitDate);
+    }
+
     public FileState getState() {
         if (committedContent == null)
             return FileState.NEW;
@@ -81,7 +86,9 @@ public final class TextFile {
         this.lastModified = clock.instant();
     }
 
-    public void markCommitted() {
+    public void markCommitted(Instant commitDate) {
+        Objects.requireNonNull(commitDate, "Commit date cannot be null");
+        this.lastCommitDate = commitDate;
         this.committedContent = content;
     }
 

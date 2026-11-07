@@ -1,13 +1,11 @@
 package ch.supsi.minigit.frontend.model;
 
+import ch.supsi.minigit.backend.application.FileContentResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
-import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
-import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
+import ch.supsi.minigit.frontend.model.event.*;
 import ch.supsi.minigit.frontend.model.operation.DefaultFileOperations;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
@@ -15,8 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
-import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -81,10 +78,191 @@ class FileModelTest {
     }
 
     @Test
+    void deleteFilePublishesTheRemainingFilesThenTheOutcome() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        model.createNewFile("b.txt");
+        List<ModelEvent> published = recordInOrder(events, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.deleteFile("a.txt");
+
+        assertTrue(outcome.success());
+        assertEquals("files.removed", outcome.messageKey());
+        assertEquals(List.of("a.txt"), outcome.parameters());
+        assertEquals(List.of(
+                new FilesChangedEvent(List.of("b.txt")),
+                new OperationCompletedEvent(outcome)), published);
+    }
+
+    @Test
+    void deletingAnUnknownFileReportsTheErrorAndChangesNoFile() {
+        backend.createRepository();
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.deleteFile("x.txt");
+
+        assertEquals("error.file.unknown", outcome.messageKey());
+        assertEquals(List.of("x.txt"), outcome.parameters());
+        assertEquals(List.of(new OperationCompletedEvent(outcome)), outcomes);
+        assertTrue(files.isEmpty());
+    }
+
+    @Test
+    void withoutARepositoryTheDeletionIsRefused() {
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.deleteFile("a.txt");
+
+        assertEquals("error.repository.none", outcome.messageKey());
+        assertEquals(List.of(new OperationCompletedEvent(outcome)), outcomes);
+    }
+
+    // mock: checks that the GUI action becomes a one-file removal
+    @Test
+    void deleteFileRemovesExactlyThatFile() {
+        FileOperations operations = mock(FileOperations.class);
+        when(operations.removeFiles(List.of("a.txt"))).thenReturn(OperationOutcome.success("files.removed", "a.txt"));
+        FileModel mockedModel = new FileModel(operations, events);
+
+        mockedModel.deleteFile("a.txt");
+
+        verify(operations).removeFiles(List.of("a.txt"));
+        verifyNoMoreInteractions(operations);
+    }
+
+    @Test
     void nullCollaboratorsAreRejected() {
         FileOperations operations = mock(FileOperations.class);
 
         assertThrows(NullPointerException.class, () -> new FileModel(null, events));
         assertThrows(NullPointerException.class, () -> new FileModel(operations, null));
+    }
+
+
+    @Test
+    void selectFilePublishesItsNameAndSavedContent() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        backend.saveFileContent("a.txt", "hello");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.selectFile("a.txt");
+
+        assertEquals(List.of(new CurrentFileChangedEvent("a.txt", "hello")), current);
+        assertEquals("a.txt", model.getCurrentFileName());
+    }
+
+    @Test
+    void selectingANewFileShowsAnEmptyContent() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.selectFile("a.txt");
+
+        assertEquals(List.of(new CurrentFileChangedEvent("a.txt", "")), current);
+    }
+
+    @Test
+    void selectingAnotherFileShowsTheOtherFile() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        model.createNewFile("b.txt");
+        backend.saveFileContent("b.txt", "bye");
+        model.selectFile("a.txt");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.selectFile("b.txt");
+
+        assertEquals(List.of(new CurrentFileChangedEvent("b.txt", "bye")), current);
+        assertEquals("b.txt", model.getCurrentFileName());
+    }
+
+    @Test
+    void selectFileIsNotAnActionWithFeedback() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        model.selectFile("a.txt");
+
+        assertTrue(outcomes.isEmpty());
+    }
+
+    @Test
+    void selectingAnUnknownFileReportsTheErrorAndShowsNoFile() {
+        backend.createRepository();
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        model.selectFile("x.txt");
+
+        assertEquals(List.of(CurrentFileChangedEvent.none()), current);
+        assertEquals("error.file.unknown", last(outcomes).outcome().messageKey());
+        assertEquals("", model.getCurrentFileName());
+    }
+
+    @Test
+    void deletingTheCurrentFileStopsShowingIt() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        model.selectFile("a.txt");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.deleteFile("a.txt");
+
+        assertEquals(List.of(CurrentFileChangedEvent.none()), current);
+        assertEquals("", model.getCurrentFileName());
+    }
+
+    @Test
+    void removingTheCurrentFileByAnotherPathStopsShowingIt() {
+        FileOperations operations = new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events));
+        FileModel shown = new FileModel(operations, events);
+        backend.createRepository();
+        operations.addFiles(List.of("a.txt"));
+        shown.selectFile("a.txt");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        operations.removeFiles(List.of("a.txt"));
+
+        assertEquals(List.of(CurrentFileChangedEvent.none()), current);
+    }
+
+    @Test
+    void deletingAnotherFileKeepsShowingTheCurrentOne() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        model.createNewFile("b.txt");
+        model.selectFile("a.txt");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.deleteFile("b.txt");
+
+        assertTrue(current.isEmpty());
+        assertEquals("a.txt", model.getCurrentFileName());
+    }
+
+    @Test
+    void withoutACurrentFileAChangeOfFilesPublishesNothing() {
+        backend.createRepository();
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.createNewFile("a.txt");
+
+        assertTrue(current.isEmpty());
+    }
+
+    @Test
+    void selectFileReadsExactlyThatFile() {
+        FileOperations operations = mock(FileOperations.class);
+        when(operations.readFile("a.txt")).thenReturn(FileContentResult.of("hello"));
+        FileModel mockedModel = new FileModel(operations, events);
+
+        mockedModel.selectFile("a.txt");
+
+        verify(operations).readFile("a.txt");
+        verifyNoMoreInteractions(operations);
     }
 }

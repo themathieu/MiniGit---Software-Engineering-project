@@ -17,4 +17,26 @@ class FileControllerTest {
         verify(model).createNewFile("a.txt");
         verifyNoMoreInteractions(model);
     }
+
+    @Test
+    void deleteFileAsksTheModelWithTheSameName() {
+        FileEventHandler model = mock(FileEventHandler.class);
+        FileController controller = new FileController(model);
+
+        controller.deleteFile("a.txt");
+
+        verify(model).deleteFile("a.txt");
+        verifyNoMoreInteractions(model);
+    }
+
+    @Test
+    void selectFileAsksTheModelWithTheSameName() {
+        FileEventHandler model = mock(FileEventHandler.class);
+        FileController controller = new FileController(model);
+
+        controller.selectFile("a.txt");
+
+        verify(model).selectFile("a.txt");
+        verifyNoMoreInteractions(model);
+    }
 }

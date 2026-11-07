@@ -2,6 +2,7 @@ package ch.supsi.minigit.backend.business;
 
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
+import ch.supsi.minigit.backend.business.model.Commit;
 import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.business.model.Repository;
 import ch.supsi.minigit.backend.business.model.TextFile;
@@ -239,9 +240,9 @@ class DefaultRepositoryServiceTest {
     void listFilesExposesTheStateOfEachFile() throws DomainException {
         RepositoryService service = serviceWithRepository();
         service.addFiles(List.of("new.txt", "modified.txt", "unchanged.txt"));
-        file(service, "modified.txt").markCommitted();
+        file(service, "modified.txt").markCommitted(NOW);
         file(service, "modified.txt").setContent("changed");
-        file(service, "unchanged.txt").markCommitted();
+        file(service, "unchanged.txt").markCommitted(NOW);
 
         List<FileState> states = service.listFiles().stream().map(TextFile::getState).toList();
 
@@ -323,7 +324,7 @@ class DefaultRepositoryServiceTest {
         service.addFiles(List.of("a.txt"));
         TextFile file = file(service, "a.txt");
         file.setContent("committed");
-        file.markCommitted();
+        file.markCommitted(NOW);
         file.setContent("saved");
 
         assertEquals("saved", service.readFile("a.txt"));
@@ -468,6 +469,59 @@ class DefaultRepositoryServiceTest {
 
         assertEquals("updated content", service.readFile("a.txt"));
         assertEquals(later, file(service, "a.txt").getLastModified());
+    }
+
+}
+
+    @Test
+    void commitRejectsTheOperationWhenNoRepositoryIsActive() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.commit("msg", List.of("a.txt")));
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
+
+    @Test
+    void commitRecordsTheCommitOnTheCurrentBranchWithTheDateOfTheClock() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService(Clock.fixed(NOW, ZoneOffset.UTC));
+        service.createRepository();
+        service.addFiles(List.of("a.txt", "b.txt"));
+
+        service.commit("first", List.of("a.txt"));
+
+        List<Commit> history = service.requireCurrentRepository().getCurrentBranch().getHistory();
+        assertEquals(1, history.size());
+        assertEquals("first", history.get(0).getMessage());
+        assertEquals(NOW, history.get(0).getTimestamp());
+        assertEquals(NOW, file(service, "a.txt").getLastCommitDate().orElseThrow());
+        assertTrue(file(service, "b.txt").getLastCommitDate().isEmpty());
+    }
+
+    @Test
+    void commitCommitsTheSavedVersionOfTheFile() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+        file(service, "a.txt").setContent("saved");
+
+        service.commit("first", List.of("a.txt"));
+
+        assertEquals("saved", file(service, "a.txt").getCommittedContent().orElseThrow());
+        assertEquals(FileState.UNCHANGED, file(service, "a.txt").getState());
+    }
+
+    @Test
+    void commitPropagatesTheDomainErrorsAndChangesNothing() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+
+        DomainException e = assertThrows(DomainException.class,
+                () -> service.commit("msg", List.of("a.txt", "missing.txt")));
+
+        assertEquals(Branch.UNKNOWN_FILE_KEY, e.getMessageKey());
+        assertEquals(List.of("missing.txt"), e.getParameters());
+        assertTrue(service.requireCurrentRepository().getCurrentBranch().getHistory().isEmpty());
+        assertTrue(file(service, "a.txt").getLastCommitDate().isEmpty());
     }
 
 }

@@ -338,4 +338,57 @@ class MiniGitApplicationImplTest {
         assertEquals("error.file.unknown", error.messageKey());
         assertEquals(List.of("missing.txt"), error.parameters());
     }
+
+    @Test
+    void commitReturnsASuccessOutcomeWithTheFileNames() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.commit("first", List.of("a.txt", "b.txt"));
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.FILES_COMMITTED_KEY, outcome.messageKey());
+        assertEquals(List.of("a.txt", "b.txt"), outcome.parameters());
+        verify(service).commit("first", List.of("a.txt", "b.txt"));
+    }
+
+    @Test
+    void commitTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        doThrow(new DomainException("error.file.nothing.to.commit", "a.txt"))
+                .when(service).commit("first", List.of("a.txt"));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.commit("first", List.of("a.txt"));
+
+        assertTrue(outcome.isError());
+        assertEquals("error.file.nothing.to.commit", outcome.messageKey());
+        assertEquals(List.of("a.txt"), outcome.parameters());
+    }
+
+    // real service: the three refusals of the requirements, end to end through the facade
+    @Test
+    void commitRefusesAnEmptyMessageUnknownFilesAndFilesWithNothingToCommit() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        application.createRepository();
+        application.addFiles("a.txt");
+
+        assertEquals("error.commit.message.blank", application.commit(" ", List.of("a.txt")).messageKey());
+
+        OperationOutcome unknown = application.commit("first", List.of("x.txt"));
+        assertEquals("error.file.unknown", unknown.messageKey());
+        assertEquals(List.of("x.txt"), unknown.parameters());
+
+        assertTrue(application.commit("first", List.of("a.txt")).success());
+        OperationOutcome nothing = application.commit("second", List.of("a.txt"));
+        assertEquals("error.file.nothing.to.commit", nothing.messageKey());
+        assertEquals(List.of("a.txt"), nothing.parameters());
+    }
+
+    @Test
+    void commitWithoutARepositoryIsRefused() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+        assertEquals("error.repository.none", application.commit("first", List.of("a.txt")).messageKey());
+    }
 }

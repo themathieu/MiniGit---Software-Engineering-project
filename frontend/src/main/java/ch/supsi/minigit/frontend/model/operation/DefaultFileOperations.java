@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import ch.supsi.minigit.backend.application.FileContentResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 
@@ -24,6 +25,11 @@ public class DefaultFileOperations implements FileOperations {
     @Override
     public OperationOutcome removeFiles(List<String> names) {
         return this.publishFilesIfSuccessful(this.backend.removeFiles(names));
+    }
+
+    @Override
+    public FileContentResult readFile(String name) {
+        return this.backend.getFileContent(name);
     }
 
     // the backend operations are all-or-nothing: after an error the files did not change, so there is nothing to publish

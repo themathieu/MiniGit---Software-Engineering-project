@@ -119,4 +119,11 @@ public class DefaultRepositoryService implements RepositoryService {
 
         file.setContent(content);
     }
+
+    @Override
+    public void commit(String message, List<String> names) throws DomainException {
+        Objects.requireNonNull(message, "message cannot be null");
+        Objects.requireNonNull(names, "names cannot be null");
+        requireCurrentRepository().getCurrentBranch().commit(message, names, clock.instant());
+    }
 }

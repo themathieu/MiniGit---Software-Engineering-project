@@ -14,4 +14,14 @@ public class FileController implements FileEventController {
     public void createNewFile(String fileName) {
         this.fileModel.createNewFile(fileName);
     }
+
+    @Override
+    public void deleteFile(String fileName) {
+        this.fileModel.deleteFile(fileName);
+    }
+
+    @Override
+    public void selectFile(String fileName) {
+        this.fileModel.selectFile(fileName);
+    }
 }

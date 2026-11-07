@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface MiniGitApplication {
+
     OperationOutcome createRepository();
 
     Optional<String> currentBranchName();
@@ -28,4 +29,9 @@ public interface MiniGitApplication {
     FileContentResult getFileContent(String fileName);
 
     OperationOutcome saveFileContent(String fileName, String content);
+
+    // commits the saved version of the given files of the current branch
+    OperationOutcome commit(String message, List<String> fileNames);
+
+
 }
