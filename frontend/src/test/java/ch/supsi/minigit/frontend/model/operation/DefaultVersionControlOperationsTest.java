@@ -4,25 +4,20 @@ import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
-import ch.supsi.minigit.frontend.model.event.ModelEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DefaultVersionControlOperationsTest {
 
-    // real collaborators: in-memory backend and publisher
+    // real collaborator: in-memory backend
     private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
-    private final ModelEventPublisher events = new ModelEventPublisher();
     private final VersionControlOperations operations = new DefaultVersionControlOperations(backend);
-    private final List<ModelEvent> published = record(events, ModelEvent.class);
 
     @Test
-    void commitCommitsTheFilesAndPublishesNothing() {
+    void commitCommitsTheFilesAndReturnsTheBackendOutcome() {
         backend.createRepository();
         backend.addFiles("a.txt", "b.txt");
 
@@ -31,7 +26,6 @@ class DefaultVersionControlOperationsTest {
         assertTrue(outcome.success());
         assertEquals("files.committed", outcome.messageKey());
         assertEquals(List.of("a.txt", "b.txt"), outcome.parameters());
-        assertTrue(published.isEmpty());
     }
 
     @Test

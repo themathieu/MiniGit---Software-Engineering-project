@@ -167,6 +167,18 @@ class TextFileTest {
     }
 
     @Test
+    void theCopyKeepsTheLastCommitDate() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+        file.setContent("hello");
+        file.markCommitted(T1);
+
+        TextFile copy = new TextFile(file);
+
+        assertEquals(T1, copy.getLastCommitDate().orElseThrow());
+        assertEquals(FileState.UNCHANGED, copy.getState());
+    }
+
+    @Test
     void markCommittedRejectsANullDate() throws DomainException {
         TextFile file = new TextFile("notes.txt", new TestClock(T0));
 

@@ -269,6 +269,15 @@ public class BranchTest {
     }
 
     @Test
+    void theFilesOfACommitKeepTheirCommitDate() throws DomainException {
+        Branch branch = branchWith("a.txt");
+
+        Commit commit = branch.commit("first", List.of("a.txt"), T0);
+
+        assertEquals(T0, commit.getFiles().get(0).getLastCommitDate().orElseThrow());
+    }
+
+    @Test
     void commitRejectsNullArguments() throws DomainException {
         Branch branch = branchWith("a.txt");
 

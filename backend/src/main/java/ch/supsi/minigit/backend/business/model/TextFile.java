@@ -36,6 +36,7 @@ public final class TextFile {
         this.content = other.content;
         this.committedContent = other.committedContent;
         this.lastModified = other.lastModified;
+        this.lastCommitDate = other.lastCommitDate;
     }
 
     @Override
