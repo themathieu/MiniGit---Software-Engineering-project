@@ -77,6 +77,28 @@ class CommitTest {
     }
 
     @Test
+    void modifyingAFileAfterCommitDoesNotAffectTheCommitSnapshot() throws DomainException {
+        TextFile file = new TextFile("a.txt");
+        file.setContent("original");
+        Commit commit = new Commit("c1", "msg", T0, List.of(file));
+
+        file.setContent("modified in working set");
+
+        assertEquals("original", commit.getFiles().get(0).getContent());
+    }
+
+    @Test
+    void modifyingAFileObtainedFromCommitDoesNotAffectTheCommitSnapshot() throws DomainException {
+        TextFile file = new TextFile("a.txt");
+        file.setContent("original");
+        Commit commit = new Commit("c1", "msg", T0, List.of(file));
+
+        commit.getFiles().get(0).setContent("tampered");
+
+        assertEquals("original", commit.getFiles().get(0).getContent());
+    }
+
+    @Test
     void commitsWithTheSameIdAreEqual() {
         Commit c1 = new Commit("c1", "msg 1", T0, List.of());
         Commit c2 = new Commit("c1", "msg 2", T0, List.of());

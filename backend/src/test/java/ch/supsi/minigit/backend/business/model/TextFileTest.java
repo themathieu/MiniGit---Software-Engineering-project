@@ -153,4 +153,36 @@ class TextFileTest {
         assertFalse(file.getLastModified().isBefore(before));
         assertFalse(file.getLastModified().isAfter(after));
     }
+
+    @Test
+    void copyConstructorCopiesAllFields() throws DomainException {
+        TestClock clock = new TestClock(T0);
+        TextFile original = new TextFile("a.txt", clock);
+        original.setContent("v1");
+        original.markCommitted();
+
+        TextFile copy = new TextFile(original);
+
+        assertEquals(original, copy);
+        assertEquals("a.txt", copy.getName());
+        assertEquals("v1", copy.getContent());
+        assertEquals("v1", copy.getCommittedContent().orElseThrow());
+        assertEquals(T0, copy.getLastModified());
+    }
+
+    @Test
+    void copyConstructorRejectsNull() {
+        assertThrows(NullPointerException.class, () -> new TextFile((TextFile) null));
+    }
+
+    @Test
+    void textFilesWithTheSamePropertiesAreEqual() throws DomainException {
+        TestClock clock = new TestClock(T0);
+        TextFile f1 = new TextFile("a.txt", clock);
+        TextFile f2 = new TextFile("a.txt", clock);
+
+        assertEquals(f1, f2);
+        assertEquals(f1.hashCode(), f2.hashCode());
+        assertNotEquals(f1, null);
+    }
 }

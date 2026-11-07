@@ -22,7 +22,10 @@ public final class Commit {
         this.id = id;
         this.message = message;
         this.timestamp = Objects.requireNonNull(timestamp, "timestamp cannot be null");
-        this.files = List.copyOf(Objects.requireNonNull(files, "files cannot be null"));
+        Objects.requireNonNull(files, "files cannot be null");
+        this.files = files.stream()
+                .map(TextFile::new)
+                .toList();
     }
 
     public String getId() {
@@ -38,7 +41,9 @@ public final class Commit {
     }
 
     public List<TextFile> getFiles() {
-        return files;
+        return files.stream()
+                .map(TextFile::new)
+                .toList();
     }
 
     @Override

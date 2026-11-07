@@ -28,6 +28,30 @@ public final class TextFile {
         this.lastModified = clock.instant();
     }
 
+    public TextFile(TextFile other) {
+        Objects.requireNonNull(other, "other cannot be null");
+        this.name = other.name;
+        this.clock = other.clock;
+        this.content = other.content;
+        this.committedContent = other.committedContent;
+        this.lastModified = other.lastModified;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+
+        TextFile textFile = (TextFile) o;
+        return name.equals(textFile.name) && Objects.equals(content, textFile.content) && lastModified.equals(textFile.lastModified);
+    }
+
+    @Override
+    public int hashCode() {
+        int result = name.hashCode();
+        result = 31 * result + Objects.hashCode(content);
+        result = 31 * result + lastModified.hashCode();
+        return result;
+    }
 
     public String getName() {
         return name;

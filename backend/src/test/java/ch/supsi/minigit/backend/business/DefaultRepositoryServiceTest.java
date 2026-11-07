@@ -9,8 +9,11 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -353,6 +356,118 @@ class DefaultRepositoryServiceTest {
         RepositoryService service = serviceWithRepository();
 
         assertThrows(NullPointerException.class, () -> service.readFile(null));
+    }
+
+    @Test
+    void saveFileRejectsTheOperationWhenNoRepositoryIsActive() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.saveFile("a.txt", "content"));
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
+
+    @Test
+    void saveFileRejectsANullName() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+
+        assertThrows(NullPointerException.class, () -> service.saveFile(null, "content"));
+    }
+
+    @Test
+    void saveFileRejectsANullContent() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+
+        assertThrows(NullPointerException.class, () -> service.saveFile("a.txt", null));
+    }
+
+    @Test
+    void saveFileRejectsAnUnknownFile() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+
+        DomainException e = assertThrows(DomainException.class, () -> service.saveFile("missing.txt", "content"));
+
+        assertEquals(Branch.UNKNOWN_FILE_KEY, e.getMessageKey());
+        assertEquals(List.of("missing.txt"), e.getParameters());
+    }
+
+    @Test
+    void saveFileRejectsARemovedFile() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+        service.removeFiles(List.of("a.txt"));
+
+        DomainException e = assertThrows(DomainException.class, () -> service.saveFile("a.txt", "content"));
+
+        assertEquals(Branch.UNKNOWN_FILE_KEY, e.getMessageKey());
+        assertEquals(List.of("a.txt"), e.getParameters());
+    }
+
+    @Test
+    void saveFileUpdatesTheWholeContent() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+
+        service.saveFile("a.txt", "first version");
+        assertEquals("first version", service.readFile("a.txt"));
+
+        service.saveFile("a.txt", "second completely new version");
+        assertEquals("second completely new version", service.readFile("a.txt"));
+    }
+
+    @Test
+    void saveFilePreservesTheCommittedVersionAndMarksTheFileAsModified() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+        TextFile file = file(service, "a.txt");
+        file.setContent("initial content");
+        file.markCommitted();
+
+        assertEquals(Optional.of("initial content"), file.getCommittedContent());
+        assertEquals(FileState.UNCHANGED, file.getState());
+
+        service.saveFile("a.txt", "modified content");
+
+        assertEquals("modified content", file.getContent());
+        assertEquals(Optional.of("initial content"), file.getCommittedContent());
+        assertEquals(FileState.MODIFIED, file.getState());
+    }
+
+    @Test
+    void saveFileUpdatesTheModificationDate() throws DomainException {
+        AtomicReference<Instant> currentInstant = new AtomicReference<>(Instant.parse("2026-10-21T09:00:00Z"));
+        Clock clock = new Clock() {
+            @Override
+            public ZoneId getZone() {
+                return ZoneOffset.UTC;
+            }
+
+            @Override
+            public Clock withZone(ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return currentInstant.get();
+            }
+        };
+
+        RepositoryService service = new DefaultRepositoryService(clock);
+        service.createRepository();
+        service.addFiles(List.of("a.txt"));
+
+        assertEquals(Instant.parse("2026-10-21T09:00:00Z"), file(service, "a.txt").getLastModified());
+
+        Instant later = Instant.parse("2026-10-21T10:30:00Z");
+        currentInstant.set(later);
+
+        service.saveFile("a.txt", "updated content");
+
+        assertEquals("updated content", service.readFile("a.txt"));
+        assertEquals(later, file(service, "a.txt").getLastModified());
     }
 
 }
