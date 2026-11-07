@@ -26,4 +26,12 @@ public class FileModel implements FileEventHandler {
         return outcome;
     }
 
+    @Override
+    public OperationOutcome deleteFile(String fileName) {
+        OperationOutcome outcome = this.files.removeFiles(List.of(fileName));
+        this.events.publish(new OperationCompletedEvent(outcome));
+        return outcome;
+    }
+
+
 }

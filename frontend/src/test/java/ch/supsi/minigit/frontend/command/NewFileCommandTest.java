@@ -1,27 +1,26 @@
 package ch.supsi.minigit.frontend.command;
 
+import ch.supsi.minigit.frontend.controller.FileEventController;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.*;
 
 public class NewFileCommandTest {
     @Test
     void executeCallsReceiverWhenNameIsProvided() {
-        List<String> created = new ArrayList<>();
-        NewFileCommand cmd = new NewFileCommand(created::add, () -> Optional.of("test.txt"));
+        FileEventController receiver = mock(FileEventController.class);
+        NewFileCommand cmd = new NewFileCommand(receiver, () -> Optional.of("test.txt"));
         cmd.execute();
-        assertEquals(List.of("test.txt"), created);
+        verify(receiver).createNewFile("test.txt");
+        verifyNoMoreInteractions(receiver);
     }
     @Test
     void executeDoesNothingWhenUserCancelsDialog() {
-        List<String> created = new ArrayList<>();
-        NewFileCommand cmd = new NewFileCommand(created::add, Optional::empty);
+        FileEventController receiver = mock(FileEventController.class);
+        NewFileCommand cmd = new NewFileCommand(receiver, Optional::empty);
         cmd.execute();
-        assertTrue(created.isEmpty());
+        verifyNoInteractions(receiver);
     }
 }

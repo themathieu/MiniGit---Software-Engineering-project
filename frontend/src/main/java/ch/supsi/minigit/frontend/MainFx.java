@@ -3,19 +3,20 @@ package ch.supsi.minigit.frontend;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
-import ch.supsi.minigit.frontend.command.Command;
-import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
-import ch.supsi.minigit.frontend.command.NewFileCommand;
-import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
+import ch.supsi.minigit.frontend.command.*;
 import ch.supsi.minigit.frontend.controller.ApplicationController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
 import ch.supsi.minigit.frontend.controller.FileController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
+import ch.supsi.minigit.frontend.i18n.ResourceBundleMessageProvider;
 import ch.supsi.minigit.frontend.interpreter.*;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
 import javafx.geometry.Orientation;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
@@ -32,10 +33,8 @@ import ch.supsi.minigit.frontend.model.operation.FileOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 // composition root of the GUI: the only place where backend and frontend objects are created and wired
@@ -92,6 +91,10 @@ public class MainFx extends Application {
 
         commands.put("newFileCommand", new NewFileCommand(fileController, fileDialogSupplier));
 
+        // confirmation dialog of "Delete file": texts come from the message bundles
+        Predicate<String> deleteConfirmation = getDeleteConfirmation();
+        commands.put("deleteFileCommand", new DeleteFileCommand(fileController, deleteConfirmation));
+
         // VIEWS
         this.menuBarView = new MenuBarViewFxml(commands);
         this.toolBarView = new ToolBarViewFxml(commands);
@@ -117,6 +120,17 @@ public class MainFx extends Application {
 
 
 
+    }
+
+    private static Predicate<String> getDeleteConfirmation() {
+        MessageProvider messages = new ResourceBundleMessageProvider("i18n.messages", Locale.getDefault());
+        return fileName -> {
+            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
+            dialog.setTitle(messages.message("dialog.file.delete.title"));
+            dialog.setHeaderText(messages.message("dialog.file.delete.header", List.of(fileName)));
+            dialog.setContentText(messages.message("dialog.file.delete.content"));
+            return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
+        };
     }
 
     @Override

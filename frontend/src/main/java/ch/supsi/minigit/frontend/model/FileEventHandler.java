@@ -5,4 +5,6 @@ import ch.supsi.minigit.backend.application.OperationOutcome;
 public interface FileEventHandler extends EventHandler {
     OperationOutcome createNewFile(String fileName);
 
+    OperationOutcome deleteFile(String fileName);
+
 }

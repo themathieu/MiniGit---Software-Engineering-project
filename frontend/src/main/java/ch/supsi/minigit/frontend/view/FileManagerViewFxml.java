@@ -1,6 +1,7 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
+import ch.supsi.minigit.frontend.command.DeleteFileCommand;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
@@ -82,7 +83,15 @@ public class FileManagerViewFxml implements ControlledFxView {
             return cell;
         });
 
-        // install
+        // delete file: the selected file is handed to the command, which asks for confirmation
+        DeleteFileCommand deleteFileCommand = (DeleteFileCommand) commands.get("deleteFileCommand");
+        this.deleteMenuItem.setOnAction(event -> {
+            String selected = this.fileManagerView.getSelectionModel().getSelectedItem();
+            if (selected != null) {
+                deleteFileCommand.setFileName(selected);
+                deleteFileCommand.execute();
+            }
+        });
     }
 
     @Override

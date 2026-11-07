@@ -81,6 +81,60 @@ class FileModelTest {
     }
 
     @Test
+    void deleteFilePublishesTheRemainingFilesThenTheOutcome() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        model.createNewFile("b.txt");
+        List<ModelEvent> published = recordInOrder(events, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.deleteFile("a.txt");
+
+        assertTrue(outcome.success());
+        assertEquals("files.removed", outcome.messageKey());
+        assertEquals(List.of("a.txt"), outcome.parameters());
+        assertEquals(List.of(
+                new FilesChangedEvent(List.of("b.txt")),
+                new OperationCompletedEvent(outcome)), published);
+    }
+
+    @Test
+    void deletingAnUnknownFileReportsTheErrorAndChangesNoFile() {
+        backend.createRepository();
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.deleteFile("x.txt");
+
+        assertEquals("error.file.unknown", outcome.messageKey());
+        assertEquals(List.of("x.txt"), outcome.parameters());
+        assertEquals(List.of(new OperationCompletedEvent(outcome)), outcomes);
+        assertTrue(files.isEmpty());
+    }
+
+    @Test
+    void withoutARepositoryTheDeletionIsRefused() {
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.deleteFile("a.txt");
+
+        assertEquals("error.repository.none", outcome.messageKey());
+        assertEquals(List.of(new OperationCompletedEvent(outcome)), outcomes);
+    }
+
+    // mock: checks that the GUI action becomes a one-file removal
+    @Test
+    void deleteFileRemovesExactlyThatFile() {
+        FileOperations operations = mock(FileOperations.class);
+        when(operations.removeFiles(List.of("a.txt"))).thenReturn(OperationOutcome.success("files.removed", "a.txt"));
+        FileModel mockedModel = new FileModel(operations, events);
+
+        mockedModel.deleteFile("a.txt");
+
+        verify(operations).removeFiles(List.of("a.txt"));
+        verifyNoMoreInteractions(operations);
+    }
+
+    @Test
     void nullCollaboratorsAreRejected() {
         FileOperations operations = mock(FileOperations.class);
 
