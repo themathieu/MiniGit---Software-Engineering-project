@@ -34,4 +34,6 @@ public interface RepositoryService {
     String readFile(String name) throws DomainException;
 
     void saveFile(String name, String content) throws DomainException;
+
+    void commit(String message, List<String> names) throws DomainException;
 }

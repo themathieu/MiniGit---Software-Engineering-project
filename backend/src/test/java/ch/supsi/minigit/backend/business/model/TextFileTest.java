@@ -81,7 +81,7 @@ class TextFileTest {
         TextFile file = new TextFile("notes.txt", new TestClock(T0));
         file.setContent("hello");
 
-        file.markCommitted();
+        file.markCommitted(T0);
 
         assertEquals(FileState.UNCHANGED, file.getState());
         assertEquals("hello", file.getCommittedContent().orElseThrow());
@@ -91,7 +91,7 @@ class TextFileTest {
     void anEmptyFileCanBeCommitted() throws DomainException {
         TextFile file = new TextFile("empty.txt", new TestClock(T0));
 
-        file.markCommitted();
+        file.markCommitted(T0);
 
         assertEquals(FileState.UNCHANGED, file.getState());
         assertEquals("", file.getCommittedContent().orElseThrow());
@@ -101,7 +101,7 @@ class TextFileTest {
     void savingAfterACommitMakesTheFileModifiedWithoutTouchingTheCommittedVersion() throws DomainException {
         TextFile file = new TextFile("notes.txt", new TestClock(T0));
         file.setContent("hello");
-        file.markCommitted();
+        file.markCommitted(T0);
 
         file.setContent("hello world");
 
@@ -114,12 +114,65 @@ class TextFileTest {
     void savingBackTheCommittedContentMakesTheFileUnchangedAgain() throws DomainException {
         TextFile file = new TextFile("notes.txt", new TestClock(T0));
         file.setContent("hello");
-        file.markCommitted();
+        file.markCommitted(T0);
         file.setContent("hello world");
 
         file.setContent("hello");
 
         assertEquals(FileState.UNCHANGED, file.getState());
+    }
+
+    @Test
+    void aNewFileHasNoCommitDate() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+
+        assertTrue(file.getLastCommitDate().isEmpty());
+    }
+
+    @Test
+    void markCommittedRecordsTheCommitDate() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+        file.setContent("hello");
+
+        file.markCommitted(T1);
+
+        assertEquals(T1, file.getLastCommitDate().orElseThrow());
+        assertEquals(FileState.UNCHANGED, file.getState());
+    }
+
+    @Test
+    void savingAfterACommitKeepsTheCommitDateAndMakesTheFileNotCommitted() throws DomainException {
+        TestClock clock = new TestClock(T0);
+        TextFile file = new TextFile("notes.txt", clock);
+        file.setContent("hello");
+        file.markCommitted(T0);
+
+        clock.set(T1);
+        file.setContent("hello world");
+
+        assertEquals(T0, file.getLastCommitDate().orElseThrow());
+        assertEquals(T1, file.getLastModified());
+        assertEquals(FileState.MODIFIED, file.getState());
+    }
+
+    @Test
+    void aSecondCommitReplacesTheCommitDate() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+        file.markCommitted(T0);
+        file.setContent("hello");
+
+        file.markCommitted(T1);
+
+        assertEquals(T1, file.getLastCommitDate().orElseThrow());
+    }
+
+    @Test
+    void markCommittedRejectsANullDate() throws DomainException {
+        TextFile file = new TextFile("notes.txt", new TestClock(T0));
+
+        assertThrows(NullPointerException.class, () -> file.markCommitted(null));
+        assertTrue(file.getLastCommitDate().isEmpty());
+        assertEquals(FileState.NEW, file.getState());
     }
 
     @Test

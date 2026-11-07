@@ -11,6 +11,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String FILES_REMOVED_KEY = "files.removed";
     public static final String FILES_CREATED_KEY = "files.created";
     public static final String FILES_SAVED_KEY = "files.saved";
+    public static final String FILES_COMMITTED_KEY = "files.committed";
 
     private final RepositoryService repositoryService;
 
@@ -87,6 +88,17 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
             return errorOf(e);
         }
     }
+
+    @Override
+    public OperationOutcome commit(String message, List<String> fileNames) {
+        try {
+            repositoryService.commit(message, fileNames);
+            return OperationOutcome.success(FILES_COMMITTED_KEY, fileNames.toArray());
+        } catch (DomainException e) {
+            return errorOf(e);
+        }
+    }
+
 
     // a domain error becomes an error outcome with the same key and parameters
     private static OperationOutcome errorOf(DomainException e) {
