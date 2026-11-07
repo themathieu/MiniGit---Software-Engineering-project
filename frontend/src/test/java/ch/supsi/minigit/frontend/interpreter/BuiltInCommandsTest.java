@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.interpreter;
 
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
+import ch.supsi.minigit.frontend.model.operation.VersionControlOperations;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -12,16 +13,17 @@ import static org.mockito.Mockito.*;
 class BuiltInCommandsTest {
 
     // the handlers only forward to the operations: a mock is enough, and needs no backend
+    private final VersionControlOperations versionControl = mock(VersionControlOperations.class);
     private final FileOperations files = mock(FileOperations.class);
-    private final CommandInterpreter interpreter = BuiltInCommands.interpreter(files);
+    private final CommandInterpreter interpreter = BuiltInCommands.interpreter(files, versionControl);
 
     @Test
-    void registersClearHelpRmAndTouch() {
+    void registerClearCommitHelpRmAndTouch() {
         CommandRegistry registry = new CommandRegistry();
 
-        BuiltInCommands.registerAll(registry, files);
+        BuiltInCommands.registerAll(registry, files, versionControl);
 
-        assertEquals(List.of("clear", "help", "rm", "touch"),
+        assertEquals(List.of("clear", "commit", "help", "rm", "touch"),
                 registry.contracts().stream().map(CommandContract::name).toList());
     }
 
@@ -38,7 +40,7 @@ class BuiltInCommandsTest {
     void helpListsTheSynopsisOfTheBuiltInCommands() {
         CommandResult result = interpreter.interpret("help").orElseThrow();
 
-        assertEquals(List.of("clear", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
         verifyNoInteractions(files);
     }
 
@@ -75,8 +77,53 @@ class BuiltInCommandsTest {
     }
 
     @Test
-    void rejectsANullRegistryOrFileOperations() {
-        assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(null, files));
-        assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(new CommandRegistry(), null));
+    void commitPassesTheMessageAndTheFilesToTheVersionControlOperations() {
+        OperationOutcome expected = OperationOutcome.success("files.committed", "a.txt", "b.txt");
+        when(versionControl.commit("first version", List.of("a.txt", "b.txt"))).thenReturn(expected);
+
+        CommandResult result = interpreter.interpret("commit -m \"first version\" a.txt b.txt").orElseThrow();
+
+        assertSame(expected, result.outcome());
+        assertFalse(result.hasOutput());
+        verifyNoInteractions(files);
     }
+
+    @Test
+    void commitLetsTheBackendRejectAnEmptyMessage() {
+        interpreter.interpret("commit -m \"\" a.txt");
+
+        verify(versionControl).commit("", List.of("a.txt"));
+    }
+
+    @Test
+    void commitWithWrongSyntaxShowsTheUsageAndCommitsNothing() {
+        for (String line : new String[]{"commit a.txt", "commit -m \"msg\"", "commit -m", "commit -x \"msg\" a.txt"}) {
+            CommandResult result = interpreter.interpret(line).orElseThrow();
+
+            assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey());
+            assertEquals(List.of("commit -m \"message\" FILE..."), result.outcome().parameters());
+        }
+        verifyNoInteractions(versionControl);
+    }
+
+    @Test
+    void commitContractRequiresTheMessageOptionAndOneOrMoreFiles() {
+        CommandContract contract = BuiltInCommandsContracts.COMMIT_CONTRACT;
+
+        assertEquals("commit", contract.name());
+        assertEquals(List.of(new OptionSpec("-m", true, true)), contract.options());
+        assertEquals(1, contract.minArgs());
+        assertEquals(CommandContract.UNLIMITED, contract.maxArgs());
+        assertEquals("commit -m \"message\" FILE...", contract.synopsis());
+    }
+
+    @Test
+    void rejectsANullRegistryOrOperations() {
+        assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(null, files, versionControl));
+        assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(new CommandRegistry(), null, versionControl));
+        assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(new CommandRegistry(), files, null));
+    }
+
+
+
 }

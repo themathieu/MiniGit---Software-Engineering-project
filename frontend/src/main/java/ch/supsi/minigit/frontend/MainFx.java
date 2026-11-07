@@ -11,6 +11,7 @@ import ch.supsi.minigit.frontend.controller.RepositoryController;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.i18n.ResourceBundleMessageProvider;
 import ch.supsi.minigit.frontend.interpreter.*;
+import ch.supsi.minigit.frontend.model.operation.*;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
 import javafx.geometry.Orientation;
@@ -27,11 +28,6 @@ import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.FileModel;
 import ch.supsi.minigit.frontend.model.RepositoryModel;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
-import ch.supsi.minigit.frontend.model.operation.DefaultFileOperations;
-import ch.supsi.minigit.frontend.model.operation.DefaultRepositoryOperations;
-import ch.supsi.minigit.frontend.model.operation.FileOperations;
-import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
-import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -62,9 +58,10 @@ public class MainFx extends Application {
         // OPERATIONS: the only frontend objects that call the backend, shared by GUI actions and commands
         RepositoryOperations repositoryOperations = new DefaultRepositoryOperations(backend, repositoryState);
         FileOperations fileOperations = new DefaultFileOperations(backend, repositoryState);
+        VersionControlOperations versionControlOperations = new DefaultVersionControlOperations(backend);
 
         // COMMAND INTERPRETER: its handlers use the operations
-        CommandInterpreter interpreter = BuiltInCommands.interpreter(fileOperations);
+        CommandInterpreter interpreter = BuiltInCommands.interpreter(fileOperations, versionControlOperations);
 
         RepositoryModel repositoryModel = new RepositoryModel(repositoryOperations, events);
         FileModel fileModel = new FileModel(fileOperations, events);
