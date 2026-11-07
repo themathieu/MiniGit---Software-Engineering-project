@@ -39,4 +39,26 @@ class FileControllerTest {
         verify(model).selectFile("a.txt");
         verifyNoMoreInteractions(model);
     }
+
+    @Test
+    void editFileAsksTheModel() {
+        FileEventHandler model = mock(FileEventHandler.class);
+        FileController controller = new FileController(model);
+
+        controller.editFile();
+
+        verify(model).editFile();
+        verifyNoMoreInteractions(model);
+    }
+
+    @Test
+    void editContentGivesTheTextToTheModel() {
+        FileEventHandler model = mock(FileEventHandler.class);
+        FileController controller = new FileController(model);
+
+        controller.editContent("hello");
+
+        verify(model).editContent("hello");
+        verifyNoMoreInteractions(model);
+    }
 }

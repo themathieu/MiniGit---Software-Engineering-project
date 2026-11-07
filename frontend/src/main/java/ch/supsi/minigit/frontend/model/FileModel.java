@@ -3,6 +3,7 @@ package ch.supsi.minigit.frontend.model;
 import ch.supsi.minigit.backend.application.FileContentResult;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.frontend.model.event.CurrentFileChangedEvent;
+import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
@@ -10,14 +11,23 @@ import ch.supsi.minigit.frontend.model.operation.FileOperations;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
-// file actions of the GUI (new, select, delete, and later edit/save/reset): runs the operation, then reports its outcome
+// file actions of the GUI (new, select, edit, delete, and later save/reset): runs the operation, then reports its outcome
 public class FileModel implements FileEventHandler {
+
+    public static final String NO_FILE_SELECTED_KEY = "error.file.none.selected";
 
     private final FileOperations files;
     private final ModelEventPublisher events;
 
     private String currentFileName = "";
+
+    private String savedContent = "";
+
+    private boolean editing;
+
+    private String pendingContent;
 
     public FileModel(FileOperations files, ModelEventPublisher events) {
         this.files = Objects.requireNonNull(files, "files must not be null");
@@ -51,8 +61,46 @@ public class FileModel implements FileEventHandler {
                 });
     }
 
+    @Override
+    public void editFile() {
+        if (this.currentFileName.isEmpty()) {
+            this.events.publish(new OperationCompletedEvent(OperationOutcome.error(NO_FILE_SELECTED_KEY)));
+            return;
+        }
+        if (!this.editing) {
+            this.editing = true;
+            this.publishEditorState();
+        }
+    }
+
+    @Override
+    public void editContent(String content) {
+        Objects.requireNonNull(content, "content must not be null");
+        if (!this.editing) {
+            return;
+        }
+        boolean hadPendingEdits = this.hasPendingEdits();
+        this.pendingContent = content.equals(this.savedContent) ? null : content;
+
+        if (hadPendingEdits != this.hasPendingEdits()) {
+            this.publishEditorState();
+        }
+    }
+
     public String getCurrentFileName() {
         return currentFileName;
+    }
+
+    public boolean isEditing() {
+        return editing;
+    }
+
+    public boolean hasPendingEdits() {
+        return pendingContent != null;
+    }
+
+    public Optional<String> getPendingContent() {
+        return Optional.ofNullable(pendingContent);
     }
 
     private void onFilesChanged(List<String> fileNames) {
@@ -63,12 +111,19 @@ public class FileModel implements FileEventHandler {
 
     private void show(String fileName, String content) {
         this.currentFileName = fileName;
+        this.savedContent = content;
+        this.editing = false;
+        this.pendingContent = null;
         this.events.publish(new CurrentFileChangedEvent(fileName, content));
+        this.publishEditorState();
     }
 
     private void clear() {
-        this.currentFileName = "";
-        this.events.publish(CurrentFileChangedEvent.none());
+        this.show("", "");
+    }
+
+    private void publishEditorState() {
+        this.events.publish(new EditorStateChangedEvent(this.currentFileName, this.editing, this.hasPendingEdits()));
     }
 
 }

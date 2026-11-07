@@ -12,6 +12,7 @@ import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -264,5 +265,151 @@ class FileModelTest {
 
         verify(operations).readFile("a.txt");
         verifyNoMoreInteractions(operations);
+    }
+
+
+    private void selectSavedFile() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        backend.saveFileContent("a.txt", "hello");
+        model.selectFile("a.txt");
+    }
+
+    @Test
+    void aSelectedFileIsReadOnly() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.selectFile("a.txt");
+
+        assertEquals(List.of(EditorStateChangedEvent.readOnly("a.txt")), states);
+        assertFalse(model.isEditing());
+    }
+
+    @Test
+    void editFileMakesTheCurrentFileEditable() {
+        selectSavedFile();
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.editFile();
+
+        assertEquals(List.of(new EditorStateChangedEvent("a.txt", true, false)), states);
+        assertTrue(model.isEditing());
+        assertFalse(model.hasPendingEdits());
+    }
+
+    @Test
+    void editFileTwiceChangesNothing() {
+        selectSavedFile();
+        model.editFile();
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.editFile();
+
+        assertTrue(states.isEmpty());
+    }
+
+    @Test
+    void editFileWithoutASelectedFileReportsAnError() {
+        backend.createRepository();
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.editFile();
+
+        assertEquals(FileModel.NO_FILE_SELECTED_KEY, last(outcomes).outcome().messageKey());
+        assertTrue(last(outcomes).outcome().isError());
+        assertTrue(states.isEmpty());
+    }
+
+    @Test
+    void aChangedTextMarksTheFileAsHavingUnsavedEdits() {
+        selectSavedFile();
+        model.editFile();
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.editContent("hello world");
+
+        assertEquals(List.of(new EditorStateChangedEvent("a.txt", true, true)), states);
+        assertTrue(model.hasPendingEdits());
+        assertEquals(Optional.of("hello world"), model.getPendingContent());
+    }
+
+    @Test
+    void theStateIsPublishedOnceNotAtEveryKeyStroke() {
+        selectSavedFile();
+        model.editFile();
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.editContent("hello w");
+        model.editContent("hello wo");
+        model.editContent("hello wor");
+
+        assertEquals(1, states.size());
+        assertEquals(Optional.of("hello wor"), model.getPendingContent());
+    }
+
+    @Test
+    void typingBackTheSavedContentRemovesTheMark() {
+        selectSavedFile();
+        model.editFile();
+        model.editContent("hello world");
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.editContent("hello");
+
+        assertEquals(List.of(new EditorStateChangedEvent("a.txt", true, false)), states);
+        assertFalse(model.hasPendingEdits());
+        assertTrue(model.getPendingContent().isEmpty());
+    }
+
+    @Test
+    void editsAreIgnoredWhileTheFileIsReadOnly() {
+        selectSavedFile();
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.editContent("hello world");
+
+        assertTrue(states.isEmpty());
+        assertFalse(model.hasPendingEdits());
+    }
+
+    @Test
+    void editingDoesNotSaveTheFile() {
+        selectSavedFile();
+        model.editFile();
+
+        model.editContent("hello world");
+
+        assertEquals(Optional.of("hello"), backend.getFileContent("a.txt").content());
+    }
+
+    @Test
+    void selectingAFileAgainShowsItReadOnly() {
+        selectSavedFile();
+        model.editFile();
+        model.editContent("hello world");
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.selectFile("a.txt");
+
+        assertEquals(List.of(EditorStateChangedEvent.readOnly("a.txt")), states);
+        assertFalse(model.isEditing());
+        assertFalse(model.hasPendingEdits());
+    }
+
+    @Test
+    void removingTheFileBeingEditedStopsEditing() {
+        selectSavedFile();
+        model.editFile();
+        model.editContent("hello world");
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.deleteFile("a.txt");
+
+        assertEquals(List.of(EditorStateChangedEvent.readOnly("")), states);
+        assertFalse(model.isEditing());
+        assertFalse(model.hasPendingEdits());
     }
 }

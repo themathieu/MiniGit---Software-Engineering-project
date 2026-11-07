@@ -6,4 +6,8 @@ public interface FileEventController extends EventController {
     void deleteFile(String fileName);
 
     void selectFile(String fileName);
+
+    void editFile();
+
+    void editContent(String content);
 }

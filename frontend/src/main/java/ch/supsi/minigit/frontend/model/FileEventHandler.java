@@ -8,4 +8,8 @@ public interface FileEventHandler extends EventHandler {
     OperationOutcome deleteFile(String fileName);
 
     void selectFile(String fileName);
+
+    void editFile();
+
+    void editContent(String content);
 }

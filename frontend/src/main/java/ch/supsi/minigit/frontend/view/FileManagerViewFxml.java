@@ -57,10 +57,7 @@ public class FileManagerViewFxml implements ControlledFxView {
             if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
                 String selected = fileManagerView.getSelectionModel().getSelectedItem();
                 if (selected != null) {
-                    // install file edit command...
-                    // ...
-                    // for now just print out a debug line
-                    System.out.println("double clicked on..." + selected);
+                    commands.get("editFileCommand").execute();
                 }
             }
         });
@@ -84,6 +81,9 @@ public class FileManagerViewFxml implements ControlledFxView {
 
             return cell;
         });
+
+        // edit file (context menu)
+        this.editMenuItem.setOnAction(event -> commands.get("editFileCommand").execute());
 
         // delete file: the selected file is handed to the command, which asks for confirmation
         DeleteFileCommand deleteFileCommand = (DeleteFileCommand) commands.get("deleteFileCommand");

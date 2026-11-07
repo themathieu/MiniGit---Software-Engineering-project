@@ -24,4 +24,14 @@ public class FileController implements FileEventController {
     public void selectFile(String fileName) {
         this.fileModel.selectFile(fileName);
     }
+
+    @Override
+    public void editFile() {
+        this.fileModel.editFile();
+    }
+
+    @Override
+    public void editContent(String content) {
+        this.fileModel.editContent(content);
+    }
 }

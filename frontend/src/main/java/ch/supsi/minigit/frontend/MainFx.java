@@ -97,6 +97,8 @@ public class MainFx extends Application {
         Predicate<String> deleteConfirmation = getDeleteConfirmation(messages);
         commands.put("deleteFileCommand", new DeleteFileCommand(fileController, deleteConfirmation));
         commands.put("selectFileCommand", new SelectFileCommand(fileController));
+        commands.put("editFileCommand", new EditFileCommand(fileController));
+        commands.put("editContentCommand", new EditContentCommand(fileController));
         CommitDialogView commitDialog = new CommitDialogView(messages);
         commands.put("commitCommand", new CommitCommand(versionControlController, commitDialog::ask));
 
