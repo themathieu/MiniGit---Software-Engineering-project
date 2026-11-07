@@ -37,6 +37,8 @@ public class ToolBarViewFxml implements ControlledFxView {
     private Button deleteFileButton;
     @FXML
     private Button preferencesButton;
+    @FXML
+    private Button commitButton;
 
     public ToolBarViewFxml(Map<String, Command> commands) {
         FxmlViewLoader.load("/toolbar.fxml", this);
@@ -58,11 +60,13 @@ public class ToolBarViewFxml implements ControlledFxView {
 
         this.newFileButton.setOnAction(event -> commands.get("newFileCommand").execute());
 
+        this.commitButton.setOnAction(event -> commands.get("commitCommand").execute());
+
     }
 
     // the buttons that make sense only with an active repository
     private List<Button> repositoryButtons() {
-        return List.of(saveButton, saveAsButton, newBranchButton, newFileButton, editFileButton, saveFileButton, resetButton, deleteFileButton);
+        return List.of(saveButton, saveAsButton, newBranchButton, commitButton, newFileButton, editFileButton, saveFileButton, resetButton, deleteFileButton);
     }
 
     @Override

@@ -28,6 +28,8 @@ import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.FileModel;
 import ch.supsi.minigit.frontend.model.RepositoryModel;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.controller.VersionControlController;
+import ch.supsi.minigit.frontend.model.VersionControlModel;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -65,6 +67,7 @@ public class MainFx extends Application {
 
         RepositoryModel repositoryModel = new RepositoryModel(repositoryOperations, events);
         FileModel fileModel = new FileModel(fileOperations, events);
+        VersionControlModel versionControlModel = new VersionControlModel(versionControlOperations, events);
         CommandModel commandModel = new CommandModel(interpreter, events);
 
         // CONTROLLERS: each one knows only the handler interface of its model
@@ -72,6 +75,7 @@ public class MainFx extends Application {
         CommandExecutionController commandExecutionController = new CommandExecutionController(commandModel);
         RepositoryController repositoryController = new RepositoryController(repositoryModel);
         FileController fileController = new FileController(fileModel);
+        VersionControlController versionControlController = new VersionControlController(versionControlModel);
 
         // COMMANDS
         Map<String, Command> commands = new HashMap<>();
@@ -89,9 +93,12 @@ public class MainFx extends Application {
         commands.put("newFileCommand", new NewFileCommand(fileController, fileDialogSupplier));
 
         // confirmation dialog of "Delete file": texts come from the message bundles
-        Predicate<String> deleteConfirmation = getDeleteConfirmation();
+        MessageProvider messages = new ResourceBundleMessageProvider("i18n.messages", Locale.getDefault());
+        Predicate<String> deleteConfirmation = getDeleteConfirmation(messages);
         commands.put("deleteFileCommand", new DeleteFileCommand(fileController, deleteConfirmation));
         commands.put("selectFileCommand", new SelectFileCommand(fileController));
+        CommitDialogView commitDialog = new CommitDialogView(messages);
+        commands.put("commitCommand", new CommitCommand(versionControlController, commitDialog::ask));
 
         // VIEWS
         this.menuBarView = new MenuBarViewFxml(commands);
@@ -114,14 +121,14 @@ public class MainFx extends Application {
                 this.textEditorView,
                 this.userFeedbackView
         ).forEach(view -> view.subscribeTo(events));
+        commitDialog.subscribeTo(events);
 
 
 
 
     }
 
-    private static Predicate<String> getDeleteConfirmation() {
-        MessageProvider messages = new ResourceBundleMessageProvider("i18n.messages", Locale.getDefault());
+    private static Predicate<String> getDeleteConfirmation(MessageProvider messages) {
         return fileName -> {
             Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
             dialog.setTitle(messages.message("dialog.file.delete.title"));
