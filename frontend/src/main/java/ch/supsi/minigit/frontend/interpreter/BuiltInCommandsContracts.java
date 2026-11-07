@@ -29,4 +29,10 @@ public class BuiltInCommandsContracts {
             .arguments(1, CommandContract.UNLIMITED)
             .synopsis("rm FILE...")
             .build();
+
+    public static final CommandContract COMMIT_CONTRACT = CommandContract.builder("commit")
+            .option(OptionSpec.requiredWithValue("-m"))
+            .arguments(1, CommandContract.UNLIMITED)
+            .synopsis("commit -m \"message\" FILE...")
+            .build();
 }

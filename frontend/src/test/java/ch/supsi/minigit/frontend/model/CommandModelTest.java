@@ -14,6 +14,7 @@ import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import ch.supsi.minigit.frontend.model.operation.DefaultFileOperations;
+import ch.supsi.minigit.frontend.model.operation.DefaultVersionControlOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,8 @@ class CommandModelTest {
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
     private final CommandModel model = new CommandModel(
-            BuiltInCommands.interpreter(new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events))),
+            BuiltInCommands.interpreter(new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events)),
+            new DefaultVersionControlOperations(backend)),
             events);
     private final List<CommandExecutedEvent> commands = record(events, CommandExecutedEvent.class);
     private final List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
@@ -179,7 +181,7 @@ class CommandModelTest {
 
         CommandResult result = last(commands).result();
         assertTrue(result.outcome().success());
-        assertEquals(List.of("clear", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals( List.of("clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
     }
 
     @Test
@@ -217,5 +219,81 @@ class CommandModelTest {
     void nullCollaboratorsAreRejected() {
         assertThrows(NullPointerException.class, () -> new CommandModel(null, events));
         assertThrows(NullPointerException.class, () -> new CommandModel(TestInterpreters.withoutCommands(), null));
+    }
+
+    // commit
+    @Test
+    void aSuccessfulCommitGivesNoFeedbackAndPublishesNoState() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt");
+        files.clear();
+
+        model.executeCommand("commit -m \"first version\" a.txt b.txt");
+
+        assertTrue(lastOutcome().success());
+        assertTrue(files.isEmpty());
+    }
+
+    @Test
+    void commitRefusesAnEmptyMessage() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+
+        model.executeCommand("commit -m \"\" a.txt");
+
+        assertEquals("error.commit.message.blank", lastOutcome().messageKey());
+    }
+
+    @Test
+    void commitRefusesAnUnknownFile() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+
+        model.executeCommand("commit -m first a.txt missing.txt");
+
+        assertEquals("error.file.unknown", lastOutcome().messageKey());
+        assertEquals(List.of("missing.txt"), lastOutcome().parameters());
+    }
+
+    @Test
+    void commitRefusesAFileWithNothingToCommit() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+        model.executeCommand("commit -m first a.txt");
+
+        model.executeCommand("commit -m second a.txt");
+
+        assertEquals("error.file.nothing.to.commit", lastOutcome().messageKey());
+        assertEquals(List.of("a.txt"), lastOutcome().parameters());
+    }
+
+    @Test
+    void aFileSavedAfterACommitCanBeCommittedAgain() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+        model.executeCommand("commit -m first a.txt");
+        backend.saveFileContent("a.txt", "changed");
+
+        model.executeCommand("commit -m second a.txt");
+
+        assertTrue(lastOutcome().success());
+    }
+
+    @Test
+    void commitFailsWhenNoRepositoryIsActive() {
+        model.executeCommand("commit -m first a.txt");
+
+        assertEquals("error.repository.none", lastOutcome().messageKey());
+    }
+
+    @Test
+    void commitWithoutTheMessageShowsTheUsage() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+
+        model.executeCommand("commit a.txt");
+
+        assertEquals("error.command.usage", lastOutcome().messageKey());
+        assertEquals(List.of("commit -m \"message\" FILE..."), lastOutcome().parameters());
     }
 }
