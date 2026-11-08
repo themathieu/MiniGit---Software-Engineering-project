@@ -182,7 +182,7 @@ class CommandModelTest {
 
         CommandResult result = last(commands).result();
         assertTrue(result.outcome().success());
-        assertEquals( List.of("clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -s", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
     }
 
     @Test
@@ -296,5 +296,65 @@ class CommandModelTest {
 
         assertEquals("error.command.usage", lastOutcome().messageKey());
         assertEquals(List.of("commit -m \"message\" FILE..."), lastOutcome().parameters());
+    }
+
+    @Test
+    void branchPrintsThePendingFilesOnePerLine() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt");
+
+        model.executeCommand("branch -s");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of("a.txt", "b.txt"), last(commands).result().output());
+    }
+
+    @Test
+    void branchPrintsModifiedAndRemovedPendingFiles() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt");
+        backend.commit("first", List.of("a.txt", "b.txt"));
+        backend.saveFileContent("a.txt", "new content");
+        backend.removeFiles(List.of("b.txt"));
+
+        model.executeCommand("branch -s");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of("a.txt", "b.txt"), last(commands).result().output());
+    }
+
+    @Test
+    void branchWithNothingPendingProducesEmptyOutput() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+        backend.commit("first", List.of("a.txt"));
+
+        model.executeCommand("branch -s");
+
+        assertTrue(lastOutcome().success());
+        assertTrue(last(commands).result().output().isEmpty());
+    }
+
+    @Test
+    void branchFailsWhenNoRepositoryIsActive() {
+        model.executeCommand("branch -s");
+
+        assertEquals("error.repository.none", lastOutcome().messageKey());
+    }
+
+    @Test
+    void branchWithoutOptionSShowsTheUsage() {
+        model.executeCommand("branch");
+
+        assertEquals("error.command.usage", lastOutcome().messageKey());
+        assertEquals(List.of("branch -s"), lastOutcome().parameters());
+    }
+
+    @Test
+    void branchWithExtraArgumentsShowsTheUsage() {
+        model.executeCommand("branch -s extra");
+
+        assertEquals("error.command.usage", lastOutcome().messageKey());
+        assertEquals(List.of("branch -s"), lastOutcome().parameters());
     }
 }

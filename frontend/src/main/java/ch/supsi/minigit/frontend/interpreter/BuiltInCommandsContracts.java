@@ -35,4 +35,10 @@ public class BuiltInCommandsContracts {
             .arguments(1, CommandContract.UNLIMITED)
             .synopsis("commit -m \"message\" FILE...")
             .build();
+
+    public static final CommandContract BRANCH_CONTRACT = CommandContract.builder("branch")
+            .option(OptionSpec.flag("-s"))
+            .arguments(0, 0)
+            .synopsis("branch -s")
+            .build();
 }

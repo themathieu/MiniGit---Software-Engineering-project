@@ -1,5 +1,8 @@
 package ch.supsi.minigit.frontend.interpreter;
 
+import ch.supsi.minigit.backend.application.BranchStatusResult;
+import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.frontend.interpreter.handlers.HelpCommandHandler;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
 import ch.supsi.minigit.frontend.model.operation.VersionControlOperations;
@@ -28,6 +31,18 @@ public final class BuiltInCommands {
         registry.register(COMMIT_CONTRACT,
                 cmd -> CommandResult.of(versionControl.commit(cmd.optionValue("-m"), cmd.arguments())));
         registry.register(HELP_CONTRACT, new HelpCommandHandler(registry));
+        registry.register(BRANCH_CONTRACT, cmd -> {
+           if(!cmd.hasOption("-s")) {
+               return CommandResult.of(OperationOutcome.error(CommandParser.USAGE_KEY, BRANCH_CONTRACT.synopsis()));
+           }
+           BranchStatusResult result = versionControl.branchStatus();
+           if(!result.success()) {
+               return CommandResult.of(result.error().orElseThrow());
+           }
+           return CommandResult.success(result.pendingFiles().stream()
+                   .map(PendingFile::name)
+                   .toList());
+        });
     }
 
     public static CommandInterpreter interpreter(FileOperations files, VersionControlOperations versionControl) {

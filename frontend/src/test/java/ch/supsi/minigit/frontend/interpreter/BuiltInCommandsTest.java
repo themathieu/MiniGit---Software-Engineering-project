@@ -1,6 +1,9 @@
 package ch.supsi.minigit.frontend.interpreter;
 
+import ch.supsi.minigit.backend.application.BranchStatusResult;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.PendingChange;
+import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
 import ch.supsi.minigit.frontend.model.operation.VersionControlOperations;
 import org.junit.jupiter.api.Test;
@@ -18,12 +21,12 @@ class BuiltInCommandsTest {
     private final CommandInterpreter interpreter = BuiltInCommands.interpreter(files, versionControl);
 
     @Test
-    void registerClearCommitHelpRmAndTouch() {
+    void registerBranchClearCommitHelpRmAndTouch() {
         CommandRegistry registry = new CommandRegistry();
 
         BuiltInCommands.registerAll(registry, files, versionControl);
 
-        assertEquals(List.of("clear", "commit", "help", "rm", "touch"),
+        assertEquals(List.of("branch", "clear", "commit", "help", "rm", "touch"),
                 registry.contracts().stream().map(CommandContract::name).toList());
     }
 
@@ -40,7 +43,7 @@ class BuiltInCommandsTest {
     void helpListsTheSynopsisOfTheBuiltInCommands() {
         CommandResult result = interpreter.interpret("help").orElseThrow();
 
-        assertEquals(List.of("clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -s", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
         verifyNoInteractions(files);
     }
 
@@ -124,6 +127,72 @@ class BuiltInCommandsTest {
         assertThrows(NullPointerException.class, () -> BuiltInCommands.registerAll(new CommandRegistry(), files, null));
     }
 
+    @Test
+    void branchContractTakesOptionSAndNoArguments() {
+        CommandContract contract = BuiltInCommandsContracts.BRANCH_CONTRACT;
 
+        assertEquals("branch", contract.name());
+        assertEquals(List.of(OptionSpec.flag("-s")), contract.options());
+        assertEquals(0, contract.minArgs());
+        assertEquals(0, contract.maxArgs());
+        assertEquals("branch -s", contract.synopsis());
+    }
 
+    @Test
+    void branchPrintsThePendingFilesOnePerLine() {
+        BranchStatusResult expected = BranchStatusResult.of(List.of(
+                new PendingFile("a.txt", PendingChange.NEW),
+                new PendingFile("b.txt", PendingChange.MODIFIED)));
+        when(versionControl.branchStatus()).thenReturn(expected);
+
+        CommandResult result = interpreter.interpret("branch -s").orElseThrow();
+
+        assertTrue(result.outcome().success());
+        assertEquals(List.of("a.txt", "b.txt"), result.output());
+        assertFalse(result.clearOutput());
+        verify(versionControl).branchStatus();
+        verifyNoInteractions(files);
+    }
+
+    @Test
+    void branchWithNothingPendingProducesAnEmptyOutput() {
+        when(versionControl.branchStatus()).thenReturn(BranchStatusResult.of(List.of()));
+
+        CommandResult result = interpreter.interpret("branch -s").orElseThrow();
+
+        assertTrue(result.outcome().success());
+        assertTrue(result.output().isEmpty());
+    }
+
+    @Test
+    void branchTranslatesADomainError() {
+        when(versionControl.branchStatus()).thenReturn(
+                BranchStatusResult.error(OperationOutcome.error("error.repository.none")));
+
+        CommandResult result = interpreter.interpret("branch -s").orElseThrow();
+
+        assertFalse(result.outcome().success());
+        assertEquals("error.repository.none", result.outcome().messageKey());
+        assertTrue(result.output().isEmpty());
+    }
+
+    @Test
+    void branchWithoutOptionSShowsTheUsage() {
+        CommandResult result = interpreter.interpret("branch").orElseThrow();
+
+        assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey());
+        assertEquals(List.of("branch -s"), result.outcome().parameters());
+        verifyNoInteractions(versionControl);
+    }
+
+    @Test
+    void branchWithWrongSyntaxShowsTheUsage() {
+        for (String line : new String[]{"branch", "branch -s extra", "branch -x", "branch foo"}) {
+            CommandResult result = interpreter.interpret(line).orElseThrow();
+
+            assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey(), line);
+            assertEquals(List.of("branch -s"), result.outcome().parameters(), line);
+        }
+        verifyNoInteractions(versionControl);
+    }
 }

@@ -1,8 +1,11 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import ch.supsi.minigit.backend.application.BranchStatusResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.PendingChange;
+import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
@@ -67,5 +70,38 @@ class DefaultVersionControlOperationsTest {
     @Test
     void aNullBackendIsRejected() {
         assertThrows(NullPointerException.class, () -> new DefaultVersionControlOperations(null));
+    }
+
+    @Test
+    void branchStatusReturnsThePendingFilesFromTheBackend() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt");
+
+        BranchStatusResult result = operations.branchStatus();
+
+        assertTrue(result.success());
+        assertEquals(List.of(
+                new PendingFile("a.txt", PendingChange.NEW),
+                new PendingFile("b.txt", PendingChange.NEW)), result.pendingFiles());
+    }
+
+    @Test
+    void branchStatusWithoutARepositoryReturnsTheNoRepositoryError() {
+        BranchStatusResult result = operations.branchStatus();
+
+        assertFalse(result.success());
+        assertEquals("error.repository.none", result.error().orElseThrow().messageKey());
+    }
+
+    @Test
+    void branchStatusReturnsEmptyWhenNothingIsPending() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+        operations.commit("first", List.of("a.txt"));
+
+        BranchStatusResult result = operations.branchStatus();
+
+        assertTrue(result.success());
+        assertTrue(result.pendingFiles().isEmpty());
     }
 }
