@@ -6,6 +6,7 @@ import ch.supsi.minigit.frontend.command.SelectFileCommand;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
@@ -36,6 +37,10 @@ public class FileManagerViewFxml implements ControlledFxView {
         this.editMenuItem = new MenuItem("Edit");
         this.saveMenuItem = new MenuItem("Save");
         this.resetMenuItem = new MenuItem("Reset");
+
+        // enabled only while the shown file has unsaved edits
+        this.resetMenuItem.setDisable(true);
+
         this.deleteMenuItem = new MenuItem("Delete");
 
         this.contextMenu = new ContextMenu();
@@ -120,6 +125,7 @@ public class FileManagerViewFxml implements ControlledFxView {
         events.subscribe(RepositoryChangedEvent.class,
                 event -> this.fileManagerView.setDisable(!event.active()));
         events.subscribe(FilesChangedEvent.class, event -> this.showFiles(event.fileNames()));
+        events.subscribe(EditorStateChangedEvent.class, event -> this.resetMenuItem.setDisable(!event.pendingEdits()));
     }
 
     private void showFiles(List<String> fileNames) {

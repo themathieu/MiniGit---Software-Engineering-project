@@ -4,6 +4,7 @@ import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Menu;
@@ -90,16 +91,22 @@ public class MenuBarViewFxml implements ControlledFxView {
 
     // the menu items that make sense only with an active repository
     private List<MenuItem> repositoryMenuItems() {
-        return List.of(saveMenuItem, saveAsMenuItem, newBranchMenuItem, commitMenuItem, newFileMenuItem, editFileMenuItem, saveFileMenutItem, resetFileMenuItem, deleteFileMenuItem);
+        return List.of(saveMenuItem, saveAsMenuItem, newBranchMenuItem, commitMenuItem, newFileMenuItem, editFileMenuItem, saveFileMenutItem, deleteFileMenuItem);
     }
 
     @Override
     public void subscribeTo(ModelEventSource events) {
         events.subscribe(RepositoryChangedEvent.class, this::onRepositoryChanged);
+        events.subscribe(EditorStateChangedEvent.class, this::onEditorStateChanged);
     }
 
     private void onRepositoryChanged(RepositoryChangedEvent event) {
         this.repositoryMenuItems().forEach(item -> item.setDisable(!event.active()));
+    }
+
+    // reset is not a repository item: it stays disabled until the shown file has unsaved edits
+    private void onEditorStateChanged(EditorStateChangedEvent event) {
+        this.resetFileMenuItem.setDisable(!event.pendingEdits());
     }
 
 }

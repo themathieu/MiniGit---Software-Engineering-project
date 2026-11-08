@@ -4,6 +4,7 @@ import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -74,16 +75,22 @@ public class ToolBarViewFxml implements ControlledFxView {
 
     // the buttons that make sense only with an active repository
     private List<Button> repositoryButtons() {
-        return List.of(saveButton, saveAsButton, newBranchButton, commitButton, newFileButton, editFileButton, saveFileButton, resetButton, deleteFileButton);
+        return List.of(saveButton, saveAsButton, newBranchButton, commitButton, newFileButton, editFileButton, saveFileButton, deleteFileButton);
     }
 
     @Override
     public void subscribeTo(ModelEventSource events) {
         events.subscribe(RepositoryChangedEvent.class, this::onRepositoryChanged);
+        events.subscribe(EditorStateChangedEvent.class, this::onEditorStateChanged);
     }
 
     private void onRepositoryChanged(RepositoryChangedEvent event) {
         this.repositoryButtons().forEach(button -> button.setDisable(!event.active()));
+    }
+
+    // reset is not a repository button: it stays disabled until the shown file has unsaved edits
+    private void onEditorStateChanged(EditorStateChangedEvent event) {
+        this.resetButton.setDisable(!event.pendingEdits());
     }
 
 }
