@@ -2,6 +2,7 @@ package ch.supsi.minigit.backend.application;
 
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.FileState;
 
 import java.util.List;
 import java.util.Optional;
@@ -103,6 +104,26 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     // a domain error becomes an error outcome with the same key and parameters
     private static OperationOutcome errorOf(DomainException e) {
         return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
+    }
+
+    @Override
+    public BranchStatusResult branchStatus() {
+        try {
+            return BranchStatusResult.of(repositoryService.branchStatus().stream()
+                    .map(status -> new PendingFile(status.fileName(), changeOf(status.state())))
+                    .toList());
+        } catch (DomainException e) {
+            return BranchStatusResult.error(errorOf(e));
+        }
+    }
+
+    private static PendingChange changeOf(FileState state) {
+        return switch (state) {
+            case NEW -> PendingChange.NEW;
+            case MODIFIED -> PendingChange.MODIFIED;
+            case REMOVED -> PendingChange.REMOVED;
+            case UNCHANGED -> throw new IllegalStateException("an unchanged file is never in the branch status");
+        };
     }
 
 }

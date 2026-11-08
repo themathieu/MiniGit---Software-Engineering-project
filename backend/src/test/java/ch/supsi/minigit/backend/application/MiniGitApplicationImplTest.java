@@ -3,6 +3,8 @@ package ch.supsi.minigit.backend.application;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.FileState;
+import ch.supsi.minigit.backend.business.model.FileStatus;
 import ch.supsi.minigit.backend.business.model.Repository;
 import org.junit.jupiter.api.Test;
 
@@ -390,5 +392,75 @@ class MiniGitApplicationImplTest {
         MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
 
         assertEquals("error.repository.none", application.commit("first", List.of("a.txt")).messageKey());
+    }
+
+
+
+    @Test
+    void branchStatusTurnsTheStatusOfTheServiceIntoPendingFiles() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        when(service.branchStatus()).thenReturn(List.of(
+                new FileStatus("a.txt", FileState.NEW),
+                new FileStatus("b.txt", FileState.MODIFIED),
+                new FileStatus("c.txt", FileState.REMOVED)));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        BranchStatusResult result = application.branchStatus();
+
+        assertTrue(result.success());
+        assertEquals(List.of(
+                new PendingFile("a.txt", PendingChange.NEW),
+                new PendingFile("b.txt", PendingChange.MODIFIED),
+                new PendingFile("c.txt", PendingChange.REMOVED)), result.pendingFiles());
+        verify(service).branchStatus();
+    }
+
+    @Test
+    void branchStatusTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        when(service.branchStatus()).thenThrow(new DomainException(RepositoryService.NO_ACTIVE_REPOSITORY));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        BranchStatusResult result = application.branchStatus();
+
+        assertFalse(result.success());
+        assertTrue(result.pendingFiles().isEmpty());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, result.error().orElseThrow().messageKey());
+    }
+
+    @Test
+    void branchStatusWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+        BranchStatusResult result = application.branchStatus();
+
+        assertFalse(result.success());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, result.error().orElseThrow().messageKey());
+    }
+
+    @Test
+    void branchStatusOfANewRepositoryIsEmpty() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        application.createRepository();
+
+        BranchStatusResult result = application.branchStatus();
+
+        assertTrue(result.success());
+        assertEquals(List.of(), result.pendingFiles());
+    }
+
+    @Test
+    void branchStatusWorksEndToEndWithTheRealService() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        application.createRepository();
+        application.addFiles(List.of("a.txt", "b.txt", "c.txt"));
+        application.commit("first", List.of("a.txt", "b.txt"));
+        application.saveFileContent("b.txt", "changed");
+        application.removeFiles(List.of("a.txt"));
+
+        assertEquals(List.of(
+                new PendingFile("b.txt", PendingChange.MODIFIED),
+                new PendingFile("c.txt", PendingChange.NEW),
+                new PendingFile("a.txt", PendingChange.REMOVED)), application.branchStatus().pendingFiles());
     }
 }

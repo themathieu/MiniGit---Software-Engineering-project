@@ -33,5 +33,6 @@ public interface MiniGitApplication {
     // commits the saved version of the given files of the current branch
     OperationOutcome commit(String message, List<String> fileNames);
 
+    BranchStatusResult branchStatus();
 
 }
