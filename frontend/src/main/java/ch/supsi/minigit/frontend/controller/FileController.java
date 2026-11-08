@@ -39,4 +39,14 @@ public class FileController implements FileEventController {
     public void saveFile() {
         this.fileModel.saveFile();
     }
+
+    @Override
+    public void resetFile() {
+        this.fileModel.resetFile();
+    }
+
+    @Override
+    public void deleteCurrentFile() {
+        this.fileModel.deleteCurrentFile();
+    }
 }

@@ -12,4 +12,8 @@ public interface FileEventController extends EventController {
     void editContent(String content);
 
     void saveFile();
+
+    void resetFile();
+
+    void deleteCurrentFile();
 }

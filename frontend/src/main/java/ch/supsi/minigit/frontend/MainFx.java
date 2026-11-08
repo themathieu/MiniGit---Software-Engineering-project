@@ -30,6 +30,7 @@ import ch.supsi.minigit.frontend.model.RepositoryModel;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.controller.VersionControlController;
 import ch.supsi.minigit.frontend.model.VersionControlModel;
+import java.util.function.BooleanSupplier;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -100,6 +101,8 @@ public class MainFx extends Application {
         commands.put("editFileCommand", new EditFileCommand(fileController));
         commands.put("editContentCommand", new EditContentCommand(fileController));
         commands.put("saveFileCommand", new SaveFileCommand(fileController));
+        commands.put("resetFileCommand", new ResetFileCommand(fileController, getResetConfirmation(messages)));
+        commands.put("deleteCurrentFileCommand", new DeleteCurrentFileCommand(fileController, getDeleteCurrentFileConfirmation(messages)));
         CommitDialogView commitDialog = new CommitDialogView(messages);
         commands.put("commitCommand", new CommitCommand(versionControlController, commitDialog::ask));
 
@@ -137,6 +140,27 @@ public class MainFx extends Application {
             dialog.setTitle(messages.message("dialog.file.delete.title"));
             dialog.setHeaderText(messages.message("dialog.file.delete.header", List.of(fileName)));
             dialog.setContentText(messages.message("dialog.file.delete.content"));
+            return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
+        };
+    }
+
+    // same dialog as the context menu, but the name of the file is not known here: the model deletes its current file
+    private static BooleanSupplier getDeleteCurrentFileConfirmation(MessageProvider messages) {
+        return () -> {
+            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
+            dialog.setTitle(messages.message("dialog.file.delete.title"));
+            dialog.setHeaderText(messages.message("dialog.file.delete.current.header"));
+            dialog.setContentText(messages.message("dialog.file.delete.content"));
+            return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
+        };
+    }
+
+    private static BooleanSupplier getResetConfirmation(MessageProvider messages) {
+        return () -> {
+            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
+            dialog.setTitle(messages.message("dialog.file.reset.title"));
+            dialog.setHeaderText(messages.message("dialog.file.reset.header"));
+            dialog.setContentText(messages.message("dialog.file.reset.content"));
             return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
         };
     }

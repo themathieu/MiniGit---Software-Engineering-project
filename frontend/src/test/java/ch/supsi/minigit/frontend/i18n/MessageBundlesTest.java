@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
+import java.text.MessageFormat;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,5 +37,23 @@ public class MessageBundlesTest {
             load(file).forEach((k, v) -> assertFalse(v.toString().isBlank(), file + ": empty value for " + k));
         }
     }
+
+    // a single quote in a message with parameters starts a quoted section in MessageFormat: the placeholders after it stay as
+    // literal text ("all'ultima ... {0}" must be written "all''ultima ... {0}")
+    @Test
+    void everyPlaceholderIsReplacedWhenTheMessageIsFormatted() throws IOException {
+        for (String file : new String[]{"messages_en.properties", "messages_it.properties"}) {
+            load(file).forEach((key, value) -> {
+                Object[] parameters = {"P0", "P1", "P2"};
+                String formatted = new MessageFormat(value.toString()).format(parameters);
+                for (int i = 0; i < parameters.length; i++) {
+                    if (value.toString().contains("{" + i + "}")) {
+                        assertTrue(formatted.contains("P" + i), file + ": placeholder {" + i + "} of " + key + " not replaced: " + formatted);
+                    }
+                }
+            });
+        }
+    }
+
 
 }
