@@ -285,4 +285,153 @@ public class BranchTest {
         assertThrows(NullPointerException.class, () -> branch.commit("first", null, T0));
         assertThrows(NullPointerException.class, () -> branch.commit("first", List.of("a.txt"), null));
     }
+
+
+    private static FileStatus status(String fileName, FileState state) {
+        return new FileStatus(fileName, state);
+    }
+
+    @Test
+    void aNewBranchHasNothingToCommit() throws DomainException {
+        assertEquals(List.of(), new Branch("main").status());
+    }
+
+    @Test
+    void newFilesNeedACommit() throws DomainException {
+        Branch branch = branchWith("a.txt", "b.txt");
+
+        assertEquals(List.of(status("a.txt", FileState.NEW), status("b.txt", FileState.NEW)), branch.status());
+    }
+
+    @Test
+    void committedFilesNeedNoCommit() throws DomainException {
+        Branch branch = branchWith("a.txt", "b.txt");
+
+        branch.commit("first", List.of("a.txt"), T0);
+
+        assertEquals(List.of(status("b.txt", FileState.NEW)), branch.status());
+    }
+
+    @Test
+    void aFileSavedAfterItsCommitIsModified() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        branch.commit("first", List.of("a.txt"), T0);
+
+        branch.findFile("a.txt").orElseThrow().setContent("changed");
+
+        assertEquals(List.of(status("a.txt", FileState.MODIFIED)), branch.status());
+    }
+
+    @Test
+    void aFileSavedBackToItsCommittedContentNeedsNoCommit() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        branch.commit("first", List.of("a.txt"), T0);
+        TextFile file = branch.findFile("a.txt").orElseThrow();
+        file.setContent("changed");
+
+        file.setContent("content of a.txt");
+
+        assertEquals(List.of(), branch.status());
+    }
+
+    @Test
+    void aCommittedFileThatIsRemovedNeedsACommit() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        branch.commit("first", List.of("a.txt"), T0);
+
+        branch.removeFile("a.txt");
+
+        assertEquals(List.of(status("a.txt", FileState.REMOVED)), branch.status());
+    }
+
+    @Test
+    void aNeverCommittedFileThatIsRemovedSimplyDisappears() throws DomainException {
+        Branch branch = branchWith("a.txt");
+
+        branch.removeFile("a.txt");
+
+        assertEquals(List.of(), branch.status());
+    }
+
+    @Test
+    void theStatusListsNewAndModifiedFilesInOrderThenTheRemovedOnes() throws DomainException {
+        Branch branch = branchWith("a.txt", "b.txt", "c.txt", "d.txt");
+        branch.commit("first", List.of("a.txt", "b.txt", "c.txt"), T0);
+        branch.removeFile("a.txt");
+        branch.findFile("c.txt").orElseThrow().setContent("changed");
+
+        assertEquals(List.of(
+                status("c.txt", FileState.MODIFIED),
+                status("d.txt", FileState.NEW),
+                status("a.txt", FileState.REMOVED)), branch.status());
+    }
+
+    @Test
+    void committingARemovedFileRecordsTheRemoval() throws DomainException {
+        Branch branch = branchWith("a.txt", "b.txt");
+        branch.commit("first", List.of("a.txt", "b.txt"), T0);
+        branch.removeFile("a.txt");
+
+        Commit commit = branch.commit("remove a", List.of("a.txt"), T1);
+
+        assertEquals(List.of(), branch.status());
+        assertTrue(commit.getFiles().isEmpty());
+        assertEquals(2, branch.getHistory().size());
+    }
+
+    @Test
+    void aRemovalCanBeCommittedTogetherWithOtherFiles() throws DomainException {
+        Branch branch = branchWith("a.txt", "b.txt");
+        branch.commit("first", List.of("a.txt", "b.txt"), T0);
+        branch.removeFile("a.txt");
+        branch.findFile("b.txt").orElseThrow().setContent("changed");
+
+        Commit commit = branch.commit("second", List.of("a.txt", "b.txt"), T1);
+
+        assertEquals(List.of(), branch.status());
+        assertEquals(List.of("b.txt"), commit.getFiles().stream().map(TextFile::getName).toList());
+    }
+
+    @Test
+    void aRemovalCannotBeCommittedTwice() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        branch.commit("first", List.of("a.txt"), T0);
+        branch.removeFile("a.txt");
+        branch.commit("remove a", List.of("a.txt"), T1);
+
+        DomainException e = assertThrows(DomainException.class,
+                () -> branch.commit("again", List.of("a.txt"), T1));
+
+        assertEquals(Branch.UNKNOWN_FILE_KEY, e.getMessageKey());
+    }
+
+    @Test
+    void aRejectedCommitKeepsTheRemovalPending() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        branch.commit("first", List.of("a.txt"), T0);
+        branch.removeFile("a.txt");
+
+        assertThrows(DomainException.class, () -> branch.commit("bad", List.of("a.txt", "missing.txt"), T1));
+
+        assertEquals(List.of(status("a.txt", FileState.REMOVED)), branch.status());
+    }
+
+    @Test
+    void aFileAddedAgainAfterItsRemovalIsNew() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        branch.commit("first", List.of("a.txt"), T0);
+        branch.removeFile("a.txt");
+
+        branch.addFile(new TextFile("a.txt"));
+
+        assertEquals(List.of(status("a.txt", FileState.NEW)), branch.status());
+    }
+
+    @Test
+    void theStatusCannotBeModifiedFromOutside() throws DomainException {
+        Branch branch = branchWith("a.txt");
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> branch.status().add(status("x.txt", FileState.NEW)));
+    }
 }

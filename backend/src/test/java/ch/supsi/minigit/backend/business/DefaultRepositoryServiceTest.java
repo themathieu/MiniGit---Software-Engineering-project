@@ -1,11 +1,7 @@
 package ch.supsi.minigit.backend.business;
 
 import ch.supsi.minigit.backend.business.exception.DomainException;
-import ch.supsi.minigit.backend.business.model.Branch;
-import ch.supsi.minigit.backend.business.model.Commit;
-import ch.supsi.minigit.backend.business.model.FileState;
-import ch.supsi.minigit.backend.business.model.Repository;
-import ch.supsi.minigit.backend.business.model.TextFile;
+import ch.supsi.minigit.backend.business.model.*;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -520,5 +516,46 @@ class DefaultRepositoryServiceTest {
         assertEquals(List.of("missing.txt"), e.getParameters());
         assertTrue(service.requireCurrentRepository().getCurrentBranch().getHistory().isEmpty());
         assertTrue(file(service, "a.txt").getLastCommitDate().isEmpty());
+    }
+
+
+    @Test
+    void branchStatusRejectsTheOperationWhenNoRepositoryIsActive() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, service::branchStatus);
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
+
+    @Test
+    void aNewRepositoryHasNothingToCommit() throws DomainException {
+        assertEquals(List.of(), serviceWithRepository().branchStatus());
+    }
+
+    @Test
+    void branchStatusFollowsAddSaveCommitAndRemove() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt", "b.txt", "c.txt"));
+        service.commit("first", List.of("a.txt", "b.txt"));
+        service.saveFile("b.txt", "changed");
+        service.removeFiles(List.of("a.txt"));
+
+        assertEquals(List.of(
+                new FileStatus("b.txt", FileState.MODIFIED),
+                new FileStatus("c.txt", FileState.NEW),
+                new FileStatus("a.txt", FileState.REMOVED)), service.branchStatus());
+    }
+
+    @Test
+    void afterCommittingEverythingThereIsNothingToCommit() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt", "b.txt"));
+        service.commit("first", List.of("a.txt", "b.txt"));
+        service.removeFiles(List.of("a.txt"));
+
+        service.commit("remove a", List.of("a.txt"));
+
+        assertEquals(List.of(), service.branchStatus());
     }
 }

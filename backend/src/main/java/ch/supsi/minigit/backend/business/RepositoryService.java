@@ -1,6 +1,7 @@
 package ch.supsi.minigit.backend.business;
 
 import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.FileStatus;
 import ch.supsi.minigit.backend.business.model.Repository;
 import ch.supsi.minigit.backend.business.model.TextFile;
 
@@ -36,4 +37,6 @@ public interface RepositoryService {
     void saveFile(String name, String content) throws DomainException;
 
     void commit(String message, List<String> names) throws DomainException;
+
+    List<FileStatus> branchStatus() throws DomainException;
 }

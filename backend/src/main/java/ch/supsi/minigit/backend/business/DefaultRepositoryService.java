@@ -2,6 +2,7 @@ package ch.supsi.minigit.backend.business;
 
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
+import ch.supsi.minigit.backend.business.model.FileStatus;
 import ch.supsi.minigit.backend.business.model.Repository;
 import ch.supsi.minigit.backend.business.model.TextFile;
 
@@ -125,5 +126,10 @@ public class DefaultRepositoryService implements RepositoryService {
         Objects.requireNonNull(message, "message cannot be null");
         Objects.requireNonNull(names, "names cannot be null");
         requireCurrentRepository().getCurrentBranch().commit(message, names, clock.instant());
+    }
+
+    @Override
+    public List<FileStatus> branchStatus() throws DomainException {
+        return requireCurrentRepository().getCurrentBranch().status();
     }
 }
