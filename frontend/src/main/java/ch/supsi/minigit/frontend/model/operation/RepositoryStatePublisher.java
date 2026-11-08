@@ -32,6 +32,8 @@ public class RepositoryStatePublisher {
     public void publishFiles() {
         this.events.publish(new FilesChangedEvent(this.backend.listFiles().files().stream()
                 .map(FileInfo::name)
+                .toList(), this.backend.branchStatus().pendingFiles().stream()
+                .map(file -> file.name())
                 .toList()));
     }
 

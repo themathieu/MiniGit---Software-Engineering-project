@@ -14,9 +14,11 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.input.MouseButton;
+import javafx.scene.paint.Color;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class FileManagerViewFxml implements ControlledFxView {
 
@@ -32,6 +34,8 @@ public class FileManagerViewFxml implements ControlledFxView {
     private MenuItem resetMenuItem;
 
     private MenuItem deleteMenuItem;
+
+    private Set<String> uncommittedFileNames = Set.of();
 
     public FileManagerViewFxml(Map<String, Command> commands) {
         this.editMenuItem = new MenuItem("Edit");
@@ -73,6 +77,9 @@ public class FileManagerViewFxml implements ControlledFxView {
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
                     setText(empty ? null : item);
+                    setTextFill(!empty && uncommittedFileNames.contains(item)
+                            ? Color.BLUE
+                            : Color.BLACK);
                 }
             };
 
@@ -124,13 +131,16 @@ public class FileManagerViewFxml implements ControlledFxView {
     public void subscribeTo(ModelEventSource events) {
         events.subscribe(RepositoryChangedEvent.class,
                 event -> this.fileManagerView.setDisable(!event.active()));
-        events.subscribe(FilesChangedEvent.class, event -> this.showFiles(event.fileNames()));
+        events.subscribe(FilesChangedEvent.class,
+                event -> this.showFiles(event.fileNames(), event.uncommittedFileNames()));
         events.subscribe(EditorStateChangedEvent.class, event -> this.resetMenuItem.setDisable(!event.pendingEdits()));
     }
 
-    private void showFiles(List<String> fileNames) {
+    private void showFiles(List<String> fileNames, List<String> uncommittedFileNames) {
         String selected = this.fileManagerView.getSelectionModel().getSelectedItem();
+        this.uncommittedFileNames = Set.copyOf(uncommittedFileNames);
         this.fileManagerView.getItems().setAll(fileNames);
+
         if (selected != null && fileNames.contains(selected)) {
             this.fileManagerView.getSelectionModel().select(selected);
         }

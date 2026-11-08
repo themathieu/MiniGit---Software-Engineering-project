@@ -61,7 +61,7 @@ public class MainFx extends Application {
         // OPERATIONS: the only frontend objects that call the backend, shared by GUI actions and commands
         RepositoryOperations repositoryOperations = new DefaultRepositoryOperations(backend, repositoryState);
         FileOperations fileOperations = new DefaultFileOperations(backend, repositoryState);
-        VersionControlOperations versionControlOperations = new DefaultVersionControlOperations(backend);
+        VersionControlOperations versionControlOperations = new DefaultVersionControlOperations(backend, repositoryState);
 
         // COMMAND INTERPRETER: its handlers use the operations
         CommandInterpreter interpreter = BuiltInCommands.interpreter(fileOperations, versionControlOperations);

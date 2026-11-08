@@ -9,13 +9,24 @@ import java.util.Objects;
 public class DefaultVersionControlOperations implements VersionControlOperations {
 
     private final MiniGitApplication backend;
+    private final RepositoryStatePublisher state;
 
     public DefaultVersionControlOperations(MiniGitApplication backend) {
         this.backend = Objects.requireNonNull(backend, "backend cannot be null");
+        this.state = null;
+    }
+
+    public DefaultVersionControlOperations(MiniGitApplication backend, RepositoryStatePublisher state) {
+        this.backend = Objects.requireNonNull(backend, "backend cannot be null");
+        this.state = Objects.requireNonNull(state, "state cannot be null");
     }
 
     @Override
     public OperationOutcome commit(String message, List<String> names) {
-        return this.backend.commit(message, names);
+        OperationOutcome outcome = this.backend.commit(message, names);
+        if (outcome.success() && this.state != null) {
+            this.state.publishFiles();
+        }
+        return outcome;
     }
 }

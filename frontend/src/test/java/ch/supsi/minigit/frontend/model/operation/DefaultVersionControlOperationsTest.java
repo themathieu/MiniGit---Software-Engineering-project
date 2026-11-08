@@ -4,6 +4,8 @@ import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
+import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,6 +28,23 @@ class DefaultVersionControlOperationsTest {
         assertTrue(outcome.success());
         assertEquals("files.committed", outcome.messageKey());
         assertEquals(List.of("a.txt", "b.txt"), outcome.parameters());
+    }
+
+    @Test
+    void successfulCommitRefreshesFilesSoCommittedFilesAreNoLongerPending() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+        ModelEventPublisher events = new ModelEventPublisher();
+        RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
+        VersionControlOperations operationsWithState =
+                new DefaultVersionControlOperations(backend, state);
+        List<FilesChangedEvent> files = new java.util.ArrayList<>();
+        events.subscribe(FilesChangedEvent.class, files::add);
+
+        OperationOutcome outcome = operationsWithState.commit("first", List.of("a.txt"));
+
+        assertTrue(outcome.success());
+        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt"), List.of())), files);
     }
 
     @Test

@@ -67,6 +67,20 @@ class RepositoryStatePublisherTest {
     }
 
     @Test
+    void publishFilesPublishesTheFilesThatStillNeedACommit() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt");
+        backend.commit("first", List.of("a.txt"));
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+
+        state.publishFiles();
+
+        assertEquals(List.of(new FilesChangedEvent(
+                List.of("a.txt", "b.txt"),
+                List.of("b.txt"))), files);
+    }
+
+    @Test
     void nullCollaboratorsAreRejected() {
         assertThrows(NullPointerException.class, () -> new RepositoryStatePublisher(null, events));
         assertThrows(NullPointerException.class, () -> new RepositoryStatePublisher(backend, null));
