@@ -494,4 +494,121 @@ class FileModelTest {
         assertTrue(states.isEmpty());
         assertEquals(Optional.of("hello world"), mockedModel.getPendingContent());
     }
+
+    @Test
+    void resetFileRestoresTheSavedContentThenPublishesTheStateAndTheOutcome() {
+        selectSavedFile();
+        model.editFile();
+        model.editContent("hello world");
+        List<ModelEvent> published = recordInOrder(events, CurrentFileChangedEvent.class, EditorStateChangedEvent.class,
+                OperationCompletedEvent.class, FilesChangedEvent.class);
+
+        model.resetFile();
+
+        assertEquals(List.of(
+                new CurrentFileChangedEvent("a.txt", "hello"),
+                new EditorStateChangedEvent("a.txt", true, false),
+                new OperationCompletedEvent(OperationOutcome.success(FileModel.FILE_RESET_KEY, "a.txt"))), published);
+        assertFalse(model.hasPendingEdits());
+        assertTrue(model.isEditing());
+    }
+
+    @Test
+    void resetFileRestoresTheLastSavedVersionNotTheLastCommit() {
+        selectSavedFile();
+        backend.commit("first", List.of("a.txt"));
+        model.editFile();
+        model.editContent("second");
+        model.saveFile();
+        model.editContent("third");
+        List<CurrentFileChangedEvent> contents = record(events, CurrentFileChangedEvent.class);
+
+        model.resetFile();
+
+        assertEquals(List.of(new CurrentFileChangedEvent("a.txt", "second")), contents);
+        assertEquals(Optional.of("second"), backend.getFileContent("a.txt").content());
+    }
+
+    @Test
+    void resetFileDoesNotWriteTheBackend() {
+        selectSavedFile();
+        model.editFile();
+        model.editContent("hello world");
+
+        model.resetFile();
+
+        assertEquals(Optional.of("hello"), backend.getFileContent("a.txt").content());
+    }
+
+    @Test
+    void resetFileWithoutUnsavedEditsChangesNothingButReportsTheOutcome() {
+        selectSavedFile();
+        model.editFile();
+        List<CurrentFileChangedEvent> contents = record(events, CurrentFileChangedEvent.class);
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        model.resetFile();
+
+        assertTrue(contents.isEmpty());
+        assertTrue(states.isEmpty());
+        assertEquals(FileModel.FILE_RESET_KEY, last(outcomes).outcome().messageKey());
+    }
+
+    @Test
+    void resetFileWithoutASelectedFileReportsAnError() {
+        backend.createRepository();
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.resetFile();
+
+        assertEquals(FileModel.NO_FILE_SELECTED_KEY, last(outcomes).outcome().messageKey());
+        assertTrue(last(outcomes).outcome().isError());
+        assertTrue(states.isEmpty());
+    }
+
+    @Test
+    void deleteCurrentFileRemovesTheShownFileAndPublishesTheFilesThenTheOutcome() {
+        selectSavedFile();
+        model.createNewFile("b.txt");
+        model.selectFile("a.txt");
+        List<ModelEvent> published = recordInOrder(events, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        model.deleteCurrentFile();
+
+        OperationOutcome outcome = OperationOutcome.success("files.removed", "a.txt");
+        assertEquals(List.of(
+                new FilesChangedEvent(List.of("b.txt")),
+                new OperationCompletedEvent(outcome)), published);
+        assertEquals("", model.getCurrentFileName());
+    }
+
+    @Test
+    void deleteCurrentFileDiscardsTheUnsavedEditsOfTheFile() {
+        selectSavedFile();
+        model.editFile();
+        model.editContent("hello world");
+
+        model.deleteCurrentFile();
+
+        assertFalse(model.isEditing());
+        assertFalse(model.hasPendingEdits());
+        assertTrue(backend.listFiles().files().isEmpty());
+    }
+
+    @Test
+    void deleteCurrentFileWithoutASelectedFileReportsAnErrorAndRemovesNothing() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+
+        model.deleteCurrentFile();
+
+        assertEquals(FileModel.NO_FILE_SELECTED_KEY, last(outcomes).outcome().messageKey());
+        assertTrue(last(outcomes).outcome().isError());
+        assertTrue(files.isEmpty());
+        assertEquals(1, backend.listFiles().files().size());
+    }
 }

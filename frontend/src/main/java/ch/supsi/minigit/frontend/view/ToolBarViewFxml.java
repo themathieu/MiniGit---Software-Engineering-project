@@ -66,6 +66,10 @@ public class ToolBarViewFxml implements ControlledFxView {
 
         this.saveFileButton.setOnAction(event -> commands.get("saveFileCommand").execute());
 
+        this.resetButton.setOnAction(event -> commands.get("resetFileCommand").execute());
+
+        this.deleteFileButton.setOnAction(event -> commands.get("deleteCurrentFileCommand").execute());
+
     }
 
     // the buttons that make sense only with an active repository

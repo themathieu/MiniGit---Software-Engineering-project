@@ -72,4 +72,26 @@ class FileControllerTest {
         verify(model).saveFile();
         verifyNoMoreInteractions(model);
     }
+
+    @Test
+    void resetFileAsksTheModel() {
+        FileEventHandler model = mock(FileEventHandler.class);
+        FileController controller = new FileController(model);
+
+        controller.resetFile();
+
+        verify(model).resetFile();
+        verifyNoMoreInteractions(model);
+    }
+
+    @Test
+    void deleteCurrentFileAsksTheModel() {
+        FileEventHandler model = mock(FileEventHandler.class);
+        FileController controller = new FileController(model);
+
+        controller.deleteCurrentFile();
+
+        verify(model).deleteCurrentFile();
+        verifyNoMoreInteractions(model);
+    }
 }

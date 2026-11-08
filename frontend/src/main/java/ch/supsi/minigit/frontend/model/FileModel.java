@@ -17,6 +17,7 @@ import java.util.Optional;
 public class FileModel implements FileEventHandler {
 
     public static final String NO_FILE_SELECTED_KEY = "error.file.none.selected";
+    public static final String FILE_RESET_KEY = "files.reset";
 
     private final FileOperations files;
     private final ModelEventPublisher events;
@@ -106,6 +107,31 @@ public class FileModel implements FileEventHandler {
         }
 
         this.events.publish(new OperationCompletedEvent(outcome));
+    }
+
+    @Override
+    public void resetFile() {
+        if (this.currentFileName.isEmpty()) {
+            this.events.publish(new OperationCompletedEvent(OperationOutcome.error(NO_FILE_SELECTED_KEY)));
+            return;
+        }
+
+        if (this.hasPendingEdits()) {
+            this.pendingContent = null;
+            this.events.publish(new CurrentFileChangedEvent(this.currentFileName, this.savedContent));
+            this.publishEditorState();
+        }
+
+        this.events.publish(new OperationCompletedEvent(OperationOutcome.success(FILE_RESET_KEY, this.currentFileName)));
+    }
+
+    @Override
+    public void deleteCurrentFile() {
+        if (this.currentFileName.isEmpty()) {
+            this.events.publish(new OperationCompletedEvent(OperationOutcome.error(NO_FILE_SELECTED_KEY)));
+            return;
+        }
+        this.deleteFile(this.currentFileName);
     }
 
     public String getCurrentFileName() {

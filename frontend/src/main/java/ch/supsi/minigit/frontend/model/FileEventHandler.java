@@ -14,4 +14,8 @@ public interface FileEventHandler extends EventHandler {
     void editContent(String content);
 
     void saveFile();
+
+    void resetFile();
+
+    void deleteCurrentFile();
 }
