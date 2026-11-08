@@ -386,17 +386,15 @@ class FileModelTest {
     }
 
     @Test
-    void selectingAFileAgainShowsItReadOnly() {
+    void selectingTheCurrentFileAgainShowsItReadOnlyWhenItHasNoUnsavedEdits() {
         selectSavedFile();
         model.editFile();
-        model.editContent("hello world");
         List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
 
         model.selectFile("a.txt");
 
         assertEquals(List.of(EditorStateChangedEvent.readOnly("a.txt")), states);
         assertFalse(model.isEditing());
-        assertFalse(model.hasPendingEdits());
     }
 
     @Test
@@ -610,5 +608,101 @@ class FileModelTest {
         assertTrue(last(outcomes).outcome().isError());
         assertTrue(files.isEmpty());
         assertEquals(1, backend.listFiles().files().size());
+    }
+
+    private void editWithoutSaving() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        model.createNewFile("b.txt");
+        backend.saveFileContent("a.txt", "hello");
+        model.selectFile("a.txt");
+        model.editFile();
+        model.editContent("hello world");
+    }
+
+    @Test
+    void anotherFileCannotBeSelectedWithUnsavedEdits() {
+        editWithoutSaving();
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        List<FileSelectionRejectedEvent> rejected = record(events, FileSelectionRejectedEvent.class);
+
+        model.selectFile("b.txt");
+
+        assertTrue(current.isEmpty());
+        OperationOutcome outcome = last(outcomes).outcome();
+        assertTrue(outcome.isError());
+        assertEquals(FileModel.PENDING_EDITS_KEY, outcome.messageKey());
+        assertEquals(List.of("a.txt"), outcome.parameters());
+        assertEquals(List.of(new FileSelectionRejectedEvent("a.txt")), rejected);
+    }
+
+    @Test
+    void aRejectedSelectionKeepsTheCurrentFileAndItsUnsavedEdits() {
+        editWithoutSaving();
+
+        model.selectFile("b.txt");
+
+        assertEquals("a.txt", model.getCurrentFileName());
+        assertTrue(model.isEditing());
+        assertEquals(Optional.of("hello world"), model.getPendingContent());
+    }
+
+    @Test
+    void selectingTheCurrentFileAgainKeepsItsUnsavedEdits() {
+        editWithoutSaving();
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        model.selectFile("a.txt");
+
+        assertTrue(current.isEmpty());
+        assertTrue(outcomes.isEmpty());
+        assertEquals(Optional.of("hello world"), model.getPendingContent());
+    }
+
+    @Test
+    void afterSavingAnotherFileCanBeSelected() {
+        editWithoutSaving();
+        model.saveFile();
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.selectFile("b.txt");
+
+        assertEquals(List.of(new CurrentFileChangedEvent("b.txt", "")), current);
+        assertEquals(Optional.of("hello world"), backend.getFileContent("a.txt").content());
+    }
+
+    @Test
+    void afterResettingAnotherFileCanBeSelected() {
+        editWithoutSaving();
+        model.resetFile();
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.selectFile("b.txt");
+
+        assertEquals(List.of(new CurrentFileChangedEvent("b.txt", "")), current);
+        assertEquals(Optional.of("hello"), backend.getFileContent("a.txt").content());
+    }
+
+    @Test
+    void editingWithoutChangesDoesNotBlockTheSelection() {
+        editWithoutSaving();
+        model.editContent("hello");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.selectFile("b.txt");
+
+        assertEquals(List.of(new CurrentFileChangedEvent("b.txt", "")), current);
+    }
+
+    @Test
+    void aChangeOfTheFileListKeepsTheUnsavedEdits() {
+        editWithoutSaving();
+
+        model.createNewFile("c.txt");
+        model.selectFile("a.txt");
+
+        assertEquals(Optional.of("hello world"), model.getPendingContent());
     }
 }

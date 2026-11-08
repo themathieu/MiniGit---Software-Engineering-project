@@ -3,10 +3,8 @@ package ch.supsi.minigit.frontend.view;
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.DeleteFileCommand;
 import ch.supsi.minigit.frontend.command.SelectFileCommand;
-import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventSource;
-import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
-import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
+import ch.supsi.minigit.frontend.model.event.*;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
@@ -134,6 +132,8 @@ public class FileManagerViewFxml implements ControlledFxView {
         events.subscribe(FilesChangedEvent.class,
                 event -> this.showFiles(event.fileNames(), event.uncommittedFileNames()));
         events.subscribe(EditorStateChangedEvent.class, event -> this.resetMenuItem.setDisable(!event.pendingEdits()));
+        events.subscribe(FileSelectionRejectedEvent.class,
+                event -> Platform.runLater(() -> this.fileManagerView.getSelectionModel().select(event.currentFileName())));
     }
 
     private void showFiles(List<String> fileNames, List<String> uncommittedFileNames) {

@@ -2,11 +2,7 @@ package ch.supsi.minigit.frontend.model;
 
 import ch.supsi.minigit.backend.application.FileContentResult;
 import ch.supsi.minigit.backend.application.OperationOutcome;
-import ch.supsi.minigit.frontend.model.event.CurrentFileChangedEvent;
-import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
-import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
-import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
+import ch.supsi.minigit.frontend.model.event.*;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
 
 import java.util.List;
@@ -18,6 +14,7 @@ public class FileModel implements FileEventHandler {
 
     public static final String NO_FILE_SELECTED_KEY = "error.file.none.selected";
     public static final String FILE_RESET_KEY = "files.reset";
+    public static final String PENDING_EDITS_KEY = "error.file.pending.edits";
 
     private final FileOperations files;
     private final ModelEventPublisher events;
@@ -53,6 +50,13 @@ public class FileModel implements FileEventHandler {
 
     @Override
     public void selectFile(String fileName) {
+        if (this.hasPendingEdits()) {
+            if (!fileName.equals(this.currentFileName)) {
+                this.events.publish(new OperationCompletedEvent(OperationOutcome.error(PENDING_EDITS_KEY, this.currentFileName)));
+                this.events.publish(new FileSelectionRejectedEvent(this.currentFileName));
+            }
+            return;
+        }
         FileContentResult result = this.files.readFile(fileName);
         result.content().ifPresentOrElse(
                 content -> this.show(fileName, content),
