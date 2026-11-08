@@ -85,6 +85,9 @@ public class FileManagerViewFxml implements ControlledFxView {
         // edit file (context menu)
         this.editMenuItem.setOnAction(event -> commands.get("editFileCommand").execute());
 
+        // save file (context menu)
+        this.saveMenuItem.setOnAction(event -> commands.get("saveFileCommand").execute());
+
         // delete file: the selected file is handed to the command, which asks for confirmation
         DeleteFileCommand deleteFileCommand = (DeleteFileCommand) commands.get("deleteFileCommand");
         this.deleteMenuItem.setOnAction(event -> {

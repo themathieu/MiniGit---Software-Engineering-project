@@ -10,4 +10,6 @@ public interface FileEventController extends EventController {
     void editFile();
 
     void editContent(String content);
+
+    void saveFile();
 }

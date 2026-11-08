@@ -61,4 +61,15 @@ class FileControllerTest {
         verify(model).editContent("hello");
         verifyNoMoreInteractions(model);
     }
+
+    @Test
+    void saveFileAsksTheModel() {
+        FileEventHandler model = mock(FileEventHandler.class);
+        FileController controller = new FileController(model);
+
+        controller.saveFile();
+
+        verify(model).saveFile();
+        verifyNoMoreInteractions(model);
+    }
 }

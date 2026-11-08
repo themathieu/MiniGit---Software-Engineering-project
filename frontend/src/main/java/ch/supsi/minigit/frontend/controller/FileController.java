@@ -34,4 +34,9 @@ public class FileController implements FileEventController {
     public void editContent(String content) {
         this.fileModel.editContent(content);
     }
+
+    @Override
+    public void saveFile() {
+        this.fileModel.saveFile();
+    }
 }

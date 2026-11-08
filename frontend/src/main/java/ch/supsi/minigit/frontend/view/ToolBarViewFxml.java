@@ -64,6 +64,8 @@ public class ToolBarViewFxml implements ControlledFxView {
 
         this.commitButton.setOnAction(event -> commands.get("commitCommand").execute());
 
+        this.saveFileButton.setOnAction(event -> commands.get("saveFileCommand").execute());
+
     }
 
     // the buttons that make sense only with an active repository

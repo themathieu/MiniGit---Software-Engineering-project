@@ -99,6 +99,7 @@ public class MainFx extends Application {
         commands.put("selectFileCommand", new SelectFileCommand(fileController));
         commands.put("editFileCommand", new EditFileCommand(fileController));
         commands.put("editContentCommand", new EditContentCommand(fileController));
+        commands.put("saveFileCommand", new SaveFileCommand(fileController));
         CommitDialogView commitDialog = new CommitDialogView(messages);
         commands.put("commitCommand", new CommitCommand(versionControlController, commitDialog::ask));
 

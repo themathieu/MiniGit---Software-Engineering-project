@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-// file actions of the GUI (new, select, edit, delete, and later save/reset): runs the operation, then reports its outcome
+// file actions of the GUI (new, select, edit, save, delete, reset): runs the operation, then reports its outcome
 public class FileModel implements FileEventHandler {
 
     public static final String NO_FILE_SELECTED_KEY = "error.file.none.selected";
@@ -85,6 +85,27 @@ public class FileModel implements FileEventHandler {
         if (hadPendingEdits != this.hasPendingEdits()) {
             this.publishEditorState();
         }
+    }
+
+    @Override
+    public void saveFile() {
+        if (this.currentFileName.isEmpty()) {
+            this.events.publish(new OperationCompletedEvent(OperationOutcome.error(NO_FILE_SELECTED_KEY)));
+            return;
+        }
+
+        String content = this.hasPendingEdits() ? this.pendingContent : this.savedContent;
+        OperationOutcome outcome = this.files.saveFile(this.currentFileName, content);
+        if (outcome.success()) {
+            boolean hasPendingEdits = this.hasPendingEdits();
+            this.savedContent = content;
+            this.pendingContent = null;
+            if (hasPendingEdits) {
+                this.publishEditorState();
+            }
+        }
+
+        this.events.publish(new OperationCompletedEvent(outcome));
     }
 
     public String getCurrentFileName() {

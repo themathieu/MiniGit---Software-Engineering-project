@@ -32,6 +32,11 @@ public class DefaultFileOperations implements FileOperations {
         return this.backend.getFileContent(name);
     }
 
+    @Override
+    public OperationOutcome saveFile(String name, String content) {
+        return this.backend.saveFileContent(name, content);
+    }
+
     // the backend operations are all-or-nothing: after an error the files did not change, so there is nothing to publish
     private OperationOutcome publishFilesIfSuccessful(OperationOutcome outcome) {
         if (outcome.success()) {

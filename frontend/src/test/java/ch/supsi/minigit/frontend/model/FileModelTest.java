@@ -412,4 +412,86 @@ class FileModelTest {
         assertFalse(model.isEditing());
         assertFalse(model.hasPendingEdits());
     }
+
+    @Test
+    void saveFileWritesTheEditorContentThenPublishesTheStateAndTheOutcome() {
+        selectSavedFile();
+        model.editFile();
+        model.editContent("hello world");
+        List<ModelEvent> published = recordInOrder(events, EditorStateChangedEvent.class, OperationCompletedEvent.class,
+                CurrentFileChangedEvent.class, FilesChangedEvent.class);
+
+        model.saveFile();
+
+        assertEquals(Optional.of("hello world"), backend.getFileContent("a.txt").content());
+        OperationOutcome outcome = OperationOutcome.success("files.saved", "a.txt");
+        assertEquals(List.of(
+                new EditorStateChangedEvent("a.txt", true, false),
+                new OperationCompletedEvent(outcome)), published);
+        assertTrue(model.isEditing());
+        assertFalse(model.hasPendingEdits());
+    }
+
+    @Test
+    void afterSavingTheSavedContentIsTheNewOne() {
+        selectSavedFile();
+        model.editFile();
+        model.editContent("hello world");
+        model.saveFile();
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.editContent("hello world");
+        model.editContent("hello");
+
+        assertEquals(List.of(new EditorStateChangedEvent("a.txt", true, true)), states);
+        assertEquals(Optional.of("hello"), model.getPendingContent());
+    }
+
+    @Test
+    void savingWithoutUnsavedEditsSavesTheSameContentAndKeepsTheState() {
+        selectSavedFile();
+        model.editFile();
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        model.saveFile();
+
+        assertEquals("files.saved", last(outcomes).outcome().messageKey());
+        assertTrue(states.isEmpty());
+        assertEquals(Optional.of("hello"), backend.getFileContent("a.txt").content());
+    }
+
+    @Test
+    void saveFileWithoutASelectedFileReportsAnError() {
+        backend.createRepository();
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+
+        model.saveFile();
+
+        assertEquals(FileModel.NO_FILE_SELECTED_KEY, last(outcomes).outcome().messageKey());
+        assertTrue(last(outcomes).outcome().isError());
+        assertTrue(states.isEmpty());
+    }
+
+    // mock: the backend refuses the save, which cannot be provoked on the real one while the file is shown
+    @Test
+    void aRefusedSaveKeepsTheUnsavedEditsAndReportsTheError() {
+        FileOperations files = mock(FileOperations.class);
+        when(files.readFile("a.txt")).thenReturn(FileContentResult.of("hello"));
+        OperationOutcome refused = OperationOutcome.error("error.file.unknown", "a.txt");
+        when(files.saveFile("a.txt", "hello world")).thenReturn(refused);
+        FileModel mockedModel = new FileModel(files, events);
+        mockedModel.selectFile("a.txt");
+        mockedModel.editFile();
+        mockedModel.editContent("hello world");
+        List<EditorStateChangedEvent> states = record(events, EditorStateChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        mockedModel.saveFile();
+
+        assertEquals(List.of(new OperationCompletedEvent(refused)), outcomes);
+        assertTrue(states.isEmpty());
+        assertEquals(Optional.of("hello world"), mockedModel.getPendingContent());
+    }
 }

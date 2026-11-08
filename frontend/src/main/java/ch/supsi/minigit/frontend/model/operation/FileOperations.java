@@ -15,4 +15,6 @@ public interface FileOperations {
 
     FileContentResult readFile(String name);
 
+    OperationOutcome saveFile(String name, String content);
+
 }

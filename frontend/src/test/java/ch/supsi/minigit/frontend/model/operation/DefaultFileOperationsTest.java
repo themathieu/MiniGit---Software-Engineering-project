@@ -114,4 +114,34 @@ class DefaultFileOperationsTest {
 
         assertEquals("error.file.unknown", result.error().orElseThrow().messageKey());
     }
+
+    @Test
+    void saveFileReplacesTheContentAndPublishesNothing() {
+        backend.createRepository();
+        operations.addFiles(List.of("a.txt"));
+        files.clear();
+
+        OperationOutcome outcome = operations.saveFile("a.txt", "hello");
+
+        assertTrue(outcome.success());
+        assertEquals("files.saved", outcome.messageKey());
+        assertEquals(List.of("a.txt"), outcome.parameters());
+        assertEquals(Optional.of("hello"), backend.getFileContent("a.txt").content());
+        assertTrue(files.isEmpty());
+    }
+
+    @Test
+    void savingAnUnknownFileReturnsTheError() {
+        backend.createRepository();
+
+        OperationOutcome outcome = operations.saveFile("x.txt", "hello");
+
+        assertEquals("error.file.unknown", outcome.messageKey());
+        assertEquals(List.of("x.txt"), outcome.parameters());
+    }
+
+    @Test
+    void savingWithoutARepositoryIsRefused() {
+        assertEquals("error.repository.none", operations.saveFile("a.txt", "hello").messageKey());
+    }
 }
