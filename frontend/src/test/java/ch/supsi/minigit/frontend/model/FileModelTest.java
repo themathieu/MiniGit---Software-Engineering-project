@@ -36,7 +36,7 @@ class FileModelTest {
         assertTrue(outcome.success());
         assertEquals(List.of("a.txt"), outcome.parameters());
         assertEquals(List.of(
-                new FilesChangedEvent(List.of("a.txt")),
+                new FilesChangedEvent(List.of("a.txt"), List.of("a.txt")),
                 new OperationCompletedEvent(outcome)), published);
     }
 
@@ -91,7 +91,7 @@ class FileModelTest {
         assertEquals("files.removed", outcome.messageKey());
         assertEquals(List.of("a.txt"), outcome.parameters());
         assertEquals(List.of(
-                new FilesChangedEvent(List.of("b.txt")),
+                new FilesChangedEvent(List.of("b.txt"), List.of("b.txt")),
                 new OperationCompletedEvent(outcome)), published);
     }
 
@@ -579,7 +579,7 @@ class FileModelTest {
 
         OperationOutcome outcome = OperationOutcome.success("files.removed", "a.txt");
         assertEquals(List.of(
-                new FilesChangedEvent(List.of("b.txt")),
+                new FilesChangedEvent(List.of("b.txt"), List.of("b.txt")),
                 new OperationCompletedEvent(outcome)), published);
         assertEquals("", model.getCurrentFileName());
     }

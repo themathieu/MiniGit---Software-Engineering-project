@@ -33,7 +33,8 @@ class DefaultFileOperationsTest {
 
         assertTrue(outcome.success());
         assertEquals("files.created", outcome.messageKey());
-        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt", "b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(
+                List.of("a.txt", "b.txt"), List.of("a.txt", "b.txt"))), files);
     }
 
     @Test
@@ -57,7 +58,7 @@ class DefaultFileOperationsTest {
         OperationOutcome outcome = operations.removeFiles(List.of("a.txt", "c.txt"));
 
         assertEquals("files.removed", outcome.messageKey());
-        assertEquals(List.of(new FilesChangedEvent(List.of("b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(List.of("b.txt"), List.of("b.txt"))), files);
     }
 
     @Test

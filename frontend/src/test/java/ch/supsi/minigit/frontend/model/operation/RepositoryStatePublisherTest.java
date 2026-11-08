@@ -62,7 +62,8 @@ class RepositoryStatePublisherTest {
 
         state.publishFiles();
 
-        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt", "b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(
+                List.of("a.txt", "b.txt"), List.of("a.txt", "b.txt"))), files);
         assertTrue(repositories.isEmpty());
     }
 

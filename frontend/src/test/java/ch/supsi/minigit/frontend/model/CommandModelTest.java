@@ -50,7 +50,8 @@ class CommandModelTest {
         model.executeCommand("touch file1.txt file2.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(List.of("file1.txt", "file2.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(
+                List.of("file1.txt", "file2.txt"), List.of("file1.txt", "file2.txt"))), files);
     }
 
     @Test
@@ -62,7 +63,7 @@ class CommandModelTest {
         model.executeCommand("touch a.txt");
 
         assertEquals(List.of(
-                new FilesChangedEvent(List.of("a.txt")),
+                new FilesChangedEvent(List.of("a.txt"), List.of("a.txt")),
                 new CommandExecutedEvent(last(commands).result())), published);
     }
 
@@ -97,7 +98,7 @@ class CommandModelTest {
         model.executeCommand("rm a.txt c.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(List.of("b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(List.of("b.txt"), List.of("b.txt"))), files);
     }
 
     @Test
