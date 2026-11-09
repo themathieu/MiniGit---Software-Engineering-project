@@ -424,6 +424,7 @@ class FileModelTest {
         assertEquals(Optional.of("hello world"), backend.getFileContent("a.txt").content());
         OperationOutcome outcome = OperationOutcome.success("files.saved", "a.txt");
         assertEquals(List.of(
+                new FilesChangedEvent(List.of("a.txt"), List.of("a.txt")),
                 new EditorStateChangedEvent("a.txt", true, false),
                 new OperationCompletedEvent(outcome)), published);
         assertTrue(model.isEditing());

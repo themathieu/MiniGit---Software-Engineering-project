@@ -117,7 +117,7 @@ class DefaultFileOperationsTest {
     }
 
     @Test
-    void saveFileReplacesTheContentAndPublishesNothing() {
+    void saveFileReplacesTheContentAndPublishesTheFiles() {
         backend.createRepository();
         operations.addFiles(List.of("a.txt"));
         files.clear();
@@ -128,17 +128,31 @@ class DefaultFileOperationsTest {
         assertEquals("files.saved", outcome.messageKey());
         assertEquals(List.of("a.txt"), outcome.parameters());
         assertEquals(Optional.of("hello"), backend.getFileContent("a.txt").content());
-        assertTrue(files.isEmpty());
+        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt"), List.of("a.txt"))), files);
     }
 
     @Test
-    void savingAnUnknownFileReturnsTheError() {
+    void savingACommittedFileMarksItAsNeedingACommit() {
         backend.createRepository();
+        operations.addFiles(List.of("a.txt", "b.txt"));
+        backend.commit("first", List.of("a.txt", "b.txt"));
+        files.clear();
+
+        operations.saveFile("a.txt", "changed");
+
+        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt", "b.txt"), List.of("a.txt"))), files);
+    }
+
+    @Test
+    void savingAnUnknownFileReturnsTheErrorAndPublishesNothing() {
+        backend.createRepository();
+        files.clear();
 
         OperationOutcome outcome = operations.saveFile("x.txt", "hello");
 
         assertEquals("error.file.unknown", outcome.messageKey());
         assertEquals(List.of("x.txt"), outcome.parameters());
+        assertTrue(files.isEmpty());
     }
 
     @Test
