@@ -57,8 +57,6 @@ public class ToolBarViewFxml implements ControlledFxView {
 
         this.newButton.setOnAction(event -> newRepoCommand.execute());
 
-        this.saveButton.setOnAction(event -> commands.get("saveRepository").execute());
-
         this.newFileButton.setOnAction(event -> commands.get("newFileCommand").execute());
 
         this.editFileButton.setOnAction(event -> commands.get("editFileCommand").execute());
@@ -75,7 +73,8 @@ public class ToolBarViewFxml implements ControlledFxView {
 
     // the buttons that make sense only with an active repository
     private List<Button> repositoryButtons() {
-        return List.of(saveButton, saveAsButton, newBranchButton, commitButton, newFileButton, editFileButton, deleteFileButton);
+        // save repository / save as stay disabled until the persistence features exist
+        return List.of(newBranchButton, commitButton, newFileButton, editFileButton, deleteFileButton);
     }
 
     @Override
