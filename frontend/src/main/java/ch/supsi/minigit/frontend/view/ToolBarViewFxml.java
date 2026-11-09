@@ -75,7 +75,7 @@ public class ToolBarViewFxml implements ControlledFxView {
 
     // the buttons that make sense only with an active repository
     private List<Button> repositoryButtons() {
-        return List.of(saveButton, saveAsButton, newBranchButton, commitButton, newFileButton, editFileButton, saveFileButton, deleteFileButton);
+        return List.of(saveButton, saveAsButton, newBranchButton, commitButton, newFileButton, editFileButton, deleteFileButton);
     }
 
     @Override
@@ -88,8 +88,9 @@ public class ToolBarViewFxml implements ControlledFxView {
         this.repositoryButtons().forEach(button -> button.setDisable(!event.active()));
     }
 
-    // reset is not a repository button: it stays disabled until the shown file has unsaved edits
+    // save and reset are not repository buttons: they are enabled only while the shown file has unsaved edits
     private void onEditorStateChanged(EditorStateChangedEvent event) {
+        this.saveFileButton.setDisable(!event.pendingEdits());
         this.resetButton.setDisable(!event.pendingEdits());
     }
 

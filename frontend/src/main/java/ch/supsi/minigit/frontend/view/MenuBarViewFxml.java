@@ -43,7 +43,7 @@ public class MenuBarViewFxml implements ControlledFxView {
     @FXML
     private MenuItem editFileMenuItem;
     @FXML
-    private MenuItem saveFileMenutItem;
+    private MenuItem saveFileMenuItem;
     @FXML
     private MenuItem resetFileMenuItem;
     @FXML
@@ -76,7 +76,7 @@ public class MenuBarViewFxml implements ControlledFxView {
 
         this.commitMenuItem.setOnAction(event -> commands.get("commitCommand").execute());
 
-        this.saveFileMenutItem.setOnAction(event -> commands.get("saveFileCommand").execute());
+        this.saveFileMenuItem.setOnAction(event -> commands.get("saveFileCommand").execute());
 
         this.resetFileMenuItem.setOnAction(event -> commands.get("resetFileCommand").execute());
 
@@ -91,7 +91,7 @@ public class MenuBarViewFxml implements ControlledFxView {
 
     // the menu items that make sense only with an active repository
     private List<MenuItem> repositoryMenuItems() {
-        return List.of(saveMenuItem, saveAsMenuItem, newBranchMenuItem, commitMenuItem, newFileMenuItem, editFileMenuItem, saveFileMenutItem, deleteFileMenuItem);
+        return List.of(saveMenuItem, saveAsMenuItem, newBranchMenuItem, commitMenuItem, newFileMenuItem, editFileMenuItem, deleteFileMenuItem);
     }
 
     @Override
@@ -104,8 +104,9 @@ public class MenuBarViewFxml implements ControlledFxView {
         this.repositoryMenuItems().forEach(item -> item.setDisable(!event.active()));
     }
 
-    // reset is not a repository item: it stays disabled until the shown file has unsaved edits
+    // save and reset are not repository items: they are enabled only while the shown file has unsaved edits
     private void onEditorStateChanged(EditorStateChangedEvent event) {
+        this.saveFileMenuItem.setDisable(!event.pendingEdits());
         this.resetFileMenuItem.setDisable(!event.pendingEdits());
     }
 

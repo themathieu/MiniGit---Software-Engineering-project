@@ -17,7 +17,7 @@
         <SeparatorMenuItem fx:id="sep3" mnemonicParsing="false"/>
         <MenuItem fx:id="newFileMenuItem" mnemonicParsing="false" disable="true" text="New file..."/>
         <MenuItem fx:id="editFileMenuItem" mnemonicParsing="false" disable="true" text="Edit file"/>
-        <MenuItem fx:id="saveFileMenutItem" mnemonicParsing="false" disable="true" text="Save file"/>
+        <MenuItem fx:id="saveFileMenuItem" mnemonicParsing="false" disable="true" text="Save file"/>
         <MenuItem fx:id="resetFileMenuItem" mnemonicParsing="false" disable="true" text="Reset file"/>
         <MenuItem fx:id="deleteFileMenuItem" mnemonicParsing="false" disable="true" text="Delete file"/>
         <SeparatorMenuItem fx:id="sep4" mnemonicParsing="false"/>

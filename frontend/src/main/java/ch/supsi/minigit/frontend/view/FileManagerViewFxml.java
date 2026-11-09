@@ -41,6 +41,7 @@ public class FileManagerViewFxml implements ControlledFxView {
         this.resetMenuItem = new MenuItem("Reset");
 
         // enabled only while the shown file has unsaved edits
+        this.saveMenuItem.setDisable(true);
         this.resetMenuItem.setDisable(true);
 
         this.deleteMenuItem = new MenuItem("Delete");
@@ -131,7 +132,10 @@ public class FileManagerViewFxml implements ControlledFxView {
                 event -> this.fileManagerView.setDisable(!event.active()));
         events.subscribe(FilesChangedEvent.class,
                 event -> this.showFiles(event.fileNames(), event.uncommittedFileNames()));
-        events.subscribe(EditorStateChangedEvent.class, event -> this.resetMenuItem.setDisable(!event.pendingEdits()));
+        events.subscribe(EditorStateChangedEvent.class, event -> {
+            this.saveMenuItem.setDisable(!event.pendingEdits());
+            this.resetMenuItem.setDisable(!event.pendingEdits());
+        });
         events.subscribe(FileSelectionRejectedEvent.class,
                 event -> Platform.runLater(() -> this.fileManagerView.getSelectionModel().select(event.currentFileName())));
     }
