@@ -35,4 +35,6 @@ public interface MiniGitApplication {
 
     BranchStatusResult branchStatus();
 
+    BranchListResult listBranches();
+
 }

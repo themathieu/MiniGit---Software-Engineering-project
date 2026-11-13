@@ -2,7 +2,9 @@ package ch.supsi.minigit.backend.application;
 
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.FileState;
+import ch.supsi.minigit.backend.business.model.Repository;
 
 import java.util.List;
 import java.util.Optional;
@@ -114,6 +116,18 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
                     .toList());
         } catch (DomainException e) {
             return BranchStatusResult.error(errorOf(e));
+        }
+    }
+
+    @Override
+    public BranchListResult listBranches() {
+        try {
+            Repository repository = repositoryService.requireCurrentRepository();
+            return BranchListResult.of(repository.getBranches().stream()
+                    .map(Branch::getName)
+                    .toList(), repository.getCurrentBranch().getName());
+        } catch (DomainException e) {
+            return BranchListResult.error(errorOf(e));
         }
     }
 

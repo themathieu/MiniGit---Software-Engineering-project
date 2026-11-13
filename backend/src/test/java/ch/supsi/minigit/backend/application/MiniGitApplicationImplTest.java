@@ -3,6 +3,7 @@ package ch.supsi.minigit.backend.application;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.business.model.FileStatus;
 import ch.supsi.minigit.backend.business.model.Repository;
@@ -462,5 +463,59 @@ class MiniGitApplicationImplTest {
                 new PendingFile("b.txt", PendingChange.MODIFIED),
                 new PendingFile("c.txt", PendingChange.NEW),
                 new PendingFile("a.txt", PendingChange.REMOVED)), application.branchStatus().pendingFiles());
+    }
+
+    @Test
+    void listBranchesOfANewRepositoryIsOnlyTheMainBranch() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        application.createRepository();
+
+        BranchListResult result = application.listBranches();
+
+        assertTrue(result.success());
+        assertEquals(List.of(Repository.DEFAULT_BRANCH_NAME), result.branchNames());
+        assertEquals(Optional.of(Repository.DEFAULT_BRANCH_NAME), result.currentBranchName());
+    }
+
+    @Test
+    void listBranchesReturnsAllTheBranchesInCreationOrderAndTheCurrentOne() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        application.createRepository();
+        Repository repository = service.requireCurrentRepository();
+        Branch dev = new Branch("dev");
+        repository.addBranch(dev);
+        repository.addBranch(new Branch("feature"));
+        repository.setCurrentBranch(dev);
+
+        BranchListResult result = application.listBranches();
+
+        assertTrue(result.success());
+        assertEquals(List.of("main", "dev", "feature"), result.branchNames());
+        assertEquals(Optional.of("dev"), result.currentBranchName());
+    }
+
+    @Test
+    void listBranchesWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+        BranchListResult result = application.listBranches();
+
+        assertFalse(result.success());
+        assertTrue(result.branchNames().isEmpty());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, result.error().orElseThrow().messageKey());
+    }
+
+    @Test
+    void listBranchesTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        when(service.requireCurrentRepository()).thenThrow(new DomainException(RepositoryService.NO_ACTIVE_REPOSITORY));
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        BranchListResult result = application.listBranches();
+
+        assertFalse(result.success());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, result.error().orElseThrow().messageKey());
+        verify(service).requireCurrentRepository();
     }
 }
