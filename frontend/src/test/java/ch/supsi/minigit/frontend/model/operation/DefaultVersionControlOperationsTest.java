@@ -1,11 +1,6 @@
 package ch.supsi.minigit.frontend.model.operation;
 
-import ch.supsi.minigit.backend.application.BranchStatusResult;
-import ch.supsi.minigit.backend.application.MiniGitApplication;
-import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
-import ch.supsi.minigit.backend.application.OperationOutcome;
-import ch.supsi.minigit.backend.application.PendingChange;
-import ch.supsi.minigit.backend.application.PendingFile;
+import ch.supsi.minigit.backend.application.*;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
@@ -103,5 +98,24 @@ class DefaultVersionControlOperationsTest {
 
         assertTrue(result.success());
         assertTrue(result.pendingFiles().isEmpty());
+    }
+
+    @Test
+    void listBranchesReturnsTheBranchesFromTheBackend() {
+        backend.createRepository();
+
+        BranchListResult result = operations.listBranches();
+
+        assertTrue(result.success());
+        assertEquals(List.of("main"), result.branchNames());
+        assertEquals(java.util.Optional.of("main"), result.currentBranchName());
+    }
+
+    @Test
+    void listBranchesWithoutARepositoryReturnsTheNoRepositoryError() {
+        BranchListResult result = operations.listBranches();
+
+        assertFalse(result.success());
+        assertEquals("error.repository.none", result.error().orElseThrow().messageKey());
     }
 }

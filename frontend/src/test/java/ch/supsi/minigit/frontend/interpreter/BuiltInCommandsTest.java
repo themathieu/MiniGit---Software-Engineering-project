@@ -1,9 +1,6 @@
 package ch.supsi.minigit.frontend.interpreter;
 
-import ch.supsi.minigit.backend.application.BranchStatusResult;
-import ch.supsi.minigit.backend.application.OperationOutcome;
-import ch.supsi.minigit.backend.application.PendingChange;
-import ch.supsi.minigit.backend.application.PendingFile;
+import ch.supsi.minigit.backend.application.*;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
 import ch.supsi.minigit.frontend.model.operation.VersionControlOperations;
 import org.junit.jupiter.api.Test;
@@ -43,7 +40,7 @@ class BuiltInCommandsTest {
     void helpListsTheSynopsisOfTheBuiltInCommands() {
         CommandResult result = interpreter.interpret("help").orElseThrow();
 
-        assertEquals(List.of("branch -s", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
         verifyNoInteractions(files);
     }
 
@@ -128,14 +125,14 @@ class BuiltInCommandsTest {
     }
 
     @Test
-    void branchContractTakesOptionSAndNoArguments() {
+    void branchContractTakesOptionsLAndSAndNoArguments() {
         CommandContract contract = BuiltInCommandsContracts.BRANCH_CONTRACT;
 
         assertEquals("branch", contract.name());
-        assertEquals(List.of(OptionSpec.flag("-s")), contract.options());
+        assertEquals(List.of(OptionSpec.flag("-l"), OptionSpec.flag("-s")), contract.options());
         assertEquals(0, contract.minArgs());
         assertEquals(0, contract.maxArgs());
-        assertEquals("branch -s", contract.synopsis());
+        assertEquals("branch -l | -s", contract.synopsis());
     }
 
     @Test
@@ -177,22 +174,59 @@ class BuiltInCommandsTest {
     }
 
     @Test
-    void branchWithoutOptionSShowsTheUsage() {
+    void branchWithoutOptionsShowsTheUsage() {
         CommandResult result = interpreter.interpret("branch").orElseThrow();
 
         assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey());
-        assertEquals(List.of("branch -s"), result.outcome().parameters());
+        assertEquals(List.of("branch -l | -s"), result.outcome().parameters());
         verifyNoInteractions(versionControl);
     }
 
     @Test
     void branchWithWrongSyntaxShowsTheUsage() {
-        for (String line : new String[]{"branch", "branch -s extra", "branch -x", "branch foo"}) {
+        for (String line : new String[]{"branch", "branch -s extra", "branch -l extra", "branch -l -s",
+                "branch -s -l", "branch -l -l", "branch -x", "branch foo"}) {
             CommandResult result = interpreter.interpret(line).orElseThrow();
 
             assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey(), line);
-            assertEquals(List.of("branch -s"), result.outcome().parameters(), line);
+            assertEquals(List.of("branch -l | -s"), result.outcome().parameters(), line);
         }
         verifyNoInteractions(versionControl);
+    }
+
+    @Test
+    void branchListPrintsTheBranchesOnePerLineMarkingTheCurrentOne() {
+        when(versionControl.listBranches()).thenReturn(BranchListResult.of(List.of("main", "dev", "feature"), "dev"));
+
+        CommandResult result = interpreter.interpret("branch -l").orElseThrow();
+
+        assertTrue(result.outcome().success());
+        assertEquals(List.of("  main", "* dev", "  feature"), result.output());
+        assertFalse(result.clearOutput());
+        verify(versionControl).listBranches();
+        verify(versionControl, never()).branchStatus();
+        verifyNoInteractions(files);
+    }
+
+    @Test
+    void branchListTranslatesADomainError() {
+        when(versionControl.listBranches()).thenReturn(
+                BranchListResult.error(OperationOutcome.error("error.repository.none")));
+
+        CommandResult result = interpreter.interpret("branch -l").orElseThrow();
+
+        assertFalse(result.outcome().success());
+        assertEquals("error.repository.none", result.outcome().messageKey());
+        assertTrue(result.output().isEmpty());
+    }
+
+    @Test
+    void branchStatusDoesNotListTheBranches() {
+        when(versionControl.branchStatus()).thenReturn(BranchStatusResult.of(List.of()));
+
+        interpreter.interpret("branch -s");
+
+        verify(versionControl).branchStatus();
+        verify(versionControl, never()).listBranches();
     }
 }

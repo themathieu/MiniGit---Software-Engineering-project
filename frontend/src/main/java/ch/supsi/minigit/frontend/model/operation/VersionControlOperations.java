@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import ch.supsi.minigit.backend.application.BranchListResult;
 import ch.supsi.minigit.backend.application.BranchStatusResult;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 
@@ -13,4 +14,6 @@ public interface VersionControlOperations {
     OperationOutcome commit(String message, List<String> names);
 
     BranchStatusResult branchStatus();
+
+    BranchListResult listBranches();
 }
