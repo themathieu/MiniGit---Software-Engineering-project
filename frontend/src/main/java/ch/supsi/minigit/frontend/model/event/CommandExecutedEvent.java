@@ -1,6 +1,6 @@
 package ch.supsi.minigit.frontend.model.event;
 
-import ch.supsi.minigit.frontend.interpreter.CommandResult;
+import ch.supsi.minigit.backend.application.CommandResult;
 
 import java.util.Objects;
 

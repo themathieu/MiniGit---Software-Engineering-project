@@ -1,7 +1,9 @@
 package ch.supsi.minigit.frontend;
 
+import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.frontend.command.*;
 import ch.supsi.minigit.frontend.controller.ApplicationController;
@@ -10,7 +12,6 @@ import ch.supsi.minigit.frontend.controller.FileController;
 import ch.supsi.minigit.frontend.controller.RepositoryController;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.i18n.ResourceBundleMessageProvider;
-import ch.supsi.minigit.frontend.interpreter.*;
 import ch.supsi.minigit.frontend.model.operation.*;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
@@ -59,14 +60,14 @@ public class MainFx extends Application {
         // OPERATIONS: the only frontend objects that call the backend, shared by GUI actions and commands
         RepositoryOperations repositoryOperations = new DefaultRepositoryOperations(backend, repositoryState);
         FileOperations fileOperations = new DefaultFileOperations(backend, repositoryState);
-        VersionControlOperations versionControlOperations = new DefaultVersionControlOperations(backend, repositoryState);
 
-        // COMMAND INTERPRETER: its handlers use the operations
-        CommandInterpreter interpreter = BuiltInCommands.interpreter(fileOperations, versionControlOperations);
+        // COMMAND INTERPRETER: lives in the backend (shared with the CLI), its handlers use the backend facade
+        CommandApplication interpreter = BuiltInCommands.interpreter(backend);
+        CommandOperations commandOperations = new DefaultCommandOperations(interpreter, repositoryState);
 
         RepositoryModel repositoryModel = new RepositoryModel(repositoryOperations, events);
         FileModel fileModel = new FileModel(fileOperations, events);
-        CommandModel commandModel = new CommandModel(interpreter, events);
+        CommandModel commandModel = new CommandModel(commandOperations, events);
 
         // CONTROLLERS: each one knows only the handler interface of its model
         ApplicationController applicationController = new ApplicationController(repositoryModel);

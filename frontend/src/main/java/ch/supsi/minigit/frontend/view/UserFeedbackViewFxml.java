@@ -1,8 +1,8 @@
 package ch.supsi.minigit.frontend.view;
 
+import ch.supsi.minigit.backend.application.CommandResult;
 import ch.supsi.minigit.backend.application.OperationOutcome;
-import ch.supsi.minigit.frontend.interpreter.CommandFeedback;
-import ch.supsi.minigit.frontend.interpreter.CommandResult;
+import ch.supsi.minigit.frontend.i18n.CommandFeedback;
 import ch.supsi.minigit.frontend.model.event.CommandExecutedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
