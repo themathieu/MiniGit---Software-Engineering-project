@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.application.interpreter;
 
+import ch.supsi.minigit.backend.application.BranchListResult;
 import ch.supsi.minigit.backend.application.BranchStatusResult;
 import ch.supsi.minigit.backend.application.CommandResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
@@ -17,6 +18,10 @@ The handlers use the operations of MiniGitApplication, the same ones the GUI act
 the same logic, and the mapping of a domain error to an outcome is not duplicated. */
 public final class BuiltInCommands {
 
+    // prefix of a line of `branch -l`: the current branch is marked, the others are aligned with it
+    public static final String CURRENT_BRANCH_MARK = "* ";
+    public static final String OTHER_BRANCH_MARK = "  ";
+
     private BuiltInCommands() {
         // utility class, no instances
     }
@@ -31,18 +36,38 @@ public final class BuiltInCommands {
         registry.register(COMMIT_CONTRACT,
                 cmd -> CommandResult.modification(application.commit(cmd.optionValue("-m"), cmd.arguments())));
         registry.register(HELP_CONTRACT, new HelpCommandHandler(registry));
-        registry.register(BRANCH_CONTRACT, cmd -> {
-            if (!cmd.hasOption("-s")) {
-                return CommandResult.of(OperationOutcome.error(CommandParser.USAGE_KEY, BRANCH_CONTRACT.synopsis()));
-            }
-            BranchStatusResult result = application.branchStatus();
-            if (!result.success()) {
-                return CommandResult.of(result.error().orElseThrow());
-            }
-            return CommandResult.success(result.pendingFiles().stream()
-                    .map(PendingFile::name)
-                    .toList());
-        });
+        registry.register(BRANCH_CONTRACT, cmd -> branch(cmd, application));
+    }
+
+    // exactly one of -l and -s: both or none is a wrong syntax that the contract cannot express
+    private static CommandResult branch(ValidatedCommand cmd, MiniGitApplication application) {
+        boolean list = cmd.hasOption("-l");
+        boolean status = cmd.hasOption("-s");
+        if (list == status) {
+            return CommandResult.of(OperationOutcome.error(CommandParser.USAGE_KEY, BRANCH_CONTRACT.synopsis()));
+        }
+        return list ? listBranches(application) : branchStatus(application);
+    }
+
+    private static CommandResult listBranches(MiniGitApplication application) {
+        BranchListResult result = application.listBranches();
+        if (!result.success()) {
+            return CommandResult.of(result.error().orElseThrow());
+        }
+        String current = result.currentBranchName().orElseThrow();
+        return CommandResult.success(result.branchNames().stream()
+                .map(name -> (name.equals(current) ? CURRENT_BRANCH_MARK : OTHER_BRANCH_MARK) + name)
+                .toList());
+    }
+
+    private static CommandResult branchStatus(MiniGitApplication application) {
+        BranchStatusResult result = application.branchStatus();
+        if (!result.success()) {
+            return CommandResult.of(result.error().orElseThrow());
+        }
+        return CommandResult.success(result.pendingFiles().stream()
+                .map(PendingFile::name)
+                .toList());
     }
 
     public static CommandInterpreter interpreter(MiniGitApplication application) {

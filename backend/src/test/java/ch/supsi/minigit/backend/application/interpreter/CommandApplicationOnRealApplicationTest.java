@@ -79,9 +79,42 @@ class CommandApplicationOnRealApplicationTest {
     }
 
     @Test
+    void branchListMarksTheCurrentBranchAndChangesNothing() {
+        application.createRepository();
+
+        CommandResult result = run("branch -l");
+
+        assertTrue(result.outcome().success());
+        assertEquals(List.of("* main"), result.output());
+        assertFalse(result.stateChanged());
+    }
+
+    @Test
+    void branchListAndBranchStatusAreTwoDifferentCommands() {
+        application.createRepository();
+        application.addFiles("a.txt");
+
+        assertEquals(List.of("* main"), run("branch -l").output());
+        assertEquals(List.of("a.txt"), run("branch -s").output());
+    }
+
+    @Test
+    void branchWithBothOptionsOrNoneShowsTheUsage() {
+        application.createRepository();
+
+        for (String line : new String[]{"branch", "branch -l -s", "branch -s -l"}) {
+            CommandResult result = run(line);
+
+            assertEquals("error.command.usage", result.outcome().messageKey(), line);
+            assertEquals(List.of("branch -l | -s"), result.outcome().parameters(), line);
+        }
+    }
+
+    @Test
     void withoutARepositoryTheCommandsAreRefused() {
         assertEquals("error.repository.none", run("touch a.txt").outcome().messageKey());
         assertEquals("error.repository.none", run("branch -s").outcome().messageKey());
+        assertEquals("error.repository.none", run("branch -l").outcome().messageKey());
     }
 
     @Test
