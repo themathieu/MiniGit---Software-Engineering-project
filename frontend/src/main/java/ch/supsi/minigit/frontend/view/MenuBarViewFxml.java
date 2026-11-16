@@ -54,8 +54,6 @@ public class MenuBarViewFxml implements ControlledFxView {
     private MenuItem aboutMenuItem;
     @FXML
     private MenuItem helpMenuItem;
-    @FXML
-    private MenuItem commitMenuItem;
 
     public MenuBarViewFxml(Map<String, Command> commands) {
         FxmlViewLoader.load("/menubar.fxml", this);
@@ -71,8 +69,6 @@ public class MenuBarViewFxml implements ControlledFxView {
         this.newFileMenuItem.setOnAction(event -> commands.get("newFileCommand").execute());
 
         this.editFileMenuItem.setOnAction(event -> commands.get("editFileCommand").execute());
-
-        this.commitMenuItem.setOnAction(event -> commands.get("commitCommand").execute());
 
         this.saveFileMenuItem.setOnAction(event -> commands.get("saveFileCommand").execute());
 
@@ -90,7 +86,7 @@ public class MenuBarViewFxml implements ControlledFxView {
     // the menu items that make sense only with an active repository
     private List<MenuItem> repositoryMenuItems() {
         // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchMenuItem, commitMenuItem, newFileMenuItem, editFileMenuItem, deleteFileMenuItem);
+        return List.of(newBranchMenuItem, newFileMenuItem, editFileMenuItem, deleteFileMenuItem);
     }
 
     @Override

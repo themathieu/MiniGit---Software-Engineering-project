@@ -13,7 +13,6 @@
     </Menu>
     <Menu fx:id="editMenu" mnemonicParsing="false" text="Edit">
         <MenuItem fx:id="newBranchMenuItem" mnemonicParsing="false" disable="true" text="New branch..."/>
-        <MenuItem fx:id="commitMenuItem" mnemonicParsing="false" disable="true" text="Commit..."/>
         <SeparatorMenuItem fx:id="sep3" mnemonicParsing="false"/>
         <MenuItem fx:id="newFileMenuItem" mnemonicParsing="false" disable="true" text="New file..."/>
         <MenuItem fx:id="editFileMenuItem" mnemonicParsing="false" disable="true" text="Edit file"/>
