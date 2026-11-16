@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import ch.supsi.minigit.backend.application.BranchListResult;
 import ch.supsi.minigit.backend.application.BranchStatusResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
@@ -34,5 +35,10 @@ public class DefaultVersionControlOperations implements VersionControlOperations
     @Override
     public BranchStatusResult branchStatus() {
         return this.backend.branchStatus();
+    }
+
+    @Override
+    public BranchListResult listBranches() {
+        return this.backend.listBranches();
     }
 }

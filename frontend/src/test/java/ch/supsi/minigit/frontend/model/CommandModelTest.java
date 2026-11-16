@@ -182,7 +182,7 @@ class CommandModelTest {
 
         CommandResult result = last(commands).result();
         assertTrue(result.outcome().success());
-        assertEquals(List.of("branch -s", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
     }
 
     @Test
@@ -343,11 +343,11 @@ class CommandModelTest {
     }
 
     @Test
-    void branchWithoutOptionSShowsTheUsage() {
+    void branchWithoutOptionsShowsTheUsage() {
         model.executeCommand("branch");
 
         assertEquals("error.command.usage", lastOutcome().messageKey());
-        assertEquals(List.of("branch -s"), lastOutcome().parameters());
+        assertEquals(List.of("branch -l | -s"), lastOutcome().parameters());
     }
 
     @Test
@@ -355,6 +355,33 @@ class CommandModelTest {
         model.executeCommand("branch -s extra");
 
         assertEquals("error.command.usage", lastOutcome().messageKey());
-        assertEquals(List.of("branch -s"), lastOutcome().parameters());
+        assertEquals(List.of("branch -l | -s"), lastOutcome().parameters());
+    }
+
+    @Test
+    void branchListPrintsTheMainBranchOfANewRepositoryAsCurrent() {
+        backend.createRepository();
+
+        model.executeCommand("branch -l");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of("* main"), last(commands).result().output());
+    }
+
+    @Test
+    void branchListFailsWhenNoRepositoryIsActive() {
+        model.executeCommand("branch -l");
+
+        assertEquals("error.repository.none", lastOutcome().messageKey());
+    }
+
+    @Test
+    void branchWithBothOptionsShowsTheUsage() {
+        backend.createRepository();
+
+        model.executeCommand("branch -l -s");
+
+        assertEquals("error.command.usage", lastOutcome().messageKey());
+        assertEquals(List.of("branch -l | -s"), lastOutcome().parameters());
     }
 }
