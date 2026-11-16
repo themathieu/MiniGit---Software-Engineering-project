@@ -1,0 +1,91 @@
+package ch.supsi.minigit.backend.application.interpreter;
+
+import ch.supsi.minigit.backend.application.CommandApplication;
+import ch.supsi.minigit.backend.application.CommandResult;
+import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+// the commands typed by the user through the real application (no mocks): what GUI and CLI both get
+class CommandApplicationOnRealApplicationTest {
+
+    private final MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final CommandApplication commands = BuiltInCommands.interpreter(application);
+
+    private CommandResult run(String line) {
+        return commands.execute(line).orElseThrow();
+    }
+
+    @Test
+    void touchAddsTheFilesAndChangesTheState() {
+        application.createRepository();
+
+        CommandResult result = run("touch a.txt b.txt");
+
+        assertTrue(result.outcome().success());
+        assertTrue(result.stateChanged());
+        assertEquals(List.of("a.txt", "b.txt"), application.listFiles().files().stream().map(f -> f.name()).toList());
+    }
+
+    @Test
+    void rmRemovesTheFiles() {
+        application.createRepository();
+        application.addFiles("a.txt", "b.txt");
+
+        CommandResult result = run("rm a.txt");
+
+        assertTrue(result.stateChanged());
+        assertEquals(List.of("b.txt"), application.listFiles().files().stream().map(f -> f.name()).toList());
+    }
+
+    @Test
+    void aRefusedCommandKeepsTheErrorAndChangesNothing() {
+        application.createRepository();
+        application.addFiles("a.txt");
+
+        CommandResult result = run("touch a.txt");
+
+        assertEquals("error.file.duplicate", result.outcome().messageKey());
+        assertEquals(List.of("a.txt"), result.outcome().parameters());
+        assertFalse(result.stateChanged());
+    }
+
+    @Test
+    void commitRecordsTheSnapshotAndLeavesNothingPending() {
+        application.createRepository();
+        application.addFiles("a.txt");
+
+        CommandResult result = run("commit -m first a.txt");
+
+        assertTrue(result.outcome().success());
+        assertTrue(result.stateChanged());
+        assertTrue(run("branch -s").output().isEmpty());
+    }
+
+    @Test
+    void branchStatusListsThePendingFilesAndChangesNothing() {
+        application.createRepository();
+        application.addFiles("a.txt", "b.txt");
+
+        CommandResult result = run("branch -s");
+
+        assertEquals(List.of("a.txt", "b.txt"), result.output());
+        assertFalse(result.stateChanged());
+    }
+
+    @Test
+    void withoutARepositoryTheCommandsAreRefused() {
+        assertEquals("error.repository.none", run("touch a.txt").outcome().messageKey());
+        assertEquals("error.repository.none", run("branch -s").outcome().messageKey());
+    }
+
+    @Test
+    void aBlankLineHoldsNoCommand() {
+        assertTrue(commands.execute("  ").isEmpty());
+    }
+}

@@ -3,18 +3,17 @@ package ch.supsi.minigit.frontend.model;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.CommandResult;
+import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
-import ch.supsi.minigit.frontend.interpreter.BuiltInCommands;
-import ch.supsi.minigit.frontend.interpreter.CommandResult;
-import ch.supsi.minigit.frontend.interpreter.TestInterpreters;
 import ch.supsi.minigit.frontend.model.event.CommandExecutedEvent;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
-import ch.supsi.minigit.frontend.model.operation.DefaultFileOperations;
-import ch.supsi.minigit.frontend.model.operation.DefaultVersionControlOperations;
+import ch.supsi.minigit.frontend.model.operation.CommandOperations;
+import ch.supsi.minigit.frontend.model.operation.DefaultCommandOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
 import org.junit.jupiter.api.Test;
 
@@ -24,15 +23,15 @@ import static ch.supsi.minigit.frontend.model.event.EventRecorder.last;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 class CommandModelTest {
 
-    // wired as in MainFx: backend -> file operations -> interpreter -> command model
+    // wired as in MainFx: backend -> interpreter of the backend -> command operations -> command model
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
     private final CommandModel model = new CommandModel(
-            BuiltInCommands.interpreter(new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events)),
-            new DefaultVersionControlOperations(backend)),
+            new DefaultCommandOperations(BuiltInCommands.interpreter(backend), new RepositoryStatePublisher(backend, events)),
             events);
     private final List<CommandExecutedEvent> commands = record(events, CommandExecutedEvent.class);
     private final List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
@@ -63,6 +62,7 @@ class CommandModelTest {
         model.executeCommand("touch a.txt");
 
         assertEquals(List.of(
+                new RepositoryChangedEvent(true, "main"),
                 new FilesChangedEvent(List.of("a.txt"), List.of("a.txt")),
                 new CommandExecutedEvent(last(commands).result())), published);
     }
@@ -219,19 +219,31 @@ class CommandModelTest {
     @Test
     void nullCollaboratorsAreRejected() {
         assertThrows(NullPointerException.class, () -> new CommandModel(null, events));
-        assertThrows(NullPointerException.class, () -> new CommandModel(TestInterpreters.withoutCommands(), null));
+        assertThrows(NullPointerException.class, () -> new CommandModel(mock(CommandOperations.class), null));
     }
 
     // commit
     @Test
-    void aSuccessfulCommitGivesNoFeedbackAndPublishesNoState() {
+    void aSuccessfulCommitRefreshesTheFileStatus() {
         backend.createRepository();
         backend.addFiles("a.txt", "b.txt");
-        files.clear();
 
         model.executeCommand("commit -m \"first version\" a.txt b.txt");
 
         assertTrue(lastOutcome().success());
+        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt", "b.txt"), List.of())), files);
+    }
+
+    @Test
+    void aRefusedCommitPublishesNoState() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+        model.executeCommand("commit -m first a.txt");
+        files.clear();
+
+        model.executeCommand("commit -m second a.txt");
+
+        assertTrue(lastOutcome().isError());
         assertTrue(files.isEmpty());
     }
 

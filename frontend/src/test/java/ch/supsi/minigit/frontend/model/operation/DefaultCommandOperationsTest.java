@@ -1,0 +1,92 @@
+package ch.supsi.minigit.frontend.model.operation;
+
+import ch.supsi.minigit.backend.application.CommandApplication;
+import ch.supsi.minigit.backend.application.CommandResult;
+import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
+import ch.supsi.minigit.frontend.model.event.ModelEvent;
+import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class DefaultCommandOperationsTest {
+
+    private final ModelEventPublisher events = new ModelEventPublisher();
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
+    // wired as in MainFx: the interpreter of the backend on the real in-memory backend
+    private final CommandOperations operations =
+            new DefaultCommandOperations(BuiltInCommands.interpreter(backend), state);
+    private final List<ModelEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+
+    @Test
+    void aCommandThatChangesTheStatePublishesTheNewStateAndReturnsTheResult() {
+        backend.createRepository();
+
+        CommandResult result = operations.execute("touch a.txt").orElseThrow();
+
+        assertTrue(result.outcome().success());
+        assertEquals(List.of(
+                new RepositoryChangedEvent(true, "main"),
+                new FilesChangedEvent(List.of("a.txt"), List.of("a.txt"))), published);
+    }
+
+    @Test
+    void aRefusedCommandPublishesNothing() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+
+        CommandResult result = operations.execute("touch a.txt").orElseThrow();
+
+        assertEquals("error.file.duplicate", result.outcome().messageKey());
+        assertTrue(published.isEmpty());
+    }
+
+    @Test
+    void aCommandThatChangesNothingPublishesNothing() {
+        backend.createRepository();
+
+        assertTrue(operations.execute("help").orElseThrow().outcome().success());
+        assertTrue(operations.execute("clear").orElseThrow().clearOutput());
+        assertTrue(published.isEmpty());
+    }
+
+    @Test
+    void aBlankLineHasNoResultAndPublishesNothing() {
+        assertTrue(operations.execute("   ").isEmpty());
+        assertTrue(published.isEmpty());
+    }
+
+    // mock: the point is to forward the line unchanged and to ask the backend for the state only when told so
+    @Test
+    void theLineIsForwardedAndTheStateIsReadOnlyWhenTheCommandChangedIt() {
+        CommandApplication commands = mock(CommandApplication.class);
+        CommandResult changed = CommandResult.modification(OperationOutcome.success("files.created", "a.txt"));
+        when(commands.execute("touch a.txt")).thenReturn(Optional.of(changed));
+        RepositoryStatePublisher statePublisher = mock(RepositoryStatePublisher.class);
+
+        Optional<CommandResult> result = new DefaultCommandOperations(commands, statePublisher).execute("touch a.txt");
+
+        assertSame(changed, result.orElseThrow());
+        verify(statePublisher).publishAll();
+    }
+
+    @Test
+    void nullCollaboratorsAreRejected() {
+        CommandApplication commands = mock(CommandApplication.class);
+
+        assertThrows(NullPointerException.class, () -> new DefaultCommandOperations(null, state));
+        assertThrows(NullPointerException.class, () -> new DefaultCommandOperations(commands, null));
+    }
+}
