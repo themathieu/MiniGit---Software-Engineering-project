@@ -558,4 +558,61 @@ class DefaultRepositoryServiceTest {
 
         assertEquals(List.of(), service.branchStatus());
     }
+
+    @Test
+    void createBranchRejectsTheOperationWhenNoRepositoryIsActive() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.createBranch("dev"));
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
+
+    @Test
+    void createBranchDelegatesToRepositoryAndUpdatesCurrentBranch() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt"));
+        service.commit("init", List.of("a.txt"));
+
+        service.createBranch("dev");
+
+        Repository repo = service.requireCurrentRepository();
+        assertEquals(new Branch("dev"), repo.getCurrentBranch());
+        assertEquals(List.of(new Branch("main"), new Branch("dev")), repo.getBranches());
+        assertTrue(repo.getCurrentBranch().containsFile("a.txt"));
+        assertEquals(1, repo.getCurrentBranch().getHistory().size());
+    }
+
+    @Test
+    void createBranchPropagatesDuplicateBranchError() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.createBranch("main"));
+
+        assertEquals(Repository.DUPLICATE_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("main"), e.getParameters());
+        assertEquals(new Branch("main"), service.requireCurrentRepository().getCurrentBranch());
+    }
+
+    @Test
+    void createBranchPropagatesUncommittedChangesError() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("new.txt"));
+
+        DomainException e = assertThrows(DomainException.class, () -> service.createBranch("dev"));
+
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, e.getMessageKey());
+        assertEquals(List.of("main"), e.getParameters());
+        assertEquals(new Branch("main"), service.requireCurrentRepository().getCurrentBranch());
+    }
+
+    @Test
+    void createBranchPropagatesInvalidNameError() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.createBranch("invalid name"));
+
+        assertEquals("error.name.invalid", e.getMessageKey());
+        assertEquals(new Branch("main"), service.requireCurrentRepository().getCurrentBranch());
+    }
 }

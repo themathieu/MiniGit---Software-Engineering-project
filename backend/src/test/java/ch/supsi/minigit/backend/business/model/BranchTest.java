@@ -434,4 +434,119 @@ public class BranchTest {
         assertThrows(UnsupportedOperationException.class,
                 () -> branch.status().add(status("x.txt", FileState.NEW)));
     }
+
+    @Test
+    void constructorWithSourceBranchCopiesFilesAndHistory() throws DomainException {
+        Branch source = branchWith("a.txt", "b.txt");
+        source.commit("initial commit", List.of("a.txt", "b.txt"), T0);
+
+        Branch branch = new Branch("feature", source);
+
+        assertEquals("feature", branch.getName());
+        assertEquals(2, branch.getFiles().size());
+        assertTrue(branch.containsFile("a.txt"));
+        assertTrue(branch.containsFile("b.txt"));
+        assertEquals("content of a.txt", branch.findFile("a.txt").orElseThrow().getContent());
+        assertEquals(source.getHistory(), branch.getHistory());
+        assertFalse(branch.hasChangesToCommit());
+    }
+
+    @Test
+    void constructorWithSourceBranchPerformsDeepCopyOfFiles() throws DomainException {
+        Branch source = branchWith("a.txt");
+        source.commit("initial commit", List.of("a.txt"), T0);
+
+        Branch branch = new Branch("feature", source);
+        TextFile copiedFile = branch.findFile("a.txt").orElseThrow();
+        TextFile sourceFile = source.findFile("a.txt").orElseThrow();
+
+        assertNotSame(sourceFile, copiedFile);
+
+        copiedFile.setContent("modified in branch");
+        assertEquals("content of a.txt", sourceFile.getContent());
+        assertEquals("modified in branch", copiedFile.getContent());
+    }
+
+    @Test
+    void constructorWithSourceBranchCopiesEmptyFilesAndHistoryWhenSourceIsEmpty() throws DomainException {
+        Branch source = new Branch("empty");
+
+        Branch branch = new Branch("feature", source);
+
+        assertEquals("feature", branch.getName());
+        assertTrue(branch.getFiles().isEmpty());
+        assertTrue(branch.getHistory().isEmpty());
+        assertFalse(branch.hasChangesToCommit());
+    }
+
+    @Test
+    void constructorWithSourceBranchRejectsNullSource() {
+        assertThrows(NullPointerException.class, () -> new Branch("feature", null));
+    }
+
+    @Test
+    void constructorWithSourceBranchRejectsInvalidNames() throws DomainException {
+        Branch source = new Branch("main");
+
+        for (String invalid : new String[]{null, "", " "}) {
+            DomainException e = assertThrows(DomainException.class, () -> new Branch(invalid, source));
+            assertEquals(Names.BLANK_NAME_KEY, e.getMessageKey());
+        }
+
+        for (String invalid : new String[]{"a b", "feature/x", "a:b", ".."}) {
+            DomainException e = assertThrows(DomainException.class, () -> new Branch(invalid, source));
+            assertEquals(Names.INVALID_NAME_KEY, e.getMessageKey());
+        }
+    }
+
+    @Test
+    void hasChangesToCommitIsFalseWhenEmptyOrFullyCommitted() throws DomainException {
+        Branch empty = new Branch("empty");
+        assertFalse(empty.hasChangesToCommit());
+
+        Branch committed = branchWith("a.txt");
+        committed.commit("commit a", List.of("a.txt"), T0);
+        assertFalse(committed.hasChangesToCommit());
+    }
+
+    @Test
+    void hasChangesToCommitIsTrueWhenNewFilesExist() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        assertTrue(branch.hasChangesToCommit());
+    }
+
+    @Test
+    void hasChangesToCommitIsTrueWhenModifiedFilesExist() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        branch.commit("initial", List.of("a.txt"), T0);
+        assertFalse(branch.hasChangesToCommit());
+
+        branch.findFile("a.txt").orElseThrow().setContent("changed");
+        assertTrue(branch.hasChangesToCommit());
+    }
+
+    @Test
+    void hasChangesToCommitIsTrueWhenRemovedFilesExist() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        branch.commit("initial", List.of("a.txt"), T0);
+        assertFalse(branch.hasChangesToCommit());
+
+        branch.removeFile("a.txt");
+        assertTrue(branch.hasChangesToCommit());
+    }
+
+    @Test
+    void hasChangesToCommitBecomesFalseAfterCommittingChanges() throws DomainException {
+        Branch branch = branchWith("a.txt");
+        assertTrue(branch.hasChangesToCommit());
+
+        branch.commit("commit a", List.of("a.txt"), T0);
+        assertFalse(branch.hasChangesToCommit());
+
+        branch.findFile("a.txt").orElseThrow().setContent("updated");
+        assertTrue(branch.hasChangesToCommit());
+
+        branch.commit("commit update", List.of("a.txt"), T1);
+        assertFalse(branch.hasChangesToCommit());
+    }
 }

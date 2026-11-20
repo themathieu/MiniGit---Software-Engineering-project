@@ -518,4 +518,97 @@ class MiniGitApplicationImplTest {
         assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, result.error().orElseThrow().messageKey());
         verify(service).requireCurrentRepository();
     }
+
+    @Test
+    void createBranchReturnsSuccessOutcomeWithBranchName() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.createBranch("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_CREATED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).createBranch("dev");
+    }
+
+    @Test
+    void createBranchTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        doThrow(new DomainException("error.branch.duplicate", "dev")).when(service).createBranch("dev");
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.createBranch("dev");
+
+        assertTrue(outcome.isError());
+        assertEquals("error.branch.duplicate", outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+    }
+
+    @Test
+    void addBranchEntityDelegatesToCreateBranch() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.addBranch(new Branch("dev"));
+
+        assertTrue(outcome.success());
+        verify(service).createBranch("dev");
+    }
+
+    @Test
+    void addBranchEntityWithNullHandlesNullSafely() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        application.addBranch((Branch) null);
+
+        verify(service).createBranch(null);
+    }
+
+    @Test
+    void addBranchStringDelegatesToCreateBranch() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.addBranch("feature");
+
+        assertTrue(outcome.success());
+        verify(service).createBranch("feature");
+    }
+
+    @Test
+    void createBranchWithoutActiveRepositoryReturnsErrorOutcome() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+        OperationOutcome outcome = application.createBranch("dev");
+
+        assertTrue(outcome.isError());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, outcome.messageKey());
+    }
+
+    @Test
+    void createBranchWorksEndToEndWithTheRealService() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        application.createRepository();
+        application.addFiles(List.of("README.md"));
+        application.commit("init", List.of("README.md"));
+
+        OperationOutcome outcome = application.createBranch("dev");
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_CREATED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        assertEquals(Optional.of("dev"), application.currentBranchName());
+
+        OperationOutcome duplicate = application.createBranch("dev");
+        assertTrue(duplicate.isError());
+        assertEquals(Repository.DUPLICATE_BRANCH_KEY, duplicate.messageKey());
+
+        application.addFiles(List.of("new.txt"));
+        OperationOutcome uncommitted = application.createBranch("feature");
+        assertTrue(uncommitted.isError());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, uncommitted.messageKey());
+        assertEquals(List.of("dev"), uncommitted.parameters());
+        assertEquals(Optional.of("dev"), application.currentBranchName());
+    }
 }

@@ -145,7 +145,9 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public OperationOutcome createBranch(String branchName) {
         try {
             repositoryService.createBranch(branchName);
-            return OperationOutcome.success(BRANCH_CREATED_KEY, branchName);
+            return branchName == null
+                    ? OperationOutcome.success(BRANCH_CREATED_KEY)
+                    : OperationOutcome.success(BRANCH_CREATED_KEY, branchName);
         } catch (DomainException e) {
             return errorOf(e);
         }
