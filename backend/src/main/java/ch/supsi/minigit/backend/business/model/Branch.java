@@ -26,6 +26,19 @@ public final class Branch {
         this.name = Names.requireValid(name);
     }
 
+    public Branch(String name, Branch source) throws DomainException {
+        this(name);
+        Objects.requireNonNull(source, "source branch cannot be null");
+        for (TextFile file : source.files.values()) {
+            this.files.put(file.getName(), new TextFile(file));
+        }
+        this.history.addAll(source.history);
+    }
+
+    public boolean hasChangesToCommit() {
+        return !status().isEmpty();
+    }
+
     public String getName() {
         return name;
     }

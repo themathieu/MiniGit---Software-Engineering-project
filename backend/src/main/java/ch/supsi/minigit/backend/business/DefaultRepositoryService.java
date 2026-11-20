@@ -132,4 +132,9 @@ public class DefaultRepositoryService implements RepositoryService {
     public List<FileStatus> branchStatus() throws DomainException {
         return requireCurrentRepository().getCurrentBranch().status();
     }
+
+    @Override
+    public void createBranch(String name) throws DomainException {
+        requireCurrentRepository().createBranch(name);
+    }
 }

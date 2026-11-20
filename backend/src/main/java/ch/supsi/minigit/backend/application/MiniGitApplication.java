@@ -1,5 +1,7 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.model.Branch;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -37,4 +39,13 @@ public interface MiniGitApplication {
 
     BranchListResult listBranches();
 
+    OperationOutcome createBranch(String branchName);
+
+    default OperationOutcome addBranch(Branch branch) {
+        return createBranch(branch == null ? null : branch.getName());
+    }
+
+    default OperationOutcome addBranch(String branchName) {
+        return createBranch(branchName);
+    }
 }

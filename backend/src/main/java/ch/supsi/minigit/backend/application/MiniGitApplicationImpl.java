@@ -15,6 +15,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String FILES_CREATED_KEY = "files.created";
     public static final String FILES_SAVED_KEY = "files.saved";
     public static final String FILES_COMMITTED_KEY = "files.committed";
+    public static final String BRANCH_CREATED_KEY = "branch.created";
 
     private final RepositoryService repositoryService;
 
@@ -140,4 +141,18 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
         };
     }
 
+    @Override
+    public OperationOutcome createBranch(String branchName) {
+        try {
+            repositoryService.createBranch(branchName);
+            return OperationOutcome.success(BRANCH_CREATED_KEY, branchName);
+        } catch (DomainException e) {
+            return errorOf(e);
+        }
+    }
+
+    @Override
+    public OperationOutcome addBranch(Branch branch) {
+        return createBranch(branch == null ? null : branch.getName());
+    }
 }

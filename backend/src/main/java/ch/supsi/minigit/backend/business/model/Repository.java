@@ -10,6 +10,7 @@ public class Repository {
     public static final String DEFAULT_BRANCH_NAME = "main";
     public static final String DUPLICATE_BRANCH_KEY = "error.branch.duplicate";
     public static final String UNKNOWN_BRANCH_KEY = "error.branch.unknown";
+    public static final String UNCOMMITTED_CHANGES_KEY = "error.branch.uncommitted.changes";
 
     private final List<Branch> branches = new ArrayList<>();
     private Branch currentBranch;
@@ -39,5 +40,21 @@ public class Repository {
             throw new DomainException(UNKNOWN_BRANCH_KEY, branch.getName());
         }
         this.currentBranch = branch;
+    }
+
+    public Branch createBranch(String name) throws DomainException {
+        Names.requireValid(name);
+        for (Branch b : branches) {
+            if (b.getName().equals(name)) {
+                throw new DomainException(DUPLICATE_BRANCH_KEY, name);
+            }
+        }
+        if (currentBranch.hasChangesToCommit()) {
+            throw new DomainException(UNCOMMITTED_CHANGES_KEY, currentBranch.getName());
+        }
+        Branch newBranch = new Branch(name, currentBranch);
+        branches.add(newBranch);
+        this.currentBranch = newBranch;
+        return newBranch;
     }
 }

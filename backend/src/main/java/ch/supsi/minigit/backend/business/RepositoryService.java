@@ -39,4 +39,6 @@ public interface RepositoryService {
     void commit(String message, List<String> names) throws DomainException;
 
     List<FileStatus> branchStatus() throws DomainException;
+
+    void createBranch(String name) throws DomainException;
 }
