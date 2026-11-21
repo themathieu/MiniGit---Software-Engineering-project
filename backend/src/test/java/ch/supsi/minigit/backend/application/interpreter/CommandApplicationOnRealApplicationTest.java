@@ -115,6 +115,35 @@ class CommandApplicationOnRealApplicationTest {
         assertEquals("error.repository.none", run("touch a.txt").outcome().messageKey());
         assertEquals("error.repository.none", run("branch -s").outcome().messageKey());
         assertEquals("error.repository.none", run("branch -l").outcome().messageKey());
+        assertEquals("error.repository.none", run("checkout -b dev").outcome().messageKey());
+    }
+
+    @Test
+    void checkoutCreatesAndSwitchesToNewBranch() {
+        application.createRepository();
+        application.addFiles("a.txt");
+        application.commit("first", List.of("a.txt"));
+
+        CommandResult result = run("checkout -b dev");
+
+        assertTrue(result.outcome().success());
+        assertTrue(result.stateChanged());
+        assertEquals("branch.created", result.outcome().messageKey());
+        assertEquals(List.of("dev"), result.outcome().parameters());
+        assertEquals(List.of("  main", "* dev"), run("branch -l").output());
+    }
+
+    @Test
+    void checkoutWithUncommittedChangesIsRefusedAndChangesNothing() {
+        application.createRepository();
+        application.addFiles("a.txt");
+
+        CommandResult result = run("checkout -b dev");
+
+        assertFalse(result.outcome().success());
+        assertFalse(result.stateChanged());
+        assertEquals("error.branch.uncommitted.changes", result.outcome().messageKey());
+        assertEquals(List.of("* main"), run("branch -l").output());
     }
 
     @Test

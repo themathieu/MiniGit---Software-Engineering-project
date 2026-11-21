@@ -21,12 +21,12 @@ class BuiltInCommandsTest {
     private final CommandInterpreter interpreter = BuiltInCommands.interpreter(application);
 
     @Test
-    void registerBranchClearCommitHelpRmAndTouch() {
+    void registerBranchCheckoutClearCommitHelpRmAndTouch() {
         CommandRegistry registry = new CommandRegistry();
 
         BuiltInCommands.registerAll(registry, application);
 
-        assertEquals(List.of("branch", "clear", "commit", "help", "rm", "touch"),
+        assertEquals(List.of("branch", "checkout", "clear", "commit", "help", "rm", "touch"),
                 registry.contracts().stream().map(CommandContract::name).toList());
     }
 
@@ -43,7 +43,7 @@ class BuiltInCommandsTest {
     void helpListsTheSynopsisOfTheBuiltInCommands() {
         CommandResult result = interpreter.execute("help").orElseThrow();
 
-        assertEquals(List.of("branch -l | -s", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s", "checkout -b BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
         verifyNoInteractions(application);
     }
 
@@ -262,5 +262,57 @@ class BuiltInCommandsTest {
 
         verify(application).branchStatus();
         verify(application, never()).listBranches();
+    }
+
+    @Test
+    void checkoutContractRequiresOptionBAndNoArguments() {
+        CommandContract contract = BuiltInCommandsContracts.CHECKOUT_CONTRACT;
+
+        assertEquals("checkout", contract.name());
+        assertEquals(List.of(OptionSpec.requiredWithValue("-b")), contract.options());
+        assertEquals(0, contract.minArgs());
+        assertEquals(0, contract.maxArgs());
+        assertEquals("checkout -b BRANCH", contract.synopsis());
+    }
+
+    @Test
+    void checkoutPassesTheBranchNameToTheApplication() {
+        OperationOutcome expected = OperationOutcome.success("branch.created", "dev");
+        when(application.createBranch("dev")).thenReturn(expected);
+
+        CommandResult result = interpreter.execute("checkout -b dev").orElseThrow();
+
+        assertSame(expected, result.outcome());
+        assertFalse(result.hasOutput());
+        verify(application).createBranch("dev");
+    }
+
+    @Test
+    void checkoutReportsAChangeOfStateWhenItSucceeds() {
+        when(application.createBranch("dev")).thenReturn(OperationOutcome.success("branch.created", "dev"));
+
+        CommandResult result = interpreter.execute("checkout -b dev").orElseThrow();
+
+        assertTrue(result.stateChanged());
+    }
+
+    @Test
+    void checkoutReportsNoChangeOfStateWhenItFails() {
+        when(application.createBranch("dev")).thenReturn(OperationOutcome.error("error.branch.duplicate", "dev"));
+
+        CommandResult result = interpreter.execute("checkout -b dev").orElseThrow();
+
+        assertFalse(result.stateChanged());
+    }
+
+    @Test
+    void checkoutWithWrongSyntaxShowsTheUsageAndCallsNothing() {
+        for (String line : new String[]{"checkout", "checkout -b", "checkout dev", "checkout -b dev extra", "checkout -x dev"}) {
+            CommandResult result = interpreter.execute(line).orElseThrow();
+
+            assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey(), line);
+            assertEquals(List.of("checkout -b BRANCH"), result.outcome().parameters(), line);
+        }
+        verifyNoInteractions(application);
     }
 }
