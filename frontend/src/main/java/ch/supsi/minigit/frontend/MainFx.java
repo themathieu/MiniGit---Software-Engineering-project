@@ -1,10 +1,10 @@
 package ch.supsi.minigit.frontend;
 
-import ch.supsi.minigit.backend.application.CommandApplication;
-import ch.supsi.minigit.backend.application.MiniGitApplication;
-import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.application.*;
 import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.DefaultPreferencesService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.dataaccess.PropertiesPreferencesDao;
 import ch.supsi.minigit.frontend.command.*;
 import ch.supsi.minigit.frontend.controller.ApplicationController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
@@ -35,6 +35,8 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+
+
 // composition root of the GUI: the only place where backend and frontend objects are created and wired
 public class MainFx extends Application {
 
@@ -52,6 +54,12 @@ public class MainFx extends Application {
     public MainFx() {
         // BACKEND
         MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+        // PREFERENCES: loaded once at startup from the file in the user's home; the messages use the preferred language
+        PreferencesApplication preferences =
+                new PreferencesApplicationImpl(new DefaultPreferencesService(new PropertiesPreferencesDao()));
+        MessageProvider messages =
+                new ResourceBundleMessageProvider("i18n.messages", Locale.forLanguageTag(preferences.languageCode()));
 
         // MODEL: one publisher shared by the models (Subject side) and the views (Observer side)
         ModelEventPublisher events = new ModelEventPublisher();
@@ -90,8 +98,6 @@ public class MainFx extends Application {
 
         commands.put("newFileCommand", new NewFileCommand(fileController, fileDialogSupplier));
 
-        // confirmation dialog of "Delete file": texts come from the message bundles
-        MessageProvider messages = new ResourceBundleMessageProvider("i18n.messages", Locale.getDefault());
         Predicate<String> deleteConfirmation = getDeleteConfirmation(messages);
         commands.put("deleteFileCommand", new DeleteFileCommand(fileController, deleteConfirmation));
         commands.put("selectFileCommand", new SelectFileCommand(fileController));
@@ -109,7 +115,7 @@ public class MainFx extends Application {
         this.fileManagerView = new FileManagerViewFxml(commands);
         this.currentFileView = new CurrentFileViewFxml();
         this.textEditorView = new TextEditorViewFxml(commands);
-        this.userFeedbackView = new UserFeedbackViewFxml();
+        this.userFeedbackView = new UserFeedbackViewFxml(messages);
 
         // OBSERVERS: every view subscribes to the model events it shows
         List.of(

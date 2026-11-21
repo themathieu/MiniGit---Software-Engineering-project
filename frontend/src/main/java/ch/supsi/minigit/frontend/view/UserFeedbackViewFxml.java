@@ -13,8 +13,10 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 
-import java.text.MessageFormat;
-import java.util.*;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
 
 public class UserFeedbackViewFxml implements UncontrolledFxView {
 
@@ -22,9 +24,9 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
     private static final Color ERROR_COLOR = Color.RED;
     private static final Color OUTPUT_COLOR = Color.BLACK;
 
-    private ResourceBundle bundle = ResourceBundle.getBundle("i18n.messages", Locale.getDefault());
+    private final MessageProvider messages;
 
-    private final CommandFeedback commandFeedback = new CommandFeedback(this::translate);
+    private final CommandFeedback commandFeedback;
 
 
     @FXML
@@ -33,10 +35,11 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
     @FXML
     private TextFlow userFeedbackBar;
 
-    public UserFeedbackViewFxml() {
+    public UserFeedbackViewFxml(MessageProvider messages) {
+        this.messages = Objects.requireNonNull(messages, "messages cannot be null");
+        this.commandFeedback = new CommandFeedback(messages);
         FxmlViewLoader.load("/userfeedbackbar.fxml", this);
         this.userFeedbackBar.getChildren().add(new Text("This is the user feedback area...\n"));
-
     }
 
 
@@ -46,12 +49,9 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
     }
 
 
-    public void setLanguage(Locale newLanguage) {
-        this.bundle = ResourceBundle.getBundle("i18n.messages", newLanguage);
-    }
 
     public void appendTranslatedMessage(String key, boolean success, Object... parameters) {
-        this.appendLine(this.translate(key, parameters == null ? List.of() : Arrays.asList(parameters)),
+        this.appendLine(this.messages.message(key, parameters == null ? List.of() : Arrays.asList(parameters)),
                 success ? SUCCESS_COLOR : ERROR_COLOR);
     }
 
@@ -74,13 +74,6 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
                 .ifPresent(message -> this.appendLine(message, ERROR_COLOR));
     }
 
-    private String translate(String key, List<?> parameters) {
-        String template = this.bundle.getString(key);
-        if (parameters == null || parameters.isEmpty()) {
-            return template;
-        }
-        return MessageFormat.format(template, parameters.toArray());
-    }
 
     private void appendLine(String text, Color color) {
         Text textNode = new Text(text + "\n");
