@@ -76,6 +76,8 @@ public class MenuBarViewFxml implements ControlledFxView {
 
         this.deleteFileMenuItem.setOnAction(event -> commands.get("deleteCurrentFileCommand").execute());
 
+        this.preferencesMenuItem.setOnAction(event -> commands.get("preferencesCommand").execute());
+
     }
 
     @Override

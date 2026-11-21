@@ -6,22 +6,19 @@ import ch.supsi.minigit.backend.business.DefaultPreferencesService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.dataaccess.PropertiesPreferencesDao;
 import ch.supsi.minigit.frontend.command.*;
-import ch.supsi.minigit.frontend.controller.ApplicationController;
-import ch.supsi.minigit.frontend.controller.CommandExecutionController;
-import ch.supsi.minigit.frontend.controller.FileController;
-import ch.supsi.minigit.frontend.controller.RepositoryController;
+import ch.supsi.minigit.frontend.controller.*;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.i18n.ResourceBundleMessageProvider;
+import ch.supsi.minigit.frontend.model.PreferencesModel;
 import ch.supsi.minigit.frontend.model.operation.*;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
+import javafx.collections.FXCollections;
 import javafx.geometry.Orientation;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.SplitPane;
-import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -32,6 +29,7 @@ import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import java.util.function.BooleanSupplier;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -107,6 +105,11 @@ public class MainFx extends Application {
         commands.put("resetFileCommand", new ResetFileCommand(fileController, getResetConfirmation(messages)));
         commands.put("deleteCurrentFileCommand", new DeleteCurrentFileCommand(fileController, getDeleteCurrentFileConfirmation(messages)));
 
+        PreferencesModel preferencesModel = new PreferencesModel(preferences, events);
+        PreferencesController preferencesController = new PreferencesController(preferencesModel);
+        commands.put("preferencesCommand", new EditPreferencesCommand(preferencesController,
+                getPreferencesDialog(messages, preferences.languageCodes(), preferences.persistenceCodes())));
+
         // VIEWS
         this.menuBarView = new MenuBarViewFxml(commands);
         this.toolBarView = new ToolBarViewFxml(commands);
@@ -162,6 +165,33 @@ public class MainFx extends Application {
             dialog.setHeaderText(messages.message("dialog.file.reset.header"));
             dialog.setContentText(messages.message("dialog.file.reset.content"));
             return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
+        };
+    }
+
+    // the saved preferences in two choice boxes; OK gives the chosen ones, cancel gives nothing
+    private static Function<PreferencesInfo, Optional<PreferencesInfo>> getPreferencesDialog(
+            MessageProvider messages, List<String> languageCodes, List<String> persistenceCodes) {
+        return current -> {
+            ChoiceBox<String> language = new ChoiceBox<>(FXCollections.observableArrayList(languageCodes));
+            language.setValue(current.languageCode());
+            ChoiceBox<String> persistence = new ChoiceBox<>(FXCollections.observableArrayList(persistenceCodes));
+            persistence.setValue(current.persistenceCode());
+
+            GridPane grid = new GridPane();
+            grid.setHgap(10);
+            grid.setVgap(10);
+            grid.addRow(0, new Label(messages.message("dialog.preferences.language")), language);
+            grid.addRow(1, new Label(messages.message("dialog.preferences.persistence")), persistence);
+
+            Dialog<PreferencesInfo> dialog = new Dialog<>();
+            dialog.setTitle(messages.message("dialog.preferences.title"));
+            dialog.setHeaderText(messages.message("dialog.preferences.header"));
+            dialog.getDialogPane().setContent(grid);
+            dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            dialog.setResultConverter(button -> button == ButtonType.OK
+                    ? new PreferencesInfo(language.getValue(), persistence.getValue())
+                    : null);
+            return dialog.showAndWait();
         };
     }
 
