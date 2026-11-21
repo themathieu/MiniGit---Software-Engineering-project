@@ -121,4 +121,10 @@ class CommandApplicationOnRealApplicationTest {
     void aBlankLineHoldsNoCommand() {
         assertTrue(commands.execute("  ").isEmpty());
     }
+
+    @Test
+    void theSynopsesAreTheLinesPrintedByHelp() {
+        assertEquals(run("help").output(), commands.commandSynopses());
+        assertTrue(commands.commandSynopses().contains("touch FILE..."));
+    }
 }

@@ -26,13 +26,10 @@ import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.FileModel;
 import ch.supsi.minigit.frontend.model.RepositoryModel;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
-import java.util.function.BooleanSupplier;
+
+import java.util.function.*;
 
 import java.util.*;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.function.Supplier;
-
 
 
 // composition root of the GUI: the only place where backend and frontend objects are created and wired
@@ -109,6 +106,7 @@ public class MainFx extends Application {
         PreferencesController preferencesController = new PreferencesController(preferencesModel);
         commands.put("preferencesCommand", new EditPreferencesCommand(preferencesController,
                 getPreferencesDialog(messages, preferences.languageCodes(), preferences.persistenceCodes())));
+        commands.put("showHelpCommand", new ShowHelpCommand(commandExecutionController, getHelpPopup(messages)));
 
         // VIEWS
         this.menuBarView = new MenuBarViewFxml(commands);
@@ -192,6 +190,17 @@ public class MainFx extends Application {
                     ? new PreferencesInfo(language.getValue(), persistence.getValue())
                     : null);
             return dialog.showAndWait();
+        };
+    }
+
+    // the 'Help' popup: the synopsis of every command, the same list printed by the 'help' command
+    private static Consumer<List<String>> getHelpPopup(MessageProvider messages) {
+        return synopses -> {
+            Alert popup = new Alert(Alert.AlertType.INFORMATION);
+            popup.setTitle(messages.message("dialog.help.title"));
+            popup.setHeaderText(messages.message("dialog.help.header"));
+            popup.setContentText(String.join("\n", synopses));
+            popup.showAndWait();
         };
     }
 

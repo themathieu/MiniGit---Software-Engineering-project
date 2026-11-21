@@ -396,4 +396,15 @@ class CommandModelTest {
         assertEquals("error.command.usage", lastOutcome().messageKey());
         assertEquals(List.of("branch -l | -s"), lastOutcome().parameters());
     }
+
+
+    @Test
+    void theSynopsesAreTheLinesPrintedByHelpAndNoCommandIsExecuted() {
+        List<String> synopses = model.commandSynopses();
+
+        assertTrue(synopses.contains("touch FILE..."));
+        assertTrue(commands.isEmpty());
+        model.executeCommand("help");
+        assertEquals(last(commands).result().output(), synopses);
+    }
 }

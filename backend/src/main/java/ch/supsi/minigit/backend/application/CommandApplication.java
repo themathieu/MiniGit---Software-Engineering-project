@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.application;
 
+import java.util.List;
 import java.util.Optional;
 
 // Textual commands of the application layer, shared by every client (GUI and CLI): the client hands over
@@ -11,4 +12,8 @@ public interface CommandApplication {
     // or empty if the line holds no command (blank line)
     Optional<CommandResult> execute(String line);
 
+
+    default List<String> commandSynopses() {
+        return execute("help").map(CommandResult::output).orElse(List.of());
+    }
 }

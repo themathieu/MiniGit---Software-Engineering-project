@@ -89,4 +89,13 @@ class DefaultCommandOperationsTest {
         assertThrows(NullPointerException.class, () -> new DefaultCommandOperations(null, state));
         assertThrows(NullPointerException.class, () -> new DefaultCommandOperations(commands, null));
     }
+
+    @Test
+    void theSynopsesAreTheLinesOfHelpAndPublishNothing() {
+        List<String> synopses = operations.commandSynopses();
+
+        assertEquals(operations.execute("help").orElseThrow().output(), synopses);
+        assertTrue(synopses.contains("touch FILE..."));
+        assertTrue(published.isEmpty());
+    }
 }

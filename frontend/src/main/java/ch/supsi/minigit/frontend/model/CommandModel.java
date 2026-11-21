@@ -4,6 +4,7 @@ import ch.supsi.minigit.frontend.model.event.CommandExecutedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.operation.CommandOperations;
 
+import java.util.List;
 import java.util.Objects;
 
 // textual commands typed by the user: runs them with the interpreter of the backend (shared with the CLI),
@@ -22,6 +23,11 @@ public class CommandModel implements CommandEventHandler {
     public void executeCommand(String command) {
         this.operations.execute(command)
                 .ifPresent(result -> this.events.publish(new CommandExecutedEvent(result)));
+    }
+
+    @Override
+    public List<String> commandSynopses() {
+        return this.operations.commandSynopses();
     }
 
 }

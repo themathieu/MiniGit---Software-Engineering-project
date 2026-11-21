@@ -3,6 +3,7 @@ package ch.supsi.minigit.frontend.model.operation;
 import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.CommandResult;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -26,6 +27,11 @@ public class DefaultCommandOperations implements CommandOperations {
             this.state.publishAll();
         }
         return result;
+    }
+
+    @Override
+    public List<String> commandSynopses() {
+        return this.commands.commandSynopses();
     }
 
 }
