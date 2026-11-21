@@ -42,4 +42,10 @@ public class BuiltInCommandsContracts {
             .arguments(0, 0)
             .synopsis("branch -l | -s")
             .build();
+
+    public static final CommandContract CHECKOUT_CONTRACT = CommandContract.builder("checkout")
+            .option(OptionSpec.requiredWithValue("-b"))
+            .arguments(0, 0)
+            .synopsis("checkout -b BRANCH")
+            .build();
 }

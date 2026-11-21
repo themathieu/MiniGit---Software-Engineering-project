@@ -37,6 +37,7 @@ public final class BuiltInCommands {
                 cmd -> CommandResult.modification(application.commit(cmd.optionValue("-m"), cmd.arguments())));
         registry.register(HELP_CONTRACT, new HelpCommandHandler(registry));
         registry.register(BRANCH_CONTRACT, cmd -> branch(cmd, application));
+        registry.register(CHECKOUT_CONTRACT, cmd -> CommandResult.modification(application.createBranch(cmd.optionValue("-b"))));
     }
 
     // exactly one of -l and -s: both or none is a wrong syntax that the contract cannot express
