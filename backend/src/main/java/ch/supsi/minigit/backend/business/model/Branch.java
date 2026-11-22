@@ -179,8 +179,14 @@ public final class Branch {
         return commit;
     }
 
-    public void merge(Branch other) throws DomainException {
+    public Commit merge(Branch other, String message, Instant timestamp) throws DomainException {
         Objects.requireNonNull(other, "other branch cannot be null");
+        Objects.requireNonNull(message, "message cannot be null");
+        Objects.requireNonNull(timestamp, "timestamp cannot be null");
+
+        if (message.isBlank()) {
+            throw new DomainException(BLANK_COMMIT_MESSAGE_KEY);
+        }
         if (hasChangesToCommit()) {
             throw new DomainException(UNCOMMITTED_CHANGES_KEY, name);
         }
@@ -191,20 +197,39 @@ public final class Branch {
             throw new DomainException(MERGE_SAME_BRANCH_KEY, name);
         }
 
+        List<TextFile> updatedFiles = new ArrayList<>();
+
         for (TextFile otherFile : other.files.values()) {
             String fileName = otherFile.getName();
             TextFile thisFile = this.files.get(fileName);
 
             if (thisFile == null) {
-                this.files.put(fileName, new TextFile(otherFile));
+                TextFile copy = new TextFile(otherFile);
+                this.files.put(fileName, copy);
+                if (!copy.isDeleted()) {
+                    updatedFiles.add(copy);
+                }
             } else {
                 Instant thisDate = thisFile.getLastRelevantDate().orElse(Instant.MIN);
                 Instant otherDate = otherFile.getLastRelevantDate().orElse(Instant.MIN);
 
                 if (otherDate.isAfter(thisDate)) {
-                    this.files.put(fileName, new TextFile(otherFile));
+                    TextFile copy = new TextFile(otherFile);
+                    this.files.put(fileName, copy);
+                    if (!copy.isDeleted()) {
+                        updatedFiles.add(copy);
+                    }
                 }
             }
         }
+
+        Commit commit = new Commit(UUID.randomUUID().toString(), message, timestamp, updatedFiles);
+        addCommit(commit);
+        return commit;
+    }
+
+    public Commit merge(Branch other) throws DomainException {
+        Objects.requireNonNull(other, "other branch cannot be null");
+        return merge(other, "Merge branch " + other.getName(), Instant.now());
     }
 }

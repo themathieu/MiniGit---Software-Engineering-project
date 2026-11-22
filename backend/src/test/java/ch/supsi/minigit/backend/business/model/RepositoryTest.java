@@ -9,6 +9,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RepositoryTest {
 
+    private static final java.time.Instant T0 = java.time.Instant.parse("2026-11-07T10:00:00Z");
+    private static final java.time.Instant T1 = java.time.Instant.parse("2026-11-07T11:00:00Z");
+    private static final java.time.Instant T2 = java.time.Instant.parse("2026-11-07T12:00:00Z");
+
     @Test
     void newRepositoryHasNameAndMainAsOnlyAndCurrentBranch() throws DomainException {
         Repository repo = new Repository();
@@ -287,5 +291,136 @@ class RepositoryTest {
         assertEquals(Repository.UNKNOWN_BRANCH_KEY, e.getMessageKey());
         assertEquals(List.of("dev"), e.getParameters());
         assertEquals(1, repository.getBranches().size());
+    }
+
+    @Test
+    void mergeRecordsCommitOnCurrentBranchWithActuallyUpdatedFiles() throws DomainException {
+        Repository repo = new Repository();
+        TextFile a = new TextFile("a.txt");
+        a.setContent("v1 on main");
+        repo.getCurrentBranch().addFile(a);
+        repo.getCurrentBranch().commit("init", List.of("a.txt"), T0);
+
+        Branch dev = repo.createBranch("dev");
+        dev.findFile("a.txt").orElseThrow().setContent("v2 on dev");
+        TextFile b = new TextFile("b.txt");
+        b.setContent("b content");
+        dev.addFile(b);
+        dev.commit("dev commit", List.of("a.txt", "b.txt"), T1);
+
+        repo.checkout("main");
+        int historySizeBefore = repo.getCurrentBranch().getHistory().size();
+
+        Commit mergeCommit = repo.merge("dev", "Merge branch dev", T2);
+
+        assertEquals(historySizeBefore + 1, repo.getCurrentBranch().getHistory().size());
+        assertEquals(mergeCommit, repo.getCurrentBranch().getHistory().get(historySizeBefore));
+        assertEquals("Merge branch dev", mergeCommit.getMessage());
+        assertEquals(T2, mergeCommit.getTimestamp());
+        assertEquals(List.of("a.txt", "b.txt"), mergeCommit.getFiles().stream().map(TextFile::getName).toList());
+        assertEquals("v2 on dev", repo.getCurrentBranch().findFile("a.txt").orElseThrow().getContent());
+        assertTrue(repo.getCurrentBranch().containsFile("b.txt"));
+    }
+
+    @Test
+    void mergeWithDefaultMessageUsesDefaultBranchMessage() throws DomainException {
+        Repository repo = new Repository();
+        TextFile a = new TextFile("a.txt");
+        repo.getCurrentBranch().addFile(a);
+        repo.getCurrentBranch().commit("init", List.of("a.txt"), T0);
+
+        Branch dev = repo.createBranch("dev");
+        dev.findFile("a.txt").orElseThrow().setContent("v2 on dev");
+        dev.commit("dev commit", List.of("a.txt"), T1);
+
+        repo.checkout("main");
+
+        Commit mergeCommit = repo.merge("dev", T2);
+
+        assertEquals("Merge branch dev", mergeCommit.getMessage());
+        assertEquals(T2, mergeCommit.getTimestamp());
+    }
+
+    @Test
+    void mergeRejectsUnknownBranch() throws DomainException {
+        Repository repo = new Repository();
+
+        DomainException e = assertThrows(DomainException.class, () -> repo.merge("dev", T2));
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("dev"), e.getParameters());
+    }
+
+    @Test
+    void mergeRejectsCurrentBranch() throws DomainException {
+        Repository repo = new Repository();
+
+        DomainException e = assertThrows(DomainException.class, () -> repo.merge("main", T2));
+        assertEquals(Branch.MERGE_SAME_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("main"), e.getParameters());
+    }
+
+    @Test
+    void mergeRejectsInvalidName() throws DomainException {
+        Repository repo = new Repository();
+
+        DomainException e = assertThrows(DomainException.class, () -> repo.merge("invalid name!", T2));
+        assertEquals("error.name.invalid", e.getMessageKey());
+    }
+
+    @Test
+    void mergeRejectsBlankCommitMessage() throws DomainException {
+        Repository repo = new Repository();
+        TextFile a = new TextFile("a.txt");
+        repo.getCurrentBranch().addFile(a);
+        repo.getCurrentBranch().commit("init", List.of("a.txt"), T0);
+        repo.createBranch("dev");
+        repo.checkout("main");
+
+        for (String blank : new String[]{"", " ", "   "}) {
+            DomainException e = assertThrows(DomainException.class, () -> repo.merge("dev", blank, T2));
+            assertEquals(Branch.BLANK_COMMIT_MESSAGE_KEY, e.getMessageKey());
+        }
+    }
+
+    @Test
+    void mergeRejectsNullArguments() throws DomainException {
+        Repository repo = new Repository();
+
+        assertThrows(NullPointerException.class, () -> repo.merge(null, "msg", T2));
+        assertThrows(NullPointerException.class, () -> repo.merge("dev", null, T2));
+        assertThrows(NullPointerException.class, () -> repo.merge("dev", "msg", null));
+        assertThrows(NullPointerException.class, () -> repo.merge(null, T2));
+        assertThrows(NullPointerException.class, () -> repo.merge("dev", (java.time.Instant) null));
+    }
+
+    @Test
+    void mergeRejectsWhenCurrentBranchHasUncommittedChanges() throws DomainException {
+        Repository repo = new Repository();
+        TextFile a = new TextFile("a.txt");
+        repo.getCurrentBranch().addFile(a);
+        repo.getCurrentBranch().commit("init", List.of("a.txt"), T0);
+        repo.createBranch("dev");
+        repo.checkout("main");
+
+        repo.getCurrentBranch().findFile("a.txt").orElseThrow().setContent("dirty");
+
+        DomainException e = assertThrows(DomainException.class, () -> repo.merge("dev", T2));
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, e.getMessageKey());
+        assertEquals(List.of("main"), e.getParameters());
+    }
+
+    @Test
+    void mergeRejectsWhenTargetBranchHasUncommittedChanges() throws DomainException {
+        Repository repo = new Repository();
+        TextFile a = new TextFile("a.txt");
+        repo.getCurrentBranch().addFile(a);
+        repo.getCurrentBranch().commit("init", List.of("a.txt"), T0);
+        Branch dev = repo.createBranch("dev");
+        repo.checkout("main");
+        dev.findFile("a.txt").orElseThrow().setContent("dirty on dev");
+
+        DomainException e = assertThrows(DomainException.class, () -> repo.merge("dev", T2));
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, e.getMessageKey());
+        assertEquals(List.of("dev"), e.getParameters());
     }
 }

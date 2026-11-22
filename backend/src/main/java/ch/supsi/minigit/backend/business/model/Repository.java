@@ -2,8 +2,10 @@ package ch.supsi.minigit.backend.business.model;
 
 import ch.supsi.minigit.backend.business.exception.DomainException;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class Repository {
 
@@ -85,5 +87,19 @@ public class Repository {
             throw new DomainException(UNCOMMITTED_CHANGES_KEY, currentBranch.getName());
         }
         this.currentBranch = target;
+    }
+
+    public Commit merge(String branchName, String message, Instant timestamp) throws DomainException {
+        Objects.requireNonNull(branchName, "branchName cannot be null");
+        Objects.requireNonNull(message, "message cannot be null");
+        Objects.requireNonNull(timestamp, "timestamp cannot be null");
+
+        Names.requireValid(branchName);
+        Branch target = findBranch(branchName);
+        return currentBranch.merge(target, message, timestamp);
+    }
+
+    public Commit merge(String branchName, Instant timestamp) throws DomainException {
+        return merge(branchName, "Merge branch " + branchName, timestamp);
     }
 }
