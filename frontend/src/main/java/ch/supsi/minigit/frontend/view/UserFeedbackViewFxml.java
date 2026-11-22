@@ -39,7 +39,7 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
         this.messages = Objects.requireNonNull(messages, "messages cannot be null");
         this.commandFeedback = new CommandFeedback(messages);
         FxmlViewLoader.load("/userfeedbackbar.fxml", this);
-        this.userFeedbackBar.getChildren().add(new Text("This is the user feedback area...\n"));
+        this.userFeedbackBar.getChildren().add(new Text(messages.message("feedbackbar.welcome") + "\n"));
     }
 
 
