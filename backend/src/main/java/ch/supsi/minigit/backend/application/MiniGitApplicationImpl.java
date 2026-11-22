@@ -187,7 +187,9 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public OperationOutcome merge(String branchName) {
         try {
             versionControl.merge(branchName);
-            return OperationOutcome.success(BRANCH_MERGED_KEY, branchName);
+            return branchName == null
+                    ? OperationOutcome.success(BRANCH_MERGED_KEY)
+                    : OperationOutcome.success(BRANCH_MERGED_KEY, branchName);
         } catch (DomainException e) {
             return errorOf(e);
         }

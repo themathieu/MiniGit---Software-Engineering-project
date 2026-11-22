@@ -26,7 +26,7 @@ class BuiltInCommandsTest {
 
         BuiltInCommands.registerAll(registry, application);
 
-        assertEquals(List.of("branch", "checkout", "clear", "commit", "help", "rm", "touch"),
+        assertEquals(List.of("branch", "checkout", "clear", "commit", "help", "merge", "rm", "touch"),
                 registry.contracts().stream().map(CommandContract::name).toList());
     }
 
