@@ -100,6 +100,10 @@ public class DefaultRepositoryService implements RepositoryService {
         Objects.requireNonNull(name, "name must not be null");
         Branch branch = requireCurrentRepository().getCurrentBranch();
 
+        if (!branch.containsFile(name)) {
+            throw new DomainException(Branch.UNKNOWN_FILE_KEY, name);
+        }
+
         return branch.findFile(name)
                 .map(TextFile::getContent)
                 .orElseThrow(() -> new DomainException(Branch.UNKNOWN_FILE_KEY, name));

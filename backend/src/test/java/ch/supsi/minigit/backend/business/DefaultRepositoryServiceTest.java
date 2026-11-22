@@ -637,4 +637,28 @@ class DefaultRepositoryServiceTest {
 
         assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
     }
+
+    @Test
+    void committedRemovedFileIsHiddenFromListReadAndSaveBeforeAndAfterCommit() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.addFiles(List.of("a.txt", "b.txt"));
+        service.commit("initial", List.of("a.txt", "b.txt"));
+
+        service.removeFiles(List.of("a.txt"));
+
+        // 1. Hidden before committing the removal
+        assertEquals(List.of("b.txt"), fileNames(service));
+        assertThrows(DomainException.class, () -> service.listFiles(List.of("a.txt")));
+        assertThrows(DomainException.class, () -> service.readFile("a.txt"));
+        assertThrows(DomainException.class, () -> service.saveFile("a.txt", "new content"));
+
+        // Commit the removal
+        service.commit("remove a", List.of("a.txt"));
+
+        // 2. Hidden after committing the removal
+        assertEquals(List.of("b.txt"), fileNames(service));
+        assertThrows(DomainException.class, () -> service.listFiles(List.of("a.txt")));
+        assertThrows(DomainException.class, () -> service.readFile("a.txt"));
+        assertThrows(DomainException.class, () -> service.saveFile("a.txt", "new content"));
+    }
 }
