@@ -43,7 +43,7 @@ class BuiltInCommandsTest {
     void helpListsTheSynopsisOfTheBuiltInCommands() {
         CommandResult result = interpreter.execute("help").orElseThrow();
 
-        assertEquals(List.of("branch -l | -s", "checkout -b BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout -b BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
         verifyNoInteractions(application);
     }
 
@@ -126,14 +126,14 @@ class BuiltInCommandsTest {
     }
 
     @Test
-    void branchContractTakesOptionsLAndSAndNoArguments() {
+    void branchContractTakesOptionsLSAndDAndNoArguments() {
         CommandContract contract = BuiltInCommandsContracts.BRANCH_CONTRACT;
 
         assertEquals("branch", contract.name());
-        assertEquals(List.of(OptionSpec.flag("-l"), OptionSpec.flag("-s")), contract.options());
+        assertEquals(List.of(OptionSpec.flag("-l"), OptionSpec.flag("-s"), OptionSpec.withValue("-d")), contract.options());
         assertEquals(0, contract.minArgs());
         assertEquals(0, contract.maxArgs());
-        assertEquals("branch -l | -s", contract.synopsis());
+        assertEquals("branch -l | -s | -d BRANCH", contract.synopsis());
     }
 
     @Test
@@ -178,18 +178,19 @@ class BuiltInCommandsTest {
         CommandResult result = interpreter.execute("branch").orElseThrow();
 
         assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey());
-        assertEquals(List.of("branch -l | -s"), result.outcome().parameters());
+        assertEquals(List.of("branch -l | -s | -d BRANCH"), result.outcome().parameters());
         verifyNoInteractions(application);
     }
 
     @Test
     void branchWithWrongSyntaxShowsTheUsage() {
         for (String line : new String[]{"branch", "branch -s extra", "branch -l extra", "branch -l -s",
-                "branch -s -l", "branch -l -l", "branch -x", "branch foo"}) {
+                "branch -s -l", "branch -l -l", "branch -x", "branch foo",
+                "branch -d", "branch -d dev -l", "branch -s -d dev", "branch -d dev extra"}) {
             CommandResult result = interpreter.execute(line).orElseThrow();
 
             assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey(), line);
-            assertEquals(List.of("branch -l | -s"), result.outcome().parameters(), line);
+            assertEquals(List.of("branch -l | -s | -d BRANCH"), result.outcome().parameters(), line);
         }
         verifyNoInteractions(application);
     }
@@ -314,5 +315,29 @@ class BuiltInCommandsTest {
             assertEquals(List.of("checkout -b BRANCH"), result.outcome().parameters(), line);
         }
         verifyNoInteractions(application);
+    }
+
+
+    @Test
+    void branchDeleteDeletesTheGivenBranchAndChangesTheState() {
+        OperationOutcome expected = OperationOutcome.success("branch.deleted", "dev");
+        when(application.deleteBranch("dev")).thenReturn(expected);
+
+        CommandResult result = interpreter.execute("branch -d dev").orElseThrow();
+
+        assertSame(expected, result.outcome());
+        assertTrue(result.stateChanged());
+        verify(application).deleteBranch("dev");
+    }
+
+    @Test
+    void aRefusedDeleteChangesNothing() {
+        OperationOutcome refused = OperationOutcome.error("error.branch.delete.current", "dev");
+        when(application.deleteBranch("dev")).thenReturn(refused);
+
+        CommandResult result = interpreter.execute("branch -d dev").orElseThrow();
+
+        assertSame(refused, result.outcome());
+        assertFalse(result.stateChanged());
     }
 }

@@ -106,7 +106,7 @@ class CommandApplicationOnRealApplicationTest {
             CommandResult result = run(line);
 
             assertEquals("error.command.usage", result.outcome().messageKey(), line);
-            assertEquals(List.of("branch -l | -s"), result.outcome().parameters(), line);
+            assertEquals(List.of("branch -l | -s | -d BRANCH"), result.outcome().parameters(), line);
         }
     }
 
@@ -155,5 +155,29 @@ class CommandApplicationOnRealApplicationTest {
     void theSynopsesAreTheLinesPrintedByHelp() {
         assertEquals(run("help").output(), commands.commandSynopses());
         assertTrue(commands.commandSynopses().contains("touch FILE..."));
+    }
+
+    @Test
+    void branchDeleteRemovesABranchThatIsNotTheCurrentOne() {
+        application.createRepository();
+        run("checkout -b dev");
+        run("checkout -b feature");
+
+        CommandResult result = run("branch -d dev");
+
+        assertTrue(result.outcome().success());
+        assertTrue(result.stateChanged());
+        assertEquals(List.of("  main", "* feature"), run("branch -l").output());
+    }
+
+    @Test
+    void branchDeleteRefusesMainTheCurrentAndAnUnknownBranch() {
+        application.createRepository();
+        run("checkout -b dev");
+
+        assertEquals("error.branch.delete.main", run("branch -d main").outcome().messageKey());
+        assertEquals("error.branch.delete.current", run("branch -d dev").outcome().messageKey());
+        assertEquals("error.branch.unknown", run("branch -d nope").outcome().messageKey());
+        assertEquals(List.of("  main", "* dev"), run("branch -l").output());
     }
 }

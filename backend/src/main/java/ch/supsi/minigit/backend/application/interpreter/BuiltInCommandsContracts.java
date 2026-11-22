@@ -39,8 +39,9 @@ public class BuiltInCommandsContracts {
     public static final CommandContract BRANCH_CONTRACT = CommandContract.builder("branch")
             .option(OptionSpec.flag("-l"))
             .option(OptionSpec.flag("-s"))
+            .option(OptionSpec.withValue("-d"))
             .arguments(0, 0)
-            .synopsis("branch -l | -s")
+            .synopsis("branch -l | -s | -d BRANCH")
             .build();
 
     public static final CommandContract CHECKOUT_CONTRACT = CommandContract.builder("checkout")

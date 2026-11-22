@@ -182,7 +182,7 @@ class CommandModelTest {
 
         CommandResult result = last(commands).result();
         assertTrue(result.outcome().success());
-        assertEquals(List.of("branch -l | -s", "checkout -b BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout -b BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
     }
 
     @Test
@@ -370,7 +370,7 @@ class CommandModelTest {
         model.executeCommand("branch");
 
         assertEquals("error.command.usage", lastOutcome().messageKey());
-        assertEquals(List.of("branch -l | -s"), lastOutcome().parameters());
+        assertEquals(List.of("branch -l | -s | -d BRANCH"), lastOutcome().parameters());
     }
 
     @Test
@@ -378,7 +378,7 @@ class CommandModelTest {
         model.executeCommand("branch -s extra");
 
         assertEquals("error.command.usage", lastOutcome().messageKey());
-        assertEquals(List.of("branch -l | -s"), lastOutcome().parameters());
+        assertEquals(List.of("branch -l | -s | -d BRANCH"), lastOutcome().parameters());
     }
 
     @Test
@@ -405,7 +405,7 @@ class CommandModelTest {
         model.executeCommand("branch -l -s");
 
         assertEquals("error.command.usage", lastOutcome().messageKey());
-        assertEquals(List.of("branch -l | -s"), lastOutcome().parameters());
+        assertEquals(List.of("branch -l | -s | -d BRANCH"), lastOutcome().parameters());
     }
 
 

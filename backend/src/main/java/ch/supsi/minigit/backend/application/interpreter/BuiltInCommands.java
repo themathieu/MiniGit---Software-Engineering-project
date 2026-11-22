@@ -9,6 +9,7 @@ import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.backend.application.interpreter.handlers.HelpCommandHandler;
 
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import static ch.supsi.minigit.backend.application.interpreter.BuiltInCommandsContracts.*;
 
@@ -40,14 +41,16 @@ public final class BuiltInCommands {
         registry.register(CHECKOUT_CONTRACT, cmd -> CommandResult.modification(application.createBranch(cmd.optionValue("-b"))));
     }
 
-    // exactly one of -l and -s: both or none is a wrong syntax that the contract cannot express
+    // exactly one of -l, -s and -d: none or more than one is a wrong syntax that the contract cannot express
     private static CommandResult branch(ValidatedCommand cmd, MiniGitApplication application) {
-        boolean list = cmd.hasOption("-l");
-        boolean status = cmd.hasOption("-s");
-        if (list == status) {
+        long given = Stream.of("-l", "-s", "-d").filter(cmd::hasOption).count();
+        if (given != 1) {
             return CommandResult.of(OperationOutcome.error(CommandParser.USAGE_KEY, BRANCH_CONTRACT.synopsis()));
         }
-        return list ? listBranches(application) : branchStatus(application);
+        if (cmd.hasOption("-d")) {
+            return CommandResult.modification(application.deleteBranch(cmd.optionValue("-d")));
+        }
+        return cmd.hasOption("-l") ? listBranches(application) : branchStatus(application);
     }
 
     private static CommandResult listBranches(MiniGitApplication application) {
