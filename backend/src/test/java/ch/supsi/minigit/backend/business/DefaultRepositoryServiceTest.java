@@ -615,4 +615,26 @@ class DefaultRepositoryServiceTest {
         assertEquals("error.name.invalid", e.getMessageKey());
         assertEquals(new Branch("main"), service.requireCurrentRepository().getCurrentBranch());
     }
+
+
+    @Test
+    void deleteBranchRemovesTheBranchFromTheCurrentRepository() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.createBranch("dev");
+        Repository repository = service.requireCurrentRepository();
+        repository.setCurrentBranch(repository.getBranches().get(0));
+
+        service.deleteBranch("dev");
+
+        assertEquals(List.of("main"), repository.getBranches().stream().map(Branch::getName).toList());
+    }
+
+    @Test
+    void deleteBranchWithoutARepositoryIsRejected() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.deleteBranch("dev"));
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
 }

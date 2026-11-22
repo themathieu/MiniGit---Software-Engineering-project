@@ -195,4 +195,52 @@ class RepositoryTest {
         assertEquals(new Branch("dev"), repo.getCurrentBranch());
         assertEquals(List.of(new Branch("main"), new Branch("dev")), repo.getBranches());
     }
+
+
+    @Test
+    void deleteBranchRemovesAnotherBranch() throws DomainException {
+        Repository repository = new Repository();
+        repository.createBranch("dev");
+        repository.setCurrentBranch(repository.getBranches().get(0));
+
+        repository.deleteBranch("dev");
+
+        assertEquals(List.of("main"), repository.getBranches().stream().map(Branch::getName).toList());
+        assertEquals("main", repository.getCurrentBranch().getName());
+    }
+
+    @Test
+    void deleteBranchRejectsTheMainBranch() throws DomainException {
+        Repository repository = new Repository();
+        repository.createBranch("dev");
+
+        DomainException e = assertThrows(DomainException.class, () -> repository.deleteBranch("main"));
+
+        assertEquals(Repository.DELETE_MAIN_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("main"), e.getParameters());
+        assertEquals(2, repository.getBranches().size());
+    }
+
+    @Test
+    void deleteBranchRejectsTheCurrentBranch() throws DomainException {
+        Repository repository = new Repository();
+        repository.createBranch("dev");
+
+        DomainException e = assertThrows(DomainException.class, () -> repository.deleteBranch("dev"));
+
+        assertEquals(Repository.DELETE_CURRENT_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("dev"), e.getParameters());
+        assertEquals(2, repository.getBranches().size());
+    }
+
+    @Test
+    void deleteBranchRejectsAnUnknownBranch() throws DomainException {
+        Repository repository = new Repository();
+
+        DomainException e = assertThrows(DomainException.class, () -> repository.deleteBranch("dev"));
+
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("dev"), e.getParameters());
+        assertEquals(1, repository.getBranches().size());
+    }
 }

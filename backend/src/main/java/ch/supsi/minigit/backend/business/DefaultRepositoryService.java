@@ -137,4 +137,9 @@ public class DefaultRepositoryService implements RepositoryService {
     public void createBranch(String name) throws DomainException {
         requireCurrentRepository().createBranch(name);
     }
+
+    @Override
+    public void deleteBranch(String name) throws DomainException {
+        requireCurrentRepository().deleteBranch(name);
+    }
 }

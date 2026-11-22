@@ -41,4 +41,6 @@ public interface RepositoryService {
     List<FileStatus> branchStatus() throws DomainException;
 
     void createBranch(String name) throws DomainException;
+
+    void deleteBranch(String name) throws DomainException;
 }
