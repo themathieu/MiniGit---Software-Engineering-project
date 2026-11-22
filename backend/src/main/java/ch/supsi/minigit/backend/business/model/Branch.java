@@ -19,6 +19,7 @@ public final class Branch {
     public static final String NO_FILES_TO_COMMIT_KEY = "error.commit.files.none";
     public static final String NOTHING_TO_COMMIT_KEY = "error.file.nothing.to.commit";
     public static final String UNCOMMITTED_CHANGES_KEY = "error.branch.uncommitted.changes";
+    public static final String MERGE_SAME_BRANCH_KEY = "error.branch.sameBranch";
 
 
     public Branch(String name) throws DomainException {
@@ -187,7 +188,7 @@ public final class Branch {
             throw new DomainException(UNCOMMITTED_CHANGES_KEY, other.name);
         }
         if (this.equals(other)) {
-            return;
+            throw new DomainException(MERGE_SAME_BRANCH_KEY, name);
         }
 
         for (TextFile otherFile : other.files.values()) {

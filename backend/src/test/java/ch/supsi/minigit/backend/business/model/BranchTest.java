@@ -633,14 +633,26 @@ public class BranchTest {
     }
 
     @Test
-    void mergeWithItselfDoesNothing() throws DomainException {
+    void mergeRejectsMergingBranchWithItself() throws DomainException {
         Branch main = branchWith("a.txt");
         main.commit("initial", List.of("a.txt"), T0);
 
-        main.merge(main);
+        DomainException e = assertThrows(DomainException.class, () -> main.merge(main));
+        assertEquals(Branch.MERGE_SAME_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("main"), e.getParameters());
+    }
 
-        assertEquals(1, main.getFiles().size());
-        assertTrue(main.containsFile("a.txt"));
+    @Test
+    void mergeRejectsBranchWithSameName() throws DomainException {
+        Branch main = branchWith("a.txt");
+        main.commit("initial", List.of("a.txt"), T0);
+
+        Branch duplicate = branchNamedWith("main", "a.txt");
+        duplicate.commit("initial", List.of("a.txt"), T0);
+
+        DomainException e = assertThrows(DomainException.class, () -> main.merge(duplicate));
+        assertEquals(Branch.MERGE_SAME_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("main"), e.getParameters());
     }
 
     @Test
