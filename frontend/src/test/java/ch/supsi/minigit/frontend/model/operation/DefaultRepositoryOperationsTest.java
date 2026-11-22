@@ -3,7 +3,10 @@ package ch.supsi.minigit.frontend.model.operation;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
@@ -21,13 +24,19 @@ class DefaultRepositoryOperationsTest {
 
     private final ModelEventPublisher events = new ModelEventPublisher();
 
+    private static MiniGitApplication realBackend() {
+        RepositoryService repositoryService = new DefaultRepositoryService();
+        return new MiniGitApplicationImpl(repositoryService,
+                new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
+    }
+
     private RepositoryOperations operationsWith(MiniGitApplication backend) {
         return new DefaultRepositoryOperations(backend, new RepositoryStatePublisher(backend, events));
     }
 
     @Test
     void createRepositoryPublishesTheNewStateAndReturnsTheOutcome() {
-        RepositoryOperations operations = operationsWith(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        RepositoryOperations operations = operationsWith(realBackend());
         List<ModelEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
@@ -62,7 +71,7 @@ class DefaultRepositoryOperationsTest {
 
     @Test
     void createBranchPublishesTheNewStateAndReturnsTheOutcome() {
-        RepositoryOperations operations = operationsWith(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        RepositoryOperations operations = operationsWith(realBackend());
         operations.createRepository();
         List<ModelEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
@@ -76,7 +85,7 @@ class DefaultRepositoryOperationsTest {
 
     @Test
     void aRefusedBranchCreationPublishesNothing() {
-        RepositoryOperations operations = operationsWith(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        RepositoryOperations operations = operationsWith(realBackend());
         operations.createRepository();
         List<ModelEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
 

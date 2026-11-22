@@ -2,7 +2,10 @@ package ch.supsi.minigit.frontend.model.operation;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
@@ -18,7 +21,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class RepositoryStatePublisherTest {
 
     // real collaborators: the in-memory backend is fast and deterministic
-    private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final RepositoryService repositoryService = new DefaultRepositoryService();
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
+            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
 

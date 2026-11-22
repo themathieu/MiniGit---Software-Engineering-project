@@ -2,8 +2,13 @@ package ch.supsi.minigit.frontend;
 
 import ch.supsi.minigit.backend.application.*;
 import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultPreferencesService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.FileService;
+import ch.supsi.minigit.backend.business.RepositoryService;
+import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.dataaccess.PropertiesPreferencesDao;
 import ch.supsi.minigit.frontend.command.*;
 import ch.supsi.minigit.frontend.controller.*;
@@ -48,7 +53,10 @@ public class MainFx extends Application {
 
     public MainFx() {
         // BACKEND
-        MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        RepositoryService repositoryService = new DefaultRepositoryService();
+        FileService fileService = new DefaultFileService(repositoryService);
+        VersionControlService versionControlService = new DefaultVersionControlService(repositoryService);
+        MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService, fileService, versionControlService);
 
         // PREFERENCES: loaded once at startup from the file in the user's home; the messages use the preferred language
         PreferencesApplication preferences =

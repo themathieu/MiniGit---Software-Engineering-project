@@ -1,10 +1,11 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.FileService;
 import ch.supsi.minigit.backend.business.RepositoryService;
+import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.FileState;
-import ch.supsi.minigit.backend.business.model.Repository;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,16 +20,20 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String BRANCH_DELETED_KEY = "branch.deleted";
     public static final String BRANCH_SWITCHED_KEY = "branch.switched";
 
-    private final RepositoryService repositoryService;
+    private final RepositoryService repositories;
+    private final FileService files;
+    private final VersionControlService versionControl;
 
-    public MiniGitApplicationImpl(RepositoryService repositoryService) {
-        this.repositoryService = repositoryService;
+    public MiniGitApplicationImpl(RepositoryService repositories, FileService files, VersionControlService versionControl) {
+        this.repositories = repositories;
+        this.files = files;
+        this.versionControl = versionControl;
     }
 
     @Override
     public OperationOutcome createRepository() {
         try {
-            repositoryService.createRepository();
+            repositories.createRepository();
             return OperationOutcome.success(REPOSITORY_CREATED_KEY);
         } catch (DomainException e) {
             return errorOf(e);
@@ -37,18 +42,18 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
 
     @Override
     public boolean hasActiveRepository() {
-        return repositoryService.getCurrentRepository().isPresent();
+        return repositories.getCurrentRepository().isPresent();
     }
 
     @Override
     public Optional<String> currentBranchName() {
-        return repositoryService.getCurrentRepository().map(r -> r.getCurrentBranch().getName());
+        return repositories.getCurrentRepository().map(r -> r.getCurrentBranch().getName());
     }
 
     @Override
     public OperationOutcome addFiles(List<String> fileNames) {
         try {
-            repositoryService.addFiles(fileNames);
+            files.addFiles(fileNames);
             return OperationOutcome.success(FILES_CREATED_KEY, fileNames.toArray());
         } catch (DomainException e) {
             return errorOf(e);
@@ -58,7 +63,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public OperationOutcome removeFiles(List<String> fileNames) {
         try {
-            repositoryService.removeFiles(fileNames);
+            files.removeFiles(fileNames);
             return OperationOutcome.success(FILES_REMOVED_KEY, fileNames.toArray());
         } catch (DomainException e) {
             return errorOf(e);
@@ -68,7 +73,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public FileListResult listFiles(List<String> names) {
         try {
-            return FileListResult.of(repositoryService.listFiles(names).stream()
+            return FileListResult.of(files.listFiles(names).stream()
                     .map(file -> new FileInfo(file.getName()))
                     .toList());
         } catch (DomainException e) {
@@ -79,7 +84,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public FileContentResult getFileContent(String fileName) {
         try {
-            return FileContentResult.of(repositoryService.readFile(fileName));
+            return FileContentResult.of(files.readFile(fileName));
         } catch (DomainException e) {
             return FileContentResult.error(errorOf(e));
         }
@@ -88,7 +93,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public OperationOutcome saveFileContent(String fileName, String content) {
         try {
-            repositoryService.saveFile(fileName, content);
+            files.saveFile(fileName, content);
             return OperationOutcome.success(FILES_SAVED_KEY, fileName);
         } catch (DomainException e) {
             return errorOf(e);
@@ -98,7 +103,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public OperationOutcome commit(String message, List<String> fileNames) {
         try {
-            repositoryService.commit(message, fileNames);
+            versionControl.commit(message, fileNames);
             return OperationOutcome.success(FILES_COMMITTED_KEY, fileNames.toArray());
         } catch (DomainException e) {
             return errorOf(e);
@@ -114,7 +119,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public BranchStatusResult branchStatus() {
         try {
-            return BranchStatusResult.of(repositoryService.branchStatus().stream()
+            return BranchStatusResult.of(versionControl.branchStatus().stream()
                     .map(status -> new PendingFile(status.fileName(), changeOf(status.state())))
                     .toList());
         } catch (DomainException e) {
@@ -125,10 +130,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public BranchListResult listBranches() {
         try {
-            Repository repository = repositoryService.requireCurrentRepository();
-            return BranchListResult.of(repository.getBranches().stream()
-                    .map(Branch::getName)
-                    .toList(), repository.getCurrentBranch().getName());
+            return BranchListResult.of(versionControl.listBranches(), versionControl.currentBranchName());
         } catch (DomainException e) {
             return BranchListResult.error(errorOf(e));
         }
@@ -146,7 +148,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public OperationOutcome createBranch(String branchName) {
         try {
-            repositoryService.createBranch(branchName);
+            versionControl.createBranch(branchName);
             return branchName == null
                     ? OperationOutcome.success(BRANCH_CREATED_KEY)
                     : OperationOutcome.success(BRANCH_CREATED_KEY, branchName);
@@ -158,7 +160,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public OperationOutcome deleteBranch(String branchName) {
         try {
-            repositoryService.deleteBranch(branchName);
+            versionControl.deleteBranch(branchName);
             return OperationOutcome.success(BRANCH_DELETED_KEY, branchName);
         } catch (DomainException e) {
             return errorOf(e);
@@ -173,7 +175,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public OperationOutcome checkout(String branchName) {
         try {
-            repositoryService.checkout(branchName);
+            versionControl.checkout(branchName);
             return OperationOutcome.success(BRANCH_SWITCHED_KEY, branchName);
         } catch (DomainException e) {
             return errorOf(e);

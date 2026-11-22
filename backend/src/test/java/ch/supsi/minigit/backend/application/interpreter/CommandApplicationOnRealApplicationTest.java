@@ -5,7 +5,10 @@ import ch.supsi.minigit.backend.application.CommandResult;
 import ch.supsi.minigit.backend.application.FileInfo;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.RepositoryService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,7 +18,9 @@ import static org.junit.jupiter.api.Assertions.*;
 // the commands typed by the user through the real application (no mocks): what GUI and CLI both get
 class CommandApplicationOnRealApplicationTest {
 
-    private final MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final RepositoryService repositoryService = new DefaultRepositoryService();
+    private final MiniGitApplication application = new MiniGitApplicationImpl(repositoryService,
+            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
     private final CommandApplication commands = BuiltInCommands.interpreter(application);
 
     private CommandResult run(String line) {

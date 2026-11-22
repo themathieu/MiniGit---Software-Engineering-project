@@ -6,7 +6,10 @@ import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEvent;
 import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
@@ -23,7 +26,9 @@ import static org.mockito.Mockito.*;
 class DefaultCommandOperationsTest {
 
     private final ModelEventPublisher events = new ModelEventPublisher();
-    private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final RepositoryService repositoryService = new DefaultRepositoryService();
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
+            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
     private final RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
     // wired as in MainFx: the interpreter of the backend on the real in-memory backend
     private final CommandOperations operations =

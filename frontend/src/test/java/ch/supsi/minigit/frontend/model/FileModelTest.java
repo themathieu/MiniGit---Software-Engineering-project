@@ -4,7 +4,10 @@ import ch.supsi.minigit.backend.application.FileContentResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.*;
 import ch.supsi.minigit.frontend.model.operation.DefaultFileOperations;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
@@ -21,7 +24,9 @@ import static org.mockito.Mockito.*;
 class FileModelTest {
 
     // wired as in MainFx, on the real in-memory backend
-    private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final RepositoryService repositoryService = new DefaultRepositoryService();
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
+            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final FileModel model = new FileModel(
             new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events)), events);
