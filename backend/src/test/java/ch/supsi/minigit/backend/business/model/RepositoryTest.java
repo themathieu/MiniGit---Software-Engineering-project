@@ -360,8 +360,13 @@ class RepositoryTest {
     }
 
     @Test
-    void mergeRejectsInvalidName() throws DomainException {
+    void mergeRejectsBlankOrInvalidName() throws DomainException {
         Repository repo = new Repository();
+
+        for (String invalid : new String[]{null, "", " ", "   "}) {
+            DomainException e = assertThrows(DomainException.class, () -> repo.merge(invalid, T2));
+            assertEquals("error.name.blank", e.getMessageKey());
+        }
 
         DomainException e = assertThrows(DomainException.class, () -> repo.merge("invalid name!", T2));
         assertEquals("error.name.invalid", e.getMessageKey());
@@ -386,10 +391,8 @@ class RepositoryTest {
     void mergeRejectsNullArguments() throws DomainException {
         Repository repo = new Repository();
 
-        assertThrows(NullPointerException.class, () -> repo.merge(null, "msg", T2));
         assertThrows(NullPointerException.class, () -> repo.merge("dev", null, T2));
         assertThrows(NullPointerException.class, () -> repo.merge("dev", "msg", null));
-        assertThrows(NullPointerException.class, () -> repo.merge(null, T2));
         assertThrows(NullPointerException.class, () -> repo.merge("dev", (java.time.Instant) null));
     }
 

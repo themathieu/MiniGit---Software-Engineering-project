@@ -744,4 +744,114 @@ class MiniGitApplicationImplTest {
         assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
         assertEquals(List.of("main"), outcome.parameters());
     }
+
+    @Test
+    void mergeReturnsSuccessOutcomeWithTheBranchName() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_MERGED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).merge("dev");
+    }
+
+    @Test
+    void mergeTurnsADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        doThrow(new DomainException(Repository.UNCOMMITTED_CHANGES_KEY, "main")).when(service).merge("dev");
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
+        assertEquals(List.of("main"), outcome.parameters());
+    }
+
+    @Test
+    void mergeBranchEntityDelegatesToMergeString() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.merge(new Branch("dev"));
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_MERGED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).merge("dev");
+    }
+
+    @Test
+    void mergeBranchEntityWithNullHandlesNullSafely() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        application.merge((Branch) null);
+
+        verify(service).merge(null);
+    }
+
+    @Test
+    void mergeWorksEndToEndWithTheRealService() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.addFiles(List.of("a.txt"));
+        application.commit("init", List.of("a.txt"));
+
+        application.createBranch("dev");
+        application.addFiles(List.of("b.txt"));
+        application.commit("dev commit", List.of("b.txt"));
+
+        application.checkout("main");
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_MERGED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        assertEquals(List.of("a.txt", "b.txt"), application.listFiles().files().stream().map(FileInfo::name).toList());
+    }
+
+    @Test
+    void mergeWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = realApplication();
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, outcome.messageKey());
+    }
+
+    @Test
+    void mergeRefusesMergingSameBranch() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.addFiles(List.of("a.txt"));
+        application.commit("init", List.of("a.txt"));
+
+        OperationOutcome outcome = application.merge("main");
+
+        assertFalse(outcome.success());
+        assertEquals(Branch.MERGE_SAME_BRANCH_KEY, outcome.messageKey());
+    }
+
+    @Test
+    void mergeRefusesMergingWithUncommittedChanges() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.addFiles(List.of("a.txt"));
+        application.commit("init", List.of("a.txt"));
+        application.createBranch("dev");
+        application.checkout("main");
+
+        application.addFiles(List.of("dirty.txt"));
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
+    }
 }

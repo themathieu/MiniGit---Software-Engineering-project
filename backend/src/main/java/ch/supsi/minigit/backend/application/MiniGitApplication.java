@@ -52,4 +52,10 @@ public interface MiniGitApplication {
     }
 
     OperationOutcome checkout(String branchName);
+
+    OperationOutcome merge(String branchName);
+
+    default OperationOutcome merge(Branch branch) {
+        return merge(branch == null ? null : branch.getName());
+    }
 }

@@ -60,4 +60,9 @@ public class DefaultVersionControlService implements VersionControlService {
     public void checkout(String name) throws DomainException {
         repositories.requireCurrentRepository().checkout(name);
     }
+
+    @Override
+    public void merge(String branchName) throws DomainException {
+        repositories.requireCurrentRepository().merge(branchName, clock.instant());
+    }
 }

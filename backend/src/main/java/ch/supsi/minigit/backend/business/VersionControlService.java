@@ -20,4 +20,6 @@ public interface VersionControlService {
     void deleteBranch(String name) throws DomainException;
 
     void checkout(String name) throws DomainException;
+
+    void merge(String branchName) throws DomainException;
 }

@@ -90,7 +90,6 @@ public class Repository {
     }
 
     public Commit merge(String branchName, String message, Instant timestamp) throws DomainException {
-        Objects.requireNonNull(branchName, "branchName cannot be null");
         Objects.requireNonNull(message, "message cannot be null");
         Objects.requireNonNull(timestamp, "timestamp cannot be null");
 

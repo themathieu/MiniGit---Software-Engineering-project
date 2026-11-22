@@ -318,4 +318,63 @@ class DefaultVersionControlServiceTest {
         service.checkout("main");
         assertEquals("main", service.currentBranchName());
     }
+
+    @Test
+    void mergeWithoutARepositoryIsRejected() {
+        VersionControlService service = new DefaultVersionControlService(new DefaultRepositoryService());
+
+        DomainException e = assertThrows(DomainException.class, () -> service.merge("dev"));
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
+
+    @Test
+    void mergeDelegatesToRepositoryAndRecordsCommitOnCurrentBranch() throws DomainException {
+        RepositoryService repositories = repositoryWithMain();
+        FileService files = new DefaultFileService(repositories, CLOCK);
+        VersionControlService service = new DefaultVersionControlService(repositories, CLOCK);
+
+        files.addFiles(List.of("a.txt"));
+        service.commit("init", List.of("a.txt"));
+
+        service.createBranch("dev");
+        files.addFiles(List.of("b.txt"));
+        service.commit("dev commit", List.of("b.txt"));
+
+        service.checkout("main");
+        service.merge("dev");
+
+        Repository repo = repositories.requireCurrentRepository();
+        assertEquals("main", repo.getCurrentBranch().getName());
+        assertTrue(repo.getCurrentBranch().containsFile("b.txt"));
+        List<Commit> history = repo.getCurrentBranch().getHistory();
+        assertEquals(2, history.size());
+        assertEquals("Merge branch dev", history.get(1).getMessage());
+        assertEquals(NOW, history.get(1).getTimestamp());
+    }
+
+    @Test
+    void mergePropagatesDomainErrors() throws DomainException {
+        RepositoryService repositories = repositoryWithMain();
+        FileService files = new DefaultFileService(repositories, CLOCK);
+        VersionControlService service = new DefaultVersionControlService(repositories, CLOCK);
+
+        files.addFiles(List.of("a.txt"));
+        service.commit("init", List.of("a.txt"));
+        service.createBranch("dev");
+        service.checkout("main");
+
+        // Same branch error
+        DomainException sameBranch = assertThrows(DomainException.class, () -> service.merge("main"));
+        assertEquals(Branch.MERGE_SAME_BRANCH_KEY, sameBranch.getMessageKey());
+
+        // Unknown branch error
+        DomainException unknownBranch = assertThrows(DomainException.class, () -> service.merge("unknown"));
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, unknownBranch.getMessageKey());
+
+        // Uncommitted changes error
+        files.addFiles(List.of("dirty.txt"));
+        DomainException uncommitted = assertThrows(DomainException.class, () -> service.merge("dev"));
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, uncommitted.getMessageKey());
+    }
 }
