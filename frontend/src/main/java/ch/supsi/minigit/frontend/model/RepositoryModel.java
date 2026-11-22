@@ -26,6 +26,13 @@ public class RepositoryModel implements RepositoryEventHandler, ApplicationEvent
     }
 
     @Override
+    public OperationOutcome createBranch(String branchName) {
+        OperationOutcome outcome = this.repositories.createBranch(branchName);
+        this.events.publish(new OperationCompletedEvent(outcome));
+        return outcome;
+    }
+
+    @Override
     public boolean save() {
         // todo: save the repository (US#1 / US-E)
         return false;
