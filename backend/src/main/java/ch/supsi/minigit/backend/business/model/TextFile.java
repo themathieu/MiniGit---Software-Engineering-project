@@ -16,6 +16,8 @@ public final class TextFile {
     private String committedContent;
     private Instant lastModified;
     private Instant lastCommitDate;
+    private boolean deleted;
+    private Instant deletionDate;
 
     public TextFile(String name) throws DomainException {
         this(name, Clock.systemUTC());
@@ -27,6 +29,8 @@ public final class TextFile {
         this.content = "";
         this.committedContent = null;
         this.lastModified = clock.instant();
+        this.deleted = false;
+        this.deletionDate = null;
     }
 
     public TextFile(TextFile other) {
@@ -37,14 +41,21 @@ public final class TextFile {
         this.committedContent = other.committedContent;
         this.lastModified = other.lastModified;
         this.lastCommitDate = other.lastCommitDate;
+        this.deleted = other.deleted;
+        this.deletionDate = other.deletionDate;
     }
 
     @Override
     public boolean equals(Object o) {
+        if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
 
         TextFile textFile = (TextFile) o;
-        return name.equals(textFile.name) && Objects.equals(content, textFile.content) && lastModified.equals(textFile.lastModified);
+        return deleted == textFile.deleted
+                && name.equals(textFile.name)
+                && Objects.equals(content, textFile.content)
+                && lastModified.equals(textFile.lastModified)
+                && Objects.equals(deletionDate, textFile.deletionDate);
     }
 
     @Override
@@ -52,6 +63,8 @@ public final class TextFile {
         int result = name.hashCode();
         result = 31 * result + Objects.hashCode(content);
         result = 31 * result + lastModified.hashCode();
+        result = 31 * result + Boolean.hashCode(deleted);
+        result = 31 * result + Objects.hashCode(deletionDate);
         return result;
     }
 
@@ -75,9 +88,25 @@ public final class TextFile {
         return Optional.ofNullable(lastCommitDate);
     }
 
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public Optional<Instant> getDeletionDate() {
+        return Optional.ofNullable(deletionDate);
+    }
+
+    public Optional<Instant> getLastDeletionDate() {
+        return getDeletionDate();
+    }
+
     public FileState getState() {
-        if (committedContent == null)
+        if (deleted) {
+            return deletionDate == null ? FileState.REMOVED : FileState.UNCHANGED;
+        }
+        if (committedContent == null) {
             return FileState.NEW;
+        }
 
         return committedContent.equals(content) ? FileState.UNCHANGED : FileState.MODIFIED;
     }
@@ -85,6 +114,15 @@ public final class TextFile {
     public void setContent(String newContent) {
         this.content = Objects.requireNonNull(newContent, "Content cannot be null");
         this.lastModified = clock.instant();
+    }
+
+    public void markDeleted() {
+        this.deleted = true;
+    }
+
+    public void markDeleted(Instant deletionDate) {
+        this.deleted = true;
+        this.deletionDate = Objects.requireNonNull(deletionDate, "deletion date cannot be null");
     }
 
     public void markCommitted(Instant commitDate) {

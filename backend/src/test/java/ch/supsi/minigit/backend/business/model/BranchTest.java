@@ -549,4 +549,55 @@ public class BranchTest {
         branch.commit("commit update", List.of("a.txt"), T1);
         assertFalse(branch.hasChangesToCommit());
     }
+
+    @Test
+    void aCommittedFileThatIsRemovedStaysInBranchMarkedAsDeletedAndHiddenFromListAndContains() throws DomainException {
+        Branch branch = branchWith("a.txt", "b.txt");
+        branch.commit("initial", List.of("a.txt", "b.txt"), T0);
+
+        branch.removeFile("a.txt");
+
+        assertTrue(branch.findFile("a.txt").isPresent());
+        TextFile deletedFile = branch.findFile("a.txt").orElseThrow();
+        assertTrue(deletedFile.isDeleted());
+        assertTrue(deletedFile.getDeletionDate().isEmpty());
+        assertTrue(branch.findDeletedFile("a.txt").isPresent());
+
+        assertFalse(branch.containsFile("a.txt"));
+        assertFalse(branch.getFiles().contains(deletedFile));
+        assertEquals(List.of("b.txt"), branch.getFiles().stream().map(TextFile::getName).toList());
+    }
+
+    @Test
+    void committingARemovalRecordsTheCommitDateAsDeletionDate() throws DomainException {
+        Branch branch = branchWith("a.txt", "b.txt");
+        branch.commit("initial", List.of("a.txt", "b.txt"), T0);
+        branch.removeFile("a.txt");
+
+        branch.commit("remove a", List.of("a.txt"), T1);
+
+        assertTrue(branch.findFile("a.txt").isPresent());
+        TextFile deletedFile = branch.findFile("a.txt").orElseThrow();
+        assertTrue(deletedFile.isDeleted());
+        assertEquals(T1, deletedFile.getDeletionDate().orElseThrow());
+        assertFalse(branch.containsFile("a.txt"));
+        assertFalse(branch.getFiles().stream().anyMatch(f -> f.getName().equals("a.txt")));
+    }
+
+    @Test
+    void creatingABranchFromSourcePreservesCommittedDeletedFilesAndTheirDeletionDate() throws DomainException {
+        Branch source = branchWith("a.txt", "b.txt");
+        source.commit("initial", List.of("a.txt", "b.txt"), T0);
+        source.removeFile("a.txt");
+        source.commit("remove a", List.of("a.txt"), T1);
+
+        Branch feature = new Branch("feature", source);
+
+        assertTrue(feature.findFile("a.txt").isPresent());
+        TextFile copiedDeleted = feature.findFile("a.txt").orElseThrow();
+        assertTrue(copiedDeleted.isDeleted());
+        assertEquals(T1, copiedDeleted.getDeletionDate().orElseThrow());
+        assertFalse(feature.containsFile("a.txt"));
+        assertFalse(feature.getFiles().stream().anyMatch(f -> f.getName().equals("a.txt")));
+    }
 }

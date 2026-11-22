@@ -250,4 +250,62 @@ class TextFileTest {
         assertEquals(f1.hashCode(), f2.hashCode());
         assertNotEquals(f1, null);
     }
+
+    @Test
+    void aNewFileIsNotDeletedAndHasNoDeletionDate() throws DomainException {
+        TextFile file = new TextFile("a.txt", new TestClock(T0));
+
+        assertFalse(file.isDeleted());
+        assertTrue(file.getDeletionDate().isEmpty());
+        assertTrue(file.getLastDeletionDate().isEmpty());
+    }
+
+    @Test
+    void markDeletedMarksTheFileAsDeletedWithoutDeletionDateAndStateRemoved() throws DomainException {
+        TextFile file = new TextFile("a.txt", new TestClock(T0));
+        file.setContent("hello");
+        file.markCommitted(T0);
+
+        file.markDeleted();
+
+        assertTrue(file.isDeleted());
+        assertTrue(file.getDeletionDate().isEmpty());
+        assertTrue(file.getLastDeletionDate().isEmpty());
+        assertEquals(FileState.REMOVED, file.getState());
+    }
+
+    @Test
+    void markDeletedWithDateRecordsTheDeletionDateAndStateUnchanged() throws DomainException {
+        TextFile file = new TextFile("a.txt", new TestClock(T0));
+        file.setContent("hello");
+        file.markCommitted(T0);
+
+        file.markDeleted(T1);
+
+        assertTrue(file.isDeleted());
+        assertEquals(T1, file.getDeletionDate().orElseThrow());
+        assertEquals(T1, file.getLastDeletionDate().orElseThrow());
+        assertEquals(FileState.UNCHANGED, file.getState());
+    }
+
+    @Test
+    void markDeletedWithDateRejectsNullDate() throws DomainException {
+        TextFile file = new TextFile("a.txt", new TestClock(T0));
+
+        assertThrows(NullPointerException.class, () -> file.markDeleted(null));
+    }
+
+    @Test
+    void copyConstructorCopiesDeletionStatusAndDate() throws DomainException {
+        TextFile original = new TextFile("a.txt", new TestClock(T0));
+        original.setContent("v1");
+        original.markCommitted(T0);
+        original.markDeleted(T1);
+
+        TextFile copy = new TextFile(original);
+
+        assertTrue(copy.isDeleted());
+        assertEquals(T1, copy.getDeletionDate().orElseThrow());
+        assertEquals(original, copy);
+    }
 }
