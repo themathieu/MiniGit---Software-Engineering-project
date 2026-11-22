@@ -59,4 +59,32 @@ class DefaultRepositoryOperationsTest {
         assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(null, state));
         assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(backend, null));
     }
+
+    @Test
+    void createBranchPublishesTheNewStateAndReturnsTheOutcome() {
+        RepositoryOperations operations = operationsWith(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        operations.createRepository();
+        List<ModelEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = operations.createBranch("dev");
+
+        assertTrue(outcome.success());
+        assertEquals("branch.created", outcome.messageKey());
+        assertEquals(List.of(new RepositoryChangedEvent(true, "dev"), new FilesChangedEvent(List.of())), published);
+    }
+
+    @Test
+    void aRefusedBranchCreationPublishesNothing() {
+        RepositoryOperations operations = operationsWith(new MiniGitApplicationImpl(new DefaultRepositoryService()));
+        operations.createRepository();
+        List<ModelEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+
+        OperationOutcome outcome = operations.createBranch("main");
+
+        assertFalse(outcome.success());
+        assertEquals("error.branch.duplicate", outcome.messageKey());
+        assertEquals(List.of("main"), outcome.parameters());
+        assertTrue(published.isEmpty());
+    }
 }

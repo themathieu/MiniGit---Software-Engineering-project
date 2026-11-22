@@ -76,4 +76,34 @@ class RepositoryModelTest {
         assertThrows(NullPointerException.class, () -> new RepositoryModel(null, events));
         assertThrows(NullPointerException.class, () -> new RepositoryModel(operations, null));
     }
+
+    @Test
+    void createBranchPublishesTheNewStateThenTheOutcome() {
+        RepositoryModel model = modelWithRealBackend();
+        model.createRepository();
+        List<ModelEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.createBranch("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(List.of(
+                new RepositoryChangedEvent(true, "dev"),
+                new FilesChangedEvent(List.of()),
+                new OperationCompletedEvent(outcome)), published);
+    }
+
+    @Test
+    void aRefusedBranchCreationReportsOnlyTheError() {
+        RepositoryModel model = modelWithRealBackend();
+        model.createRepository();
+        List<ModelEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.createBranch("");
+
+        assertFalse(outcome.success());
+        assertEquals("error.name.blank", outcome.messageKey());
+        assertEquals(List.of(new OperationCompletedEvent(outcome)), published);
+    }
 }

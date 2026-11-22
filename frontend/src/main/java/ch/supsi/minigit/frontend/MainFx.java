@@ -92,6 +92,7 @@ public class MainFx extends Application {
         };
 
         commands.put("newFileCommand", new NewFileCommand(fileController, fileDialogSupplier));
+        commands.put("newBranchCommnand", new NewBranchCommand(repositoryController, getNewBranchDialog(messages)));
 
         Predicate<String> deleteConfirmation = getDeleteConfirmation(messages);
         commands.put("deleteFileCommand", new DeleteFileCommand(fileController, deleteConfirmation));
@@ -142,6 +143,17 @@ public class MainFx extends Application {
             dialog.setHeaderText(messages.message("dialog.file.delete.header", List.of(fileName)));
             dialog.setContentText(messages.message("dialog.file.delete.content"));
             return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
+        };
+    }
+
+    // ask the name of the new branch; empty when the user cancels
+    private static Supplier<Optional<String>> getNewBranchDialog(MessageProvider messages) {
+        return () -> {
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle(messages.message("dialog.branch.new.title"));
+            dialog.setHeaderText(messages.message("dialog.branch.new.header"));
+            dialog.setContentText(messages.message("dialog.branch.new.content"));
+            return dialog.showAndWait();
         };
     }
 

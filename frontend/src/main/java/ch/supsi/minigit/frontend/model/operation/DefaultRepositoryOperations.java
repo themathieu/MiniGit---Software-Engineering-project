@@ -24,4 +24,13 @@ public class DefaultRepositoryOperations implements RepositoryOperations {
         return outcome;
     }
 
+    @Override
+    public OperationOutcome createBranch(String branchName) {
+        OperationOutcome outcome = this.backend.createBranch(branchName);
+        if (outcome.success()) {
+            this.state.publishAll();
+        }
+        return outcome;
+    }
+
 }

@@ -55,6 +55,8 @@ public class ToolBarViewFxml implements ControlledFxView {
 
         this.newButton.setOnAction(event -> newRepoCommand.execute());
 
+        this.newBranchButton.setOnAction(event -> commands.get("newBranchCommnand").execute());
+
         this.newFileButton.setOnAction(event -> commands.get("newFileCommand").execute());
 
         this.editFileButton.setOnAction(event -> commands.get("editFileCommand").execute());

@@ -16,4 +16,9 @@ public class RepositoryController implements RepositoryEventController {
         this.repositoryModel.createRepository();
     }
 
+    @Override
+    public void createBranch(String branchName) {
+        this.repositoryModel.createBranch(branchName);
+    }
+
 }
