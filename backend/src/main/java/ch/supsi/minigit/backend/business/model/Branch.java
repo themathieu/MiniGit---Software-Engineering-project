@@ -18,6 +18,7 @@ public final class Branch {
     public static final String BLANK_COMMIT_MESSAGE_KEY = "error.commit.message.blank";
     public static final String NO_FILES_TO_COMMIT_KEY = "error.commit.files.none";
     public static final String NOTHING_TO_COMMIT_KEY = "error.file.nothing.to.commit";
+    public static final String UNCOMMITTED_CHANGES_KEY = "error.branch.uncommitted.changes";
 
 
     public Branch(String name) throws DomainException {
@@ -177,4 +178,32 @@ public final class Branch {
         return commit;
     }
 
+    public void merge(Branch other) throws DomainException {
+        Objects.requireNonNull(other, "other branch cannot be null");
+        if (hasChangesToCommit()) {
+            throw new DomainException(UNCOMMITTED_CHANGES_KEY, name);
+        }
+        if (other.hasChangesToCommit()) {
+            throw new DomainException(UNCOMMITTED_CHANGES_KEY, other.name);
+        }
+        if (this.equals(other)) {
+            return;
+        }
+
+        for (TextFile otherFile : other.files.values()) {
+            String fileName = otherFile.getName();
+            TextFile thisFile = this.files.get(fileName);
+
+            if (thisFile == null) {
+                this.files.put(fileName, new TextFile(otherFile));
+            } else {
+                Instant thisDate = thisFile.getLastRelevantDate().orElse(Instant.MIN);
+                Instant otherDate = otherFile.getLastRelevantDate().orElse(Instant.MIN);
+
+                if (otherDate.isAfter(thisDate)) {
+                    this.files.put(fileName, new TextFile(otherFile));
+                }
+            }
+        }
+    }
 }

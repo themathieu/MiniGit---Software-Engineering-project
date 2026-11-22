@@ -100,6 +100,10 @@ public final class TextFile {
         return getDeletionDate();
     }
 
+    public Optional<Instant> getLastRelevantDate() {
+        return isDeleted() ? getDeletionDate() : getLastCommitDate();
+    }
+
     public FileState getState() {
         if (deleted) {
             return deletionDate == null ? FileState.REMOVED : FileState.UNCHANGED;
