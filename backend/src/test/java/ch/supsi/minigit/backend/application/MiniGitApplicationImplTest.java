@@ -746,6 +746,60 @@ class MiniGitApplicationImplTest {
     }
 
     @Test
+    void checkoutSwitchesTheCurrentBranchEndToEndWithTheRealService() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.addFiles(List.of("a.txt"));
+        application.commit("init", List.of("a.txt"));
+        application.createBranch("dev");
+
+        OperationOutcome outcome = application.checkout("main");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_SWITCHED_KEY, outcome.messageKey());
+        assertEquals(List.of("main"), outcome.parameters());
+        assertEquals(Optional.of("main"), application.currentBranchName());
+    }
+
+    @Test
+    void checkoutOfAnUnknownBranchReturnsAnErrorOutcomeAndKeepsTheCurrentBranch() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+
+        OperationOutcome outcome = application.checkout("nope");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, outcome.messageKey());
+        assertEquals(List.of("nope"), outcome.parameters());
+        assertEquals(Optional.of("main"), application.currentBranchName());
+    }
+
+    @Test
+    void checkoutWithUncommittedChangesReturnsAnErrorOutcomeAndKeepsTheCurrentBranch() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.createBranch("dev");
+        application.checkout("main");
+        application.addFiles(List.of("dirty.txt"));
+
+        OperationOutcome outcome = application.checkout("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
+        assertEquals(Optional.of("main"), application.currentBranchName());
+    }
+
+    @Test
+    void checkoutWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = realApplication();
+
+        OperationOutcome outcome = application.checkout("main");
+
+        assertFalse(outcome.success());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, outcome.messageKey());
+    }
+
+    @Test
     void mergeReturnsSuccessOutcomeWithTheBranchName() throws DomainException {
         VersionControlService service = mock(VersionControlService.class);
         MiniGitApplication application = withVersionControl(service);
