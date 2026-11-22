@@ -182,7 +182,7 @@ class CommandModelTest {
 
         CommandResult result = last(commands).result();
         assertTrue(result.outcome().success());
-        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout -b BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
     }
 
     @Test
@@ -194,6 +194,18 @@ class CommandModelTest {
 
         assertTrue(lastOutcome().success());
         assertEquals(List.of(new RepositoryChangedEvent(true, "dev")), repositories);
+    }
+
+    @Test
+    void checkoutOfAnExistingBranchPublishesRepositoryChangedEventWhenSuccessful() {
+        backend.createRepository();
+        model.executeCommand("checkout -b dev");
+        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+
+        model.executeCommand("checkout main");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of(new RepositoryChangedEvent(true, "main")), repositories);
     }
 
     @Test

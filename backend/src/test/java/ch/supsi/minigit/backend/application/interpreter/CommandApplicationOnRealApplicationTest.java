@@ -2,6 +2,7 @@ package ch.supsi.minigit.backend.application.interpreter;
 
 import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.CommandResult;
+import ch.supsi.minigit.backend.application.FileInfo;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
@@ -116,6 +117,7 @@ class CommandApplicationOnRealApplicationTest {
         assertEquals("error.repository.none", run("branch -s").outcome().messageKey());
         assertEquals("error.repository.none", run("branch -l").outcome().messageKey());
         assertEquals("error.repository.none", run("checkout -b dev").outcome().messageKey());
+        assertEquals("error.repository.none", run("checkout main").outcome().messageKey());
     }
 
     @Test
@@ -144,6 +146,61 @@ class CommandApplicationOnRealApplicationTest {
         assertFalse(result.stateChanged());
         assertEquals("error.branch.uncommitted.changes", result.outcome().messageKey());
         assertEquals(List.of("* main"), run("branch -l").output());
+    }
+
+    @Test
+    void checkoutSwitchesToAnExistingBranch() {
+        application.createRepository();
+        run("checkout -b dev");
+
+        CommandResult result = run("checkout main");
+
+        assertTrue(result.outcome().success());
+        assertTrue(result.stateChanged());
+        assertEquals("branch.switched", result.outcome().messageKey());
+        assertEquals(List.of("main"), result.outcome().parameters());
+        assertEquals(List.of("* main", "  dev"), run("branch -l").output());
+    }
+
+    @Test
+    void checkoutOfAnUnknownBranchIsRefusedAndChangesNothing() {
+        application.createRepository();
+
+        CommandResult result = run("checkout nope");
+
+        assertFalse(result.outcome().success());
+        assertFalse(result.stateChanged());
+        assertEquals("error.branch.unknown", result.outcome().messageKey());
+        assertEquals(List.of("nope"), result.outcome().parameters());
+        assertEquals(List.of("* main"), run("branch -l").output());
+    }
+
+    @Test
+    void checkoutWithChangesToCommitIsRefusedAndStaysOnTheCurrentBranch() {
+        application.createRepository();
+        run("checkout -b dev");
+        application.addFiles("a.txt");
+
+        CommandResult result = run("checkout main");
+
+        assertFalse(result.outcome().success());
+        assertFalse(result.stateChanged());
+        assertEquals("error.branch.uncommitted.changes", result.outcome().messageKey());
+        assertEquals(List.of("  main", "* dev"), run("branch -l").output());
+    }
+
+    @Test
+    void checkoutShowsTheFilesOfTheTargetBranch() {
+        application.createRepository();
+        application.addFiles("a.txt");
+        application.commit("first", List.of("a.txt"));
+        run("checkout -b dev");
+        application.addFiles("b.txt");
+        application.commit("second", List.of("b.txt"));
+
+        run("checkout main");
+
+        assertEquals(List.of(new FileInfo("a.txt")), application.listFiles().files());
     }
 
     @Test

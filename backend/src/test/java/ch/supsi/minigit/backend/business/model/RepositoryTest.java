@@ -136,6 +136,51 @@ class RepositoryTest {
     }
 
     @Test
+    void checkoutSwitchesToAnExistingBranch() throws DomainException {
+        Repository repo = new Repository();
+        repo.createBranch("dev");
+
+        repo.checkout("main");
+
+        assertEquals(new Branch("main"), repo.getCurrentBranch());
+        assertEquals(List.of(new Branch("main"), new Branch("dev")), repo.getBranches());
+    }
+
+    @Test
+    void checkoutOfAnUnknownBranchIsRefusedAndKeepsTheCurrentBranch() throws DomainException {
+        Repository repo = new Repository();
+
+        DomainException e = assertThrows(DomainException.class, () -> repo.checkout("nope"));
+
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("nope"), e.getParameters());
+        assertEquals(new Branch("main"), repo.getCurrentBranch());
+    }
+
+    @Test
+    void checkoutAbortsWhenCurrentBranchHasChangesToCommit() throws DomainException {
+        Repository repo = new Repository();
+        repo.createBranch("dev");
+        repo.getCurrentBranch().addFile(new TextFile("new.txt"));
+
+        DomainException e = assertThrows(DomainException.class, () -> repo.checkout("main"));
+
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, e.getMessageKey());
+        assertEquals(List.of("dev"), e.getParameters());
+        assertEquals(new Branch("dev"), repo.getCurrentBranch());
+    }
+
+    @Test
+    void checkoutOfAnUnknownBranchWinsOverUncommittedChanges() throws DomainException {
+        Repository repo = new Repository();
+        repo.getCurrentBranch().addFile(new TextFile("new.txt"));
+
+        DomainException e = assertThrows(DomainException.class, () -> repo.checkout("nope"));
+
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, e.getMessageKey());
+    }
+
+    @Test
     void createBranchAbortsWhenCurrentBranchHasNewFile() throws DomainException {
         Repository repo = new Repository();
         repo.getCurrentBranch().addFile(new TextFile("new.txt"));

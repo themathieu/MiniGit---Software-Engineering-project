@@ -61,10 +61,8 @@ public class Repository {
     }
 
     public void deleteBranch(String name) throws DomainException {
-        Branch branch = branches.stream()
-                .filter(b -> b.getName().equals(name))
-                .findFirst()
-                .orElseThrow(() -> new DomainException(UNKNOWN_BRANCH_KEY, name));
+        Branch branch = findBranch(name);
+
         if (branch.getName().equals(DEFAULT_BRANCH_NAME)) {
             throw new DomainException(DELETE_MAIN_BRANCH_KEY, name);
         }
@@ -72,5 +70,20 @@ public class Repository {
             throw new DomainException(DELETE_CURRENT_BRANCH_KEY, name);
         }
         branches.remove(branch);
+    }
+
+    private Branch findBranch(String name) throws DomainException {
+        return branches.stream()
+                .filter(b -> b.getName().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new DomainException(UNKNOWN_BRANCH_KEY, name));
+    }
+
+    public void checkout(String name) throws DomainException {
+        Branch target = findBranch(name);
+        if (currentBranch.hasChangesToCommit()) {
+            throw new DomainException(UNCOMMITTED_CHANGES_KEY, currentBranch.getName());
+        }
+        this.currentBranch = target;
     }
 }

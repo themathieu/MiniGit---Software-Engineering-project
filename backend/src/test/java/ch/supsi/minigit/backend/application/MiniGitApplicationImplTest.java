@@ -670,4 +670,30 @@ class MiniGitApplicationImplTest {
 
         assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, outcome.messageKey());
     }
+
+    @Test
+    void checkoutReturnsSuccessOutcomeWithTheBranchName() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.checkout("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_SWITCHED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).checkout("dev");
+    }
+
+    @Test
+    void checkoutTurnsADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        doThrow(new DomainException(Repository.UNCOMMITTED_CHANGES_KEY, "main")).when(service).checkout("dev");
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.checkout("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
+        assertEquals(List.of("main"), outcome.parameters());
+    }
 }

@@ -38,7 +38,7 @@ public final class BuiltInCommands {
                 cmd -> CommandResult.modification(application.commit(cmd.optionValue("-m"), cmd.arguments())));
         registry.register(HELP_CONTRACT, new HelpCommandHandler(registry));
         registry.register(BRANCH_CONTRACT, cmd -> branch(cmd, application));
-        registry.register(CHECKOUT_CONTRACT, cmd -> CommandResult.modification(application.createBranch(cmd.optionValue("-b"))));
+        registry.register(CHECKOUT_CONTRACT, cmd -> checkout(cmd, application));
     }
 
     // exactly one of -l, -s and -d: none or more than one is a wrong syntax that the contract cannot express
@@ -78,5 +78,12 @@ public final class BuiltInCommands {
         CommandRegistry registry = new CommandRegistry();
         registerAll(registry, application);
         return new CommandInterpreter(new CommandParser(registry), new CommandExecutor(registry));
+    }
+
+    private static CommandResult checkout(ValidatedCommand cmd, MiniGitApplication application) {
+        String branchName = cmd.arguments().get(0);
+        return CommandResult.modification(cmd.hasOption("-b")
+                ? application.createBranch(branchName)
+                : application.checkout(branchName));
     }
 }

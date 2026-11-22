@@ -43,7 +43,7 @@ class BuiltInCommandsTest {
     void helpListsTheSynopsisOfTheBuiltInCommands() {
         CommandResult result = interpreter.execute("help").orElseThrow();
 
-        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout -b BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
         verifyNoInteractions(application);
     }
 
@@ -266,14 +266,37 @@ class BuiltInCommandsTest {
     }
 
     @Test
-    void checkoutContractRequiresOptionBAndNoArguments() {
+    void checkoutContractHasTheOptionalFlagBAndOneArgument() {
         CommandContract contract = BuiltInCommandsContracts.CHECKOUT_CONTRACT;
 
         assertEquals("checkout", contract.name());
-        assertEquals(List.of(OptionSpec.requiredWithValue("-b")), contract.options());
-        assertEquals(0, contract.minArgs());
-        assertEquals(0, contract.maxArgs());
-        assertEquals("checkout -b BRANCH", contract.synopsis());
+        assertEquals(List.of(OptionSpec.flag("-b")), contract.options());
+        assertEquals(1, contract.minArgs());
+        assertEquals(1, contract.maxArgs());
+        assertEquals("checkout [-b] BRANCH", contract.synopsis());
+    }
+
+    @Test
+    void checkoutWithoutBSwitchesToTheExistingBranchAndChangesTheState() {
+        OperationOutcome expected = OperationOutcome.success("branch.switched", "dev");
+        when(application.checkout("dev")).thenReturn(expected);
+
+        CommandResult result = interpreter.execute("checkout dev").orElseThrow();
+
+        assertSame(expected, result.outcome());
+        assertTrue(result.stateChanged());
+        verify(application).checkout("dev");
+        verify(application, never()).createBranch(any());
+    }
+
+    @Test
+    void checkoutWithoutBReportsNoChangeOfStateWhenItFails() {
+        when(application.checkout("dev")).thenReturn(OperationOutcome.error("error.branch.unknown", "dev"));
+
+        CommandResult result = interpreter.execute("checkout dev").orElseThrow();
+
+        assertFalse(result.outcome().success());
+        assertFalse(result.stateChanged());
     }
 
     @Test
@@ -286,6 +309,7 @@ class BuiltInCommandsTest {
         assertSame(expected, result.outcome());
         assertFalse(result.hasOutput());
         verify(application).createBranch("dev");
+        verify(application, never()).checkout(any());
     }
 
     @Test
@@ -308,11 +332,11 @@ class BuiltInCommandsTest {
 
     @Test
     void checkoutWithWrongSyntaxShowsTheUsageAndCallsNothing() {
-        for (String line : new String[]{"checkout", "checkout -b", "checkout dev", "checkout -b dev extra", "checkout -x dev"}) {
+        for (String line : new String[]{"checkout", "checkout -b", "checkout dev main", "checkout -b dev extra", "checkout -x dev"}) {
             CommandResult result = interpreter.execute(line).orElseThrow();
 
             assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey(), line);
-            assertEquals(List.of("checkout -b BRANCH"), result.outcome().parameters(), line);
+            assertEquals(List.of("checkout [-b] BRANCH"), result.outcome().parameters(), line);
         }
         verifyNoInteractions(application);
     }

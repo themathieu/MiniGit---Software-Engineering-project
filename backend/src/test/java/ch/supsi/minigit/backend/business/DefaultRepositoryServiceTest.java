@@ -630,6 +630,38 @@ class DefaultRepositoryServiceTest {
     }
 
     @Test
+    void checkoutWithoutARepositoryIsRejected() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.checkout("dev"));
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, e.getMessageKey());
+    }
+
+    @Test
+    void checkoutDelegatesToRepositoryAndUpdatesCurrentBranch() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.createBranch("dev");
+
+        service.checkout("main");
+
+        assertEquals(new Branch("main"), service.requireCurrentRepository().getCurrentBranch());
+    }
+
+    @Test
+    void checkoutPropagatesTheUnknownBranchAndUncommittedChangesErrors() throws DomainException {
+        RepositoryService service = serviceWithRepository();
+        service.createBranch("dev");
+        service.addFiles(List.of("new.txt"));
+
+        DomainException uncommitted = assertThrows(DomainException.class, () -> service.checkout("main"));
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, uncommitted.getMessageKey());
+        DomainException unknown = assertThrows(DomainException.class, () -> service.checkout("nope"));
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, unknown.getMessageKey());
+        assertEquals(new Branch("dev"), service.requireCurrentRepository().getCurrentBranch());
+    }
+
+    @Test
     void deleteBranchWithoutARepositoryIsRejected() {
         RepositoryService service = new DefaultRepositoryService();
 

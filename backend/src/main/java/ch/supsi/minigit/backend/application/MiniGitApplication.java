@@ -50,4 +50,6 @@ public interface MiniGitApplication {
     default OperationOutcome addBranch(String branchName) {
         return createBranch(branchName);
     }
+
+    OperationOutcome checkout(String branchName);
 }

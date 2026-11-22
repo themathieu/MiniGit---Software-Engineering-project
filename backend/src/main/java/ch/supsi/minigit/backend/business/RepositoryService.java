@@ -43,4 +43,6 @@ public interface RepositoryService {
     void createBranch(String name) throws DomainException;
 
     void deleteBranch(String name) throws DomainException;
+
+    void checkout(String name) throws DomainException;
 }
