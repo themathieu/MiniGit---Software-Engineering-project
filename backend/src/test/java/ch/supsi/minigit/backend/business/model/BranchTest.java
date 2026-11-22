@@ -11,6 +11,7 @@ public class BranchTest {
 
     private static final Instant T0 = Instant.parse("2026-11-07T10:00:00Z");
     private static final Instant T1 = Instant.parse("2026-11-07T11:00:00Z");
+    private static final Instant T2 = Instant.parse("2026-11-07T12:00:00Z");
 
     @Test
     void constructorKeepsTheName() throws Exception {
@@ -143,10 +144,14 @@ public class BranchTest {
 
     // a branch with the given files, each one saved with some content (state NEW)
     private static Branch branchWith(String... fileNames) throws DomainException {
-        Branch branch = new Branch("main");
-        for (String name : fileNames) {
-            TextFile file = new TextFile(name);
-            file.setContent("content of " + name);
+        return branchNamedWith("main", fileNames);
+    }
+
+    private static Branch branchNamedWith(String name, String... fileNames) throws DomainException {
+        Branch branch = new Branch(name);
+        for (String fileName : fileNames) {
+            TextFile file = new TextFile(fileName);
+            file.setContent("content of " + fileName);
             branch.addFile(file);
         }
         return branch;
@@ -599,5 +604,175 @@ public class BranchTest {
         assertEquals(T1, copiedDeleted.getDeletionDate().orElseThrow());
         assertFalse(feature.containsFile("a.txt"));
         assertFalse(feature.getFiles().stream().anyMatch(f -> f.getName().equals("a.txt")));
+    }
+
+    @Test
+    void mergeRejectsNullBranch() throws DomainException {
+        Branch branch = new Branch("main");
+        assertThrows(NullPointerException.class, () -> branch.merge(null));
+    }
+
+    @Test
+    void mergeRejectsCurrentBranchWithUncommittedChanges() throws DomainException {
+        Branch main = branchWith("a.txt");
+        Branch dev = new Branch("dev");
+
+        DomainException e = assertThrows(DomainException.class, () -> main.merge(dev));
+        assertEquals(Branch.UNCOMMITTED_CHANGES_KEY, e.getMessageKey());
+        assertEquals(List.of("main"), e.getParameters());
+    }
+
+    @Test
+    void mergeRejectsOtherBranchWithUncommittedChanges() throws DomainException {
+        Branch main = new Branch("main");
+        Branch dev = branchNamedWith("dev", "a.txt");
+
+        DomainException e = assertThrows(DomainException.class, () -> main.merge(dev));
+        assertEquals(Branch.UNCOMMITTED_CHANGES_KEY, e.getMessageKey());
+        assertEquals(List.of("dev"), e.getParameters());
+    }
+
+    @Test
+    void mergeWithItselfDoesNothing() throws DomainException {
+        Branch main = branchWith("a.txt");
+        main.commit("initial", List.of("a.txt"), T0);
+
+        main.merge(main);
+
+        assertEquals(1, main.getFiles().size());
+        assertTrue(main.containsFile("a.txt"));
+    }
+
+    @Test
+    void mergeAddsFilesOnlyInGivenBranch() throws DomainException {
+        Branch main = branchWith("a.txt");
+        main.commit("c1", List.of("a.txt"), T0);
+
+        Branch dev = branchNamedWith("dev", "b.txt");
+        dev.commit("c2", List.of("b.txt"), T1);
+
+        main.merge(dev);
+
+        assertEquals(2, main.getFiles().size());
+        assertTrue(main.containsFile("a.txt"));
+        assertTrue(main.containsFile("b.txt"));
+        assertEquals("content of b.txt", main.findFile("b.txt").orElseThrow().getContent());
+
+        // Defensive copy check: modifying in main does not affect dev
+        main.findFile("b.txt").orElseThrow().setContent("modified in main");
+        assertEquals("content of b.txt", dev.findFile("b.txt").orElseThrow().getContent());
+    }
+
+    @Test
+    void mergeKeepsThisFileVersionWhenMoreRecentThanOther() throws DomainException {
+        Branch main = branchWith("a.txt");
+        main.commit("c1", List.of("a.txt"), T0);
+        main.findFile("a.txt").orElseThrow().setContent("version 2 on main");
+        main.commit("c2", List.of("a.txt"), T2);
+
+        Branch dev = branchNamedWith("dev", "a.txt");
+        dev.commit("c1", List.of("a.txt"), T0);
+        dev.findFile("a.txt").orElseThrow().setContent("version 2 on dev");
+        dev.commit("c2", List.of("a.txt"), T1);
+
+        main.merge(dev);
+
+        assertEquals("version 2 on main", main.findFile("a.txt").orElseThrow().getContent());
+        assertEquals(T2, main.findFile("a.txt").orElseThrow().getLastCommitDate().orElseThrow());
+    }
+
+    @Test
+    void mergeOverwritesWithOtherFileVersionWhenMoreRecentThanThis() throws DomainException {
+        Branch main = branchWith("a.txt");
+        main.commit("c1", List.of("a.txt"), T0);
+        main.findFile("a.txt").orElseThrow().setContent("version 2 on main");
+        main.commit("c2", List.of("a.txt"), T1);
+
+        Branch dev = branchNamedWith("dev", "a.txt");
+        dev.commit("c1", List.of("a.txt"), T0);
+        dev.findFile("a.txt").orElseThrow().setContent("version 2 on dev");
+        dev.commit("c2", List.of("a.txt"), T2);
+
+        main.merge(dev);
+
+        assertEquals("version 2 on dev", main.findFile("a.txt").orElseThrow().getContent());
+        assertEquals(T2, main.findFile("a.txt").orElseThrow().getLastCommitDate().orElseThrow());
+    }
+
+    @Test
+    void mergeWhenOtherDeletedFileIsMoreRecentThanThisFileDeletionWins() throws DomainException {
+        Branch main = branchWith("a.txt");
+        main.commit("c1", List.of("a.txt"), T0);
+        main.findFile("a.txt").orElseThrow().setContent("version 2 on main");
+        main.commit("c2", List.of("a.txt"), T1);
+
+        Branch dev = branchNamedWith("dev", "a.txt");
+        dev.commit("c1", List.of("a.txt"), T0);
+        dev.removeFile("a.txt");
+        dev.commit("remove a", List.of("a.txt"), T2);
+
+        main.merge(dev);
+
+        assertFalse(main.containsFile("a.txt"));
+        assertTrue(main.findFile("a.txt").isPresent());
+        TextFile file = main.findFile("a.txt").orElseThrow();
+        assertTrue(file.isDeleted());
+        assertEquals(T2, file.getDeletionDate().orElseThrow());
+    }
+
+    @Test
+    void mergeWhenThisFileIsMoreRecentThanOtherDeletionFileWins() throws DomainException {
+        Branch main = branchWith("a.txt");
+        main.commit("c1", List.of("a.txt"), T0);
+        main.findFile("a.txt").orElseThrow().setContent("version 2 on main");
+        main.commit("c2", List.of("a.txt"), T2);
+
+        Branch dev = branchNamedWith("dev", "a.txt");
+        dev.commit("c1", List.of("a.txt"), T0);
+        dev.removeFile("a.txt");
+        dev.commit("remove a", List.of("a.txt"), T1);
+
+        main.merge(dev);
+
+        assertTrue(main.containsFile("a.txt"));
+        TextFile file = main.findFile("a.txt").orElseThrow();
+        assertFalse(file.isDeleted());
+        assertEquals("version 2 on main", file.getContent());
+        assertEquals(T2, file.getLastCommitDate().orElseThrow());
+    }
+
+    @Test
+    void mergeWhenThisDeletedFileIsOlderThanOtherModificationModificationWins() throws DomainException {
+        Branch main = branchWith("a.txt");
+        main.commit("c1", List.of("a.txt"), T0);
+        main.removeFile("a.txt");
+        main.commit("remove a", List.of("a.txt"), T1);
+
+        Branch dev = branchNamedWith("dev", "a.txt");
+        dev.commit("c1", List.of("a.txt"), T0);
+        dev.findFile("a.txt").orElseThrow().setContent("modified on dev");
+        dev.commit("dev commit", List.of("a.txt"), T2);
+
+        main.merge(dev);
+
+        assertTrue(main.containsFile("a.txt"));
+        TextFile file = main.findFile("a.txt").orElseThrow();
+        assertFalse(file.isDeleted());
+        assertEquals("modified on dev", file.getContent());
+        assertEquals(T2, file.getLastCommitDate().orElseThrow());
+    }
+
+    @Test
+    void mergeWhenBothFilesHaveSameDateKeepsThisFile() throws DomainException {
+        Branch main = branchWith("a.txt");
+        main.commit("c1", List.of("a.txt"), T1);
+        TextFile mainFile = main.findFile("a.txt").orElseThrow();
+
+        Branch dev = branchNamedWith("dev", "a.txt");
+        dev.commit("c1", List.of("a.txt"), T1);
+
+        main.merge(dev);
+
+        assertSame(mainFile, main.findFile("a.txt").orElseThrow());
     }
 }

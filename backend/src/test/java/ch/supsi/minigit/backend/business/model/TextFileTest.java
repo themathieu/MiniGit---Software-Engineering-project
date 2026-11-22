@@ -308,4 +308,28 @@ class TextFileTest {
         assertEquals(T1, copy.getDeletionDate().orElseThrow());
         assertEquals(original, copy);
     }
+
+    @Test
+    void getLastRelevantDateReturnsEmptyForUncommittedFile() throws DomainException {
+        TextFile file = new TextFile("a.txt", new TestClock(T0));
+
+        assertTrue(file.getLastRelevantDate().isEmpty());
+    }
+
+    @Test
+    void getLastRelevantDateReturnsCommitDateForCommittedActiveFile() throws DomainException {
+        TextFile file = new TextFile("a.txt", new TestClock(T0));
+        file.markCommitted(T0);
+
+        assertEquals(T0, file.getLastRelevantDate().orElseThrow());
+    }
+
+    @Test
+    void getLastRelevantDateReturnsDeletionDateForCommittedDeletedFile() throws DomainException {
+        TextFile file = new TextFile("a.txt", new TestClock(T0));
+        file.markCommitted(T0);
+        file.markDeleted(T1);
+
+        assertEquals(T1, file.getLastRelevantDate().orElseThrow());
+    }
 }
