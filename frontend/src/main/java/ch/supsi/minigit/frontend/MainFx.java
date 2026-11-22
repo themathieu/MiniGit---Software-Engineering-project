@@ -91,15 +91,7 @@ public class MainFx extends Application {
         commands.put("executeUserCommandCommand", new ExecuteUserCommandCommand(commandExecutionController));
         commands.put("newRepositoryCommand", new NewRepositoryCommand(repositoryController));
 
-        Supplier<Optional<String>> fileDialogSupplier = () -> {
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle("New File");
-            dialog.setHeaderText("Create a new file");
-            dialog.setContentText("File name:");
-            return dialog.showAndWait();
-        };
-
-        commands.put("newFileCommand", new NewFileCommand(fileController, fileDialogSupplier));
+        commands.put("newFileCommand", new NewFileCommand(fileController, getNewFileDialog(messages)));
         commands.put("newBranchCommnand", new NewBranchCommand(repositoryController, getNewBranchDialog(messages)));
 
         Predicate<String> deleteConfirmation = getDeleteConfirmation(messages);
@@ -151,6 +143,16 @@ public class MainFx extends Application {
             dialog.setHeaderText(messages.message("dialog.file.delete.header", List.of(fileName)));
             dialog.setContentText(messages.message("dialog.file.delete.content"));
             return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
+        };
+    }
+
+    private static Supplier<Optional<String>> getNewFileDialog(MessageProvider messages) {
+        return () -> {
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle(messages.message("dialog.file.new.title"));
+            dialog.setHeaderText(messages.message("dialog.file.new.header"));
+            dialog.setContentText(messages.message("dialog.file.new.content"));
+            return dialog.showAndWait();
         };
     }
 
