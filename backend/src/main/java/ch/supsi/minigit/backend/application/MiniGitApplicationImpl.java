@@ -16,6 +16,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String FILES_SAVED_KEY = "files.saved";
     public static final String FILES_COMMITTED_KEY = "files.committed";
     public static final String BRANCH_CREATED_KEY = "branch.created";
+    public static final String BRANCH_DELETED_KEY = "branch.deleted";
 
     private final RepositoryService repositoryService;
 
@@ -148,6 +149,16 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
             return branchName == null
                     ? OperationOutcome.success(BRANCH_CREATED_KEY)
                     : OperationOutcome.success(BRANCH_CREATED_KEY, branchName);
+        } catch (DomainException e) {
+            return errorOf(e);
+        }
+    }
+
+    @Override
+    public OperationOutcome deleteBranch(String branchName) {
+        try {
+            repositoryService.deleteBranch(branchName);
+            return OperationOutcome.success(BRANCH_DELETED_KEY, branchName);
         } catch (DomainException e) {
             return errorOf(e);
         }

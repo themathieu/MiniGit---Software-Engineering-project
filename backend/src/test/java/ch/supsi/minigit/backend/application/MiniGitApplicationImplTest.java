@@ -611,4 +611,63 @@ class MiniGitApplicationImplTest {
         assertEquals(List.of("dev"), uncommitted.parameters());
         assertEquals(Optional.of("dev"), application.currentBranchName());
     }
+
+
+    @Test
+    void deleteBranchReturnsSuccessOutcomeWithTheBranchName() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.deleteBranch("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_DELETED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).deleteBranch("dev");
+    }
+
+    @Test
+    void deleteBranchTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        RepositoryService service = mock(RepositoryService.class);
+        doThrow(new DomainException(Repository.DELETE_CURRENT_BRANCH_KEY, "dev")).when(service).deleteBranch("dev");
+        MiniGitApplication application = new MiniGitApplicationImpl(service);
+
+        OperationOutcome outcome = application.deleteBranch("dev");
+
+        assertTrue(outcome.isError());
+        assertEquals(Repository.DELETE_CURRENT_BRANCH_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+    }
+
+    @Test
+    void deleteBranchWorksEndToEndWithTheRealService() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        application.createRepository();
+        application.createBranch("dev");
+        application.createBranch("feature");
+
+        assertTrue(application.deleteBranch("dev").success());
+        assertEquals(List.of("main", "feature"), application.listBranches().branchNames());
+    }
+
+    @Test
+    void deleteBranchRefusesMainTheCurrentAndAnUnknownBranch() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        application.createRepository();
+        application.createBranch("dev");
+
+        assertEquals(Repository.DELETE_MAIN_BRANCH_KEY, application.deleteBranch("main").messageKey());
+        assertEquals(Repository.DELETE_CURRENT_BRANCH_KEY, application.deleteBranch("dev").messageKey());
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, application.deleteBranch("nope").messageKey());
+        assertEquals(List.of("main", "dev"), application.listBranches().branchNames());
+    }
+
+    @Test
+    void deleteBranchWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+
+        OperationOutcome outcome = application.deleteBranch("dev");
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, outcome.messageKey());
+    }
 }

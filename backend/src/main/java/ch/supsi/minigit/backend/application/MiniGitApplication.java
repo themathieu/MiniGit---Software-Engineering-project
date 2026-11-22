@@ -41,6 +41,8 @@ public interface MiniGitApplication {
 
     OperationOutcome createBranch(String branchName);
 
+    OperationOutcome deleteBranch(String branchName);
+
     default OperationOutcome addBranch(Branch branch) {
         return createBranch(branch == null ? null : branch.getName());
     }
