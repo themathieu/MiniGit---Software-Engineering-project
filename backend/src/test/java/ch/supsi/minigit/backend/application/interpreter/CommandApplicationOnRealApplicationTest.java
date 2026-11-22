@@ -242,4 +242,33 @@ class CommandApplicationOnRealApplicationTest {
         assertEquals("error.branch.unknown", run("branch -d nope").outcome().messageKey());
         assertEquals(List.of("  main", "* dev"), run("branch -l").output());
     }
+
+    @Test
+    void mergeIntegratesChangesFromTargetBranchAndChangesState() {
+        application.createRepository();
+        application.addFiles("a.txt");
+        application.commit("init", List.of("a.txt"));
+        run("checkout -b dev");
+        application.addFiles("b.txt");
+        application.commit("second", List.of("b.txt"));
+        run("checkout main");
+
+        CommandResult result = run("merge dev");
+
+        assertTrue(result.outcome().success());
+        assertTrue(result.stateChanged());
+        assertEquals(List.of("a.txt", "b.txt"), application.listFiles().files().stream().map(FileInfo::name).toList());
+    }
+
+    @Test
+    void mergeRefusesSameBranchUnknownBranchAndUncommittedChanges() {
+        application.createRepository();
+        run("checkout -b dev");
+
+        assertEquals("error.branch.sameBranch", run("merge dev").outcome().messageKey());
+        assertEquals("error.branch.unknown", run("merge nope").outcome().messageKey());
+
+        application.addFiles("dirty.txt");
+        assertEquals("error.branch.uncommitted.changes", run("merge main").outcome().messageKey());
+    }
 }

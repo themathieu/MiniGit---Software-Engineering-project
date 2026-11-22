@@ -43,7 +43,7 @@ class BuiltInCommandsTest {
     void helpListsTheSynopsisOfTheBuiltInCommands() {
         CommandResult result = interpreter.execute("help").orElseThrow();
 
-        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "merge BRANCH", "rm FILE...", "touch FILE..."), result.output());
         verifyNoInteractions(application);
     }
 
@@ -363,5 +363,57 @@ class BuiltInCommandsTest {
 
         assertSame(refused, result.outcome());
         assertFalse(result.stateChanged());
+    }
+
+    @Test
+    void mergeContractRequiresExactlyOneArgument() {
+        CommandContract contract = BuiltInCommandsContracts.MERGE_CONTRACT;
+
+        assertEquals("merge", contract.name());
+        assertTrue(contract.options().isEmpty());
+        assertEquals(1, contract.minArgs());
+        assertEquals(1, contract.maxArgs());
+        assertEquals("merge BRANCH", contract.synopsis());
+    }
+
+    @Test
+    void mergePassesTheBranchNameToTheApplication() {
+        OperationOutcome expected = OperationOutcome.success("branch.merged", "dev");
+        when(application.merge("dev")).thenReturn(expected);
+
+        CommandResult result = interpreter.execute("merge dev").orElseThrow();
+
+        assertSame(expected, result.outcome());
+        assertFalse(result.hasOutput());
+        verify(application).merge("dev");
+    }
+
+    @Test
+    void mergeReportsAChangeOfStateWhenItSucceeds() {
+        when(application.merge("dev")).thenReturn(OperationOutcome.success("branch.merged", "dev"));
+
+        CommandResult result = interpreter.execute("merge dev").orElseThrow();
+
+        assertTrue(result.stateChanged());
+    }
+
+    @Test
+    void mergeReportsNoChangeOfStateWhenItFails() {
+        when(application.merge("dev")).thenReturn(OperationOutcome.error("error.branch.unknown", "dev"));
+
+        CommandResult result = interpreter.execute("merge dev").orElseThrow();
+
+        assertFalse(result.stateChanged());
+    }
+
+    @Test
+    void mergeWithWrongSyntaxShowsTheUsageAndCallsNothing() {
+        for (String line : new String[]{"merge", "merge dev main", "merge -x dev"}) {
+            CommandResult result = interpreter.execute(line).orElseThrow();
+
+            assertEquals(CommandParser.USAGE_KEY, result.outcome().messageKey(), line);
+            assertEquals(List.of("merge BRANCH"), result.outcome().parameters(), line);
+        }
+        verifyNoInteractions(application);
     }
 }

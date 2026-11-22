@@ -49,4 +49,9 @@ public class BuiltInCommandsContracts {
             .arguments(1, 1)
             .synopsis("checkout [-b] BRANCH")
             .build();
+
+    public static final CommandContract MERGE_CONTRACT = CommandContract.builder("merge")
+            .arguments(1, 1)
+            .synopsis("merge BRANCH")
+            .build();
 }

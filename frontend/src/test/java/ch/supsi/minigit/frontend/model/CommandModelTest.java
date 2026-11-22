@@ -187,7 +187,7 @@ class CommandModelTest {
 
         CommandResult result = last(commands).result();
         assertTrue(result.outcome().success());
-        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "merge BRANCH", "rm FILE...", "touch FILE..."), result.output());
     }
 
     @Test
@@ -434,5 +434,35 @@ class CommandModelTest {
         assertTrue(commands.isEmpty());
         model.executeCommand("help");
         assertEquals(last(commands).result().output(), synopses);
+    }
+
+    @Test
+    void mergePublishesRepositoryChangedEventWhenSuccessful() {
+        backend.createRepository();
+        backend.addFiles(List.of("a.txt"));
+        backend.commit("init", List.of("a.txt"));
+        model.executeCommand("checkout -b dev");
+        backend.addFiles(List.of("b.txt"));
+        backend.commit("second", List.of("b.txt"));
+        model.executeCommand("checkout main");
+
+        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+        model.executeCommand("merge dev");
+
+        assertTrue(lastOutcome().success());
+        assertEquals("branch.merged", lastOutcome().messageKey());
+        assertEquals(List.of("dev"), lastOutcome().parameters());
+        assertEquals(List.of(new RepositoryChangedEvent(true, "main")), repositories);
+    }
+
+    @Test
+    void mergeShowsUsageOnWrongSyntax() {
+        backend.createRepository();
+
+        for (String line : new String[]{"merge", "merge dev extra"}) {
+            model.executeCommand(line);
+            assertEquals("error.command.usage", lastOutcome().messageKey());
+            assertEquals(List.of("merge BRANCH"), lastOutcome().parameters());
+        }
     }
 }

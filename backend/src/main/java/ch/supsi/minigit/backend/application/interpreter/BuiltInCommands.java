@@ -39,6 +39,7 @@ public final class BuiltInCommands {
         registry.register(HELP_CONTRACT, new HelpCommandHandler(registry));
         registry.register(BRANCH_CONTRACT, cmd -> branch(cmd, application));
         registry.register(CHECKOUT_CONTRACT, cmd -> checkout(cmd, application));
+        registry.register(MERGE_CONTRACT, cmd -> merge(cmd, application));
     }
 
     // exactly one of -l, -s and -d: none or more than one is a wrong syntax that the contract cannot express
@@ -85,5 +86,10 @@ public final class BuiltInCommands {
         return CommandResult.modification(cmd.hasOption("-b")
                 ? application.createBranch(branchName)
                 : application.checkout(branchName));
+    }
+
+    private static CommandResult merge(ValidatedCommand cmd, MiniGitApplication application) {
+        String branchName = cmd.arguments().get(0);
+        return CommandResult.modification(application.merge(branchName));
     }
 }
