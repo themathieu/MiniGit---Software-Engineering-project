@@ -1,7 +1,7 @@
 package ch.supsi.minigit.frontend.view;
 
-import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import ch.supsi.minigit.frontend.observer.ObserverRegistry;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -29,8 +29,8 @@ public class CurrentBranchViewFxml implements UncontrolledFxView {
     }
 
     @Override
-    public void subscribeTo(ModelEventSource events) {
-        events.subscribe(RepositoryChangedEvent.class, this::onRepositoryChanged);
+    public void subscribeTo(ObserverRegistry events) {
+        events.addObserver(this::onRepositoryChanged, RepositoryChangedEvent.class);
     }
 
     private void onRepositoryChanged(RepositoryChangedEvent event) {

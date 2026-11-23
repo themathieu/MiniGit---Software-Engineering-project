@@ -2,9 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
-import ch.supsi.minigit.frontend.model.event.ModelEventSource;
-import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
-import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
+import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -38,8 +36,6 @@ public class ToolBarViewFxml implements ControlledFxView {
     private Button deleteFileButton;
     @FXML
     private Button preferencesButton;
-    @FXML
-    private Button commitButton;
 
     public ToolBarViewFxml(Map<String, Command> commands) {
         FxmlViewLoader.load("/toolbar.fxml", this);
@@ -57,11 +53,11 @@ public class ToolBarViewFxml implements ControlledFxView {
 
         this.newButton.setOnAction(event -> newRepoCommand.execute());
 
+        this.newBranchButton.setOnAction(event -> commands.get("newBranchCommand").execute());
+
         this.newFileButton.setOnAction(event -> commands.get("newFileCommand").execute());
 
         this.editFileButton.setOnAction(event -> commands.get("editFileCommand").execute());
-
-        this.commitButton.setOnAction(event -> commands.get("commitCommand").execute());
 
         this.saveFileButton.setOnAction(event -> commands.get("saveFileCommand").execute());
 
@@ -72,25 +68,22 @@ public class ToolBarViewFxml implements ControlledFxView {
     }
 
     // the buttons that make sense only with an active repository
-    private List<Button> repositoryButtons() {
-        // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchButton, commitButton, newFileButton, editFileButton, deleteFileButton);
-    }
-
     @Override
-    public void subscribeTo(ModelEventSource events) {
-        events.subscribe(RepositoryChangedEvent.class, this::onRepositoryChanged);
-        events.subscribe(EditorStateChangedEvent.class, this::onEditorStateChanged);
+    public List<BooleanProperty> repositoryWidgets() {
+        // save repository / save as stay disabled until the persistence features exist
+        return List.of(newBranchButton.disableProperty(), newFileButton.disableProperty());
     }
 
-    private void onRepositoryChanged(RepositoryChangedEvent event) {
-        this.repositoryButtons().forEach(button -> button.setDisable(!event.active()));
+    // edit and delete file need a file in the current branch, not only a repository
+    @Override
+    public List<BooleanProperty> fileWidgets() {
+        return List.of(editFileButton.disableProperty(), deleteFileButton.disableProperty());
     }
 
     // save and reset are not repository buttons: they are enabled only while the shown file has unsaved edits
-    private void onEditorStateChanged(EditorStateChangedEvent event) {
-        this.saveFileButton.setDisable(!event.pendingEdits());
-        this.resetButton.setDisable(!event.pendingEdits());
+    @Override
+    public List<BooleanProperty> pendingEditsWidgets() {
+        return List.of(saveFileButton.disableProperty(), resetButton.disableProperty());
     }
 
 }

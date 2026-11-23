@@ -5,7 +5,7 @@ import ch.supsi.minigit.backend.application.OperationOutcome;
 
 import java.util.List;
 
-// file operations shared by the GUI actions and the textual commands (touch, rm).
+// file operations of the GUI actions.
 // On success they publish the new list of files; they never publish the outcome (that is the caller's job)
 public interface FileOperations {
 

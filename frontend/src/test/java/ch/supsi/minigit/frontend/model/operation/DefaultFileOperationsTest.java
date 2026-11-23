@@ -1,12 +1,18 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
+
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.FileContentResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import org.junit.jupiter.api.Test;
@@ -20,7 +26,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class DefaultFileOperationsTest {
 
     // real collaborators: in-memory backend and publisher
-    private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final RepositoryService repositoryService = new DefaultRepositoryService();
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
+            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final FileOperations operations = new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events));
     private final List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
@@ -33,7 +41,7 @@ class DefaultFileOperationsTest {
 
         assertTrue(outcome.success());
         assertEquals("files.created", outcome.messageKey());
-        assertEquals(List.of(new FilesChangedEvent(
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, 
                 List.of("a.txt", "b.txt"), List.of("a.txt", "b.txt"))), files);
     }
 
@@ -58,7 +66,7 @@ class DefaultFileOperationsTest {
         OperationOutcome outcome = operations.removeFiles(List.of("a.txt", "c.txt"));
 
         assertEquals("files.removed", outcome.messageKey());
-        assertEquals(List.of(new FilesChangedEvent(List.of("b.txt"), List.of("b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of("b.txt"))), files);
     }
 
     @Test
@@ -128,7 +136,7 @@ class DefaultFileOperationsTest {
         assertEquals("files.saved", outcome.messageKey());
         assertEquals(List.of("a.txt"), outcome.parameters());
         assertEquals(Optional.of("hello"), backend.getFileContent("a.txt").content());
-        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt"), List.of("a.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of("a.txt"))), files);
     }
 
     @Test
@@ -140,7 +148,7 @@ class DefaultFileOperationsTest {
 
         operations.saveFile("a.txt", "changed");
 
-        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt", "b.txt"), List.of("a.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("a.txt", "b.txt"), List.of("a.txt"))), files);
     }
 
     @Test

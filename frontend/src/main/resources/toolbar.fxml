@@ -7,7 +7,6 @@
     <Button fx:id="saveAsButton" mnemonicParsing="false" disable="true" text="Save repository as..."/>
     <Separator fx:id="sep1" orientation="VERTICAL"/>
     <Button fx:id="newBranchButton" mnemonicParsing="false" disable="true" text="New branch..."/>
-    <Button fx:id="commitButton" mnemonicParsing="false" disable="true" text="Commit..."/>
     <Separator fx:id="sep2" orientation="VERTICAL"/>
     <Button fx:id="newFileButton" mnemonicParsing="false" disable="true" text="New file..."/>
     <Button fx:id="editFileButton" mnemonicParsing="false" disable="true" text="Edit file"/>

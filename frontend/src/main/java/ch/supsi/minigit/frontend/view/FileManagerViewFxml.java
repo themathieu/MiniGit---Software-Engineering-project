@@ -4,6 +4,8 @@ import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.DeleteFileCommand;
 import ch.supsi.minigit.frontend.command.SelectFileCommand;
 import ch.supsi.minigit.frontend.model.event.*;
+import ch.supsi.minigit.frontend.observer.ObserverRegistry;
+import javafx.beans.property.BooleanProperty;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -127,17 +129,28 @@ public class FileManagerViewFxml implements ControlledFxView {
     }
 
     @Override
-    public void subscribeTo(ModelEventSource events) {
-        events.subscribe(RepositoryChangedEvent.class,
-                event -> this.fileManagerView.setDisable(!event.active()));
-        events.subscribe(FilesChangedEvent.class,
-                event -> this.showFiles(event.fileNames(), event.uncommittedFileNames()));
-        events.subscribe(EditorStateChangedEvent.class, event -> {
-            this.saveMenuItem.setDisable(!event.pendingEdits());
-            this.resetMenuItem.setDisable(!event.pendingEdits());
-        });
-        events.subscribe(FileSelectionRejectedEvent.class,
-                event -> Platform.runLater(() -> this.fileManagerView.getSelectionModel().select(event.currentFileName())));
+    public void subscribeTo(ObserverRegistry events) {
+        events.addObserver(this::onFilesChanged, FilesChangedEvent.class);
+        events.addObserver(this::onFileSelectionRejected, FileSelectionRejectedEvent.class);
+    }
+
+    @Override
+    public List<BooleanProperty> repositoryWidgets() {
+        return List.of(this.fileManagerView.disableProperty());
+    }
+
+    // the context menu items Save and Reset: enabled only while the shown file has unsaved edits
+    @Override
+    public List<BooleanProperty> pendingEditsWidgets() {
+        return List.of(this.saveMenuItem.disableProperty(), this.resetMenuItem.disableProperty());
+    }
+
+    private void onFilesChanged(FilesChangedEvent event) {
+        this.showFiles(event.fileNames(), event.uncommittedFileNames());
+    }
+
+    private void onFileSelectionRejected(FileSelectionRejectedEvent event) {
+        Platform.runLater(() -> this.fileManagerView.getSelectionModel().select(event.currentFileName()));
     }
 
     private void showFiles(List<String> fileNames, List<String> uncommittedFileNames) {

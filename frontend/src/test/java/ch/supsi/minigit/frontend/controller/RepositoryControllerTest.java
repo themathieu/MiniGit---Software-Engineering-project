@@ -18,4 +18,15 @@ class RepositoryControllerTest {
         verify(model).createRepository();
         verifyNoMoreInteractions(model);
     }
+
+    @Test
+    void createBranchAsksTheModelWithTheGivenName() {
+        RepositoryEventHandler model = mock(RepositoryEventHandler.class);
+        RepositoryController controller = new RepositoryController(model);
+
+        controller.createBranch("dev");
+
+        verify(model).createBranch("dev");
+        verifyNoMoreInteractions(model);
+    }
 }

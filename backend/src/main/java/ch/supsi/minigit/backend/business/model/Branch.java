@@ -13,17 +13,30 @@ public final class Branch {
 
     private final List<Commit> history = new ArrayList<>();
 
-    private final Set<String> removedFiles = new LinkedHashSet<>();
-
     public static final String DUPLICATE_FILE_KEY = "error.file.duplicate";
     public static final String UNKNOWN_FILE_KEY = "error.file.unknown";
     public static final String BLANK_COMMIT_MESSAGE_KEY = "error.commit.message.blank";
     public static final String NO_FILES_TO_COMMIT_KEY = "error.commit.files.none";
     public static final String NOTHING_TO_COMMIT_KEY = "error.file.nothing.to.commit";
+    public static final String UNCOMMITTED_CHANGES_KEY = "error.branch.uncommitted.changes";
+    public static final String MERGE_SAME_BRANCH_KEY = "error.branch.merge.same";
 
 
     public Branch(String name) throws DomainException {
         this.name = Names.requireValid(name);
+    }
+
+    public Branch(String name, Branch source) throws DomainException {
+        this(name);
+        Objects.requireNonNull(source, "source branch cannot be null");
+        for (TextFile file : source.files.values()) {
+            this.files.put(file.getName(), new TextFile(file));
+        }
+        this.history.addAll(source.history);
+    }
+
+    public boolean hasChangesToCommit() {
+        return !status().isEmpty();
     }
 
     public String getName() {
@@ -31,48 +44,66 @@ public final class Branch {
     }
 
     public Collection<TextFile> getFiles() {
-        return Collections.unmodifiableCollection(files.values());
+        return files.values().stream()
+                .filter(file -> !file.isDeleted())
+                .toList();
     }
 
     public Optional<TextFile> findFile(String fileName) {
         return Optional.ofNullable(files.get(fileName));
     }
 
+    public Optional<TextFile> findDeletedFile(String fileName) {
+        return Optional.ofNullable(files.get(fileName)).filter(TextFile::isDeleted);
+    }
+
+    public Collection<TextFile> getAllFiles() {
+        return Collections.unmodifiableCollection(files.values());
+    }
+
     public boolean containsFile(String fileName) {
-        return files.containsKey(fileName);
+        TextFile file = files.get(fileName);
+        return file != null && !file.isDeleted();
     }
 
 
     public void addFile(TextFile file) throws DomainException {
         Objects.requireNonNull(file, "file cannot be null");
-        if (files.containsKey(file.getName())) {
+        TextFile existing = files.get(file.getName());
+        if (existing != null && !existing.isDeleted()) {
             throw new DomainException(DUPLICATE_FILE_KEY, file.getName());
         }
         files.put(file.getName(), file);
-        removedFiles.remove(file.getName());
     }
 
     public void removeFile(String fileName) throws DomainException {
-        if (!files.containsKey(fileName)) {
+        TextFile file = files.get(fileName);
+        if (file == null || file.isDeleted()) {
             throw new DomainException(UNKNOWN_FILE_KEY, fileName);
         }
-        TextFile removed = files.remove(fileName);
-        if (removed.getCommittedContent().isPresent()) {
-            removedFiles.add(fileName);
+        if (file.getCommittedContent().isEmpty()) {
+            files.remove(fileName);
+        } else {
+            file.markDeleted();
         }
     }
 
     public List<FileStatus> status() {
-        List<FileStatus> status = new ArrayList<>();
+        List<FileStatus> modifiedOrNew = new ArrayList<>();
+        List<FileStatus> removals = new ArrayList<>();
+
         for (TextFile file : files.values()) {
-            if (file.getState() != FileState.UNCHANGED) {
-                status.add(new FileStatus(file.getName(), file.getState()));
+            if (file.isDeleted()) {
+                if (file.getDeletionDate().isEmpty()) {
+                    removals.add(new FileStatus(file.getName(), FileState.REMOVED));
+                }
+            } else if (file.getState() != FileState.UNCHANGED) {
+                modifiedOrNew.add(new FileStatus(file.getName(), file.getState()));
             }
         }
-        for (String name : removedFiles) {
-            status.add(new FileStatus(name, FileState.REMOVED));
-        }
-        return List.copyOf(status);
+        List<FileStatus> result = new ArrayList<>(modifiedOrNew);
+        result.addAll(removals);
+        return Collections.unmodifiableList(result);
     }
 
 
@@ -122,24 +153,80 @@ public final class Branch {
         }
 
         List<TextFile> toCommit = new ArrayList<>();
-        List<String> removalsToCommit = new ArrayList<>();
+        List<TextFile> removalsToCommit = new ArrayList<>();
         for(String name : requested) {
-            if (removedFiles.contains(name)) {
-                removalsToCommit.add(name);
-                continue;
+            TextFile file = files.get(name);
+            if (file == null) {
+                throw new DomainException(UNKNOWN_FILE_KEY, name);
             }
-            TextFile file = findFile(name).orElseThrow(() -> new DomainException(UNKNOWN_FILE_KEY, name));
-            if(file.getState() == FileState.UNCHANGED) {
-                throw new DomainException(NOTHING_TO_COMMIT_KEY, name);
+            if (file.isDeleted()) {
+                if (file.getDeletionDate().isPresent()) {
+                    throw new DomainException(UNKNOWN_FILE_KEY, name);
+                }
+                removalsToCommit.add(file);
+            } else {
+                if (file.getState() == FileState.UNCHANGED) {
+                    throw new DomainException(NOTHING_TO_COMMIT_KEY, name);
+                }
+                toCommit.add(file);
             }
-            toCommit.add(file);
         }
 
         toCommit.forEach(file -> file.markCommitted(date));
-        removalsToCommit.forEach(removedFiles::remove);
+        removalsToCommit.forEach(file -> file.markDeleted(date));
         Commit commit = new Commit(UUID.randomUUID().toString(), message, date, toCommit);
         addCommit(commit);
         return commit;
     }
+
+    public Commit merge(Branch other, String message, Instant timestamp) throws DomainException {
+        Objects.requireNonNull(other, "other branch cannot be null");
+        Objects.requireNonNull(message, "message cannot be null");
+        Objects.requireNonNull(timestamp, "timestamp cannot be null");
+
+        if (message.isBlank()) {
+            throw new DomainException(BLANK_COMMIT_MESSAGE_KEY);
+        }
+        if (hasChangesToCommit()) {
+            throw new DomainException(UNCOMMITTED_CHANGES_KEY, name);
+        }
+        if (other.hasChangesToCommit()) {
+            throw new DomainException(UNCOMMITTED_CHANGES_KEY, other.name);
+        }
+        if (this.equals(other)) {
+            throw new DomainException(MERGE_SAME_BRANCH_KEY, name);
+        }
+
+        List<TextFile> updatedFiles = new ArrayList<>();
+
+        for (TextFile otherFile : other.files.values()) {
+            String fileName = otherFile.getName();
+            TextFile thisFile = this.files.get(fileName);
+
+            if (thisFile == null) {
+                TextFile copy = new TextFile(otherFile);
+                this.files.put(fileName, copy);
+                if (!copy.isDeleted()) {
+                    updatedFiles.add(copy);
+                }
+            } else {
+                Instant thisDate = thisFile.getLastRelevantDate().orElse(Instant.MIN);
+                Instant otherDate = otherFile.getLastRelevantDate().orElse(Instant.MIN);
+
+                if (otherDate.isAfter(thisDate)) {
+                    TextFile copy = new TextFile(otherFile);
+                    this.files.put(fileName, copy);
+                    if (!copy.isDeleted()) {
+                        updatedFiles.add(copy);
+                    }
+                }
+            }
+        }
+
+        Commit commit = new Commit(UUID.randomUUID().toString(), message, timestamp, updatedFiles);
+        addCommit(commit);
+        return commit;
+    }
+
 
 }

@@ -1,8 +1,13 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.FileService;
 import ch.supsi.minigit.backend.business.RepositoryService;
+import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.business.model.FileStatus;
 import ch.supsi.minigit.backend.business.model.Repository;
@@ -15,10 +20,31 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class MiniGitApplicationImplTest {
+
+    private static MiniGitApplication applicationOver(RepositoryService repositories) {
+        return new MiniGitApplicationImpl(repositories,
+                new DefaultFileService(repositories), new DefaultVersionControlService(repositories));
+    }
+
+    private static MiniGitApplication realApplication() {
+        return applicationOver(new DefaultRepositoryService());
+    }
+
+    private static MiniGitApplication withRepositories(RepositoryService repositories) {
+        return new MiniGitApplicationImpl(repositories, mock(FileService.class), mock(VersionControlService.class));
+    }
+
+    private static MiniGitApplication withFiles(FileService files) {
+        return new MiniGitApplicationImpl(mock(RepositoryService.class), files, mock(VersionControlService.class));
+    }
+
+    private static MiniGitApplication withVersionControl(VersionControlService versionControl) {
+        return new MiniGitApplicationImpl(mock(RepositoryService.class), mock(FileService.class), versionControl);
+    }
     @Test
     void createRepositoryReturnsSuccessOutcomeWithTheRepositoryName() throws DomainException {
         RepositoryService service = mock(RepositoryService.class);
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withRepositories(service);
 
         OperationOutcome outcome = application.createRepository();
 
@@ -32,7 +58,7 @@ class MiniGitApplicationImplTest {
     void createRepositoryTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
         RepositoryService service = mock(RepositoryService.class);
         doThrow(new DomainException("error.name.invalid", "bad name")).when(service).createRepository();
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withRepositories(service);
 
         OperationOutcome outcome = application.createRepository();
 
@@ -43,7 +69,7 @@ class MiniGitApplicationImplTest {
 
     @Test
     void createRepositoryWorksEndToEndWithTheRealService() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
 
         assertTrue(application.createRepository().success());
         assertTrue(application.hasActiveRepository());
@@ -53,7 +79,7 @@ class MiniGitApplicationImplTest {
     void hasActiveRepositoryIsFalseWhenTheServiceHasNoRepository() {
         RepositoryService service = mock(RepositoryService.class);
         when(service.getCurrentRepository()).thenReturn(Optional.empty());
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withRepositories(service);
 
         assertFalse(application.hasActiveRepository());
     }
@@ -62,14 +88,14 @@ class MiniGitApplicationImplTest {
     void hasActiveRepositoryIsTrueWhenTheServiceHasARepository() throws DomainException {
         RepositoryService service = mock(RepositoryService.class);
         when(service.getCurrentRepository()).thenReturn(Optional.of(new Repository()));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withRepositories(service);
 
         assertTrue(application.hasActiveRepository());
     }
 
     @Test
     void hasActiveRepositoryFollowsTheRealServiceState() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
 
         assertFalse(application.hasActiveRepository());
 
@@ -79,14 +105,14 @@ class MiniGitApplicationImplTest {
 
     @Test
     void currentBranchNameIsEmptyWithoutAnActiveRepository() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
 
         assertTrue(application.currentBranchName().isEmpty());
     }
 
     @Test
     void currentBranchNameIsMainAfterTheCreationOfARepository() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
         application.createRepository();
 
         assertEquals(Optional.of("main"), application.currentBranchName());
@@ -94,8 +120,8 @@ class MiniGitApplicationImplTest {
 
     @Test
     void addFilesReturnsSuccessOutcomeWithFileNames() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        FileService service = mock(FileService.class);
+        MiniGitApplication application = withFiles(service);
 
         OperationOutcome outcome = application.addFiles(List.of("file1", "file2"));
 
@@ -107,10 +133,10 @@ class MiniGitApplicationImplTest {
 
     @Test
     void addFilesTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
+        FileService service = mock(FileService.class);
         doThrow(new DomainException("error.file.duplicate", "file1"))
                 .when(service).addFiles(List.of("file1"));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withFiles(service);
 
         OperationOutcome outcome = application.addFiles(List.of("file1"));
 
@@ -121,9 +147,10 @@ class MiniGitApplicationImplTest {
 
     @Test
     void addFilesWorksEndToEndWithTheRealService() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository();
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        repositories.createRepository();
+        MiniGitApplication application = applicationOver(repositories);
 
         assertTrue(application.addFiles(List.of("README.md")).success());
         assertEquals("error.file.duplicate", application.addFiles(List.of("README.md")).messageKey());
@@ -131,8 +158,8 @@ class MiniGitApplicationImplTest {
 
     @Test
     void removeFilesReturnsSuccessOutcomeWithFileNames() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        FileService service = mock(FileService.class);
+        MiniGitApplication application = withFiles(service);
 
         OperationOutcome outcome = application.removeFiles(List.of("file1", "file2"));
 
@@ -144,10 +171,10 @@ class MiniGitApplicationImplTest {
 
     @Test
     void removeFilesTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
+        FileService service = mock(FileService.class);
         doThrow(new DomainException("error.file.unknown", "missing.txt"))
                 .when(service).removeFiles(List.of("missing.txt"));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withFiles(service);
 
         OperationOutcome outcome = application.removeFiles(List.of("missing.txt"));
 
@@ -158,22 +185,23 @@ class MiniGitApplicationImplTest {
 
     @Test
     void removeFilesWorksEndToEndWithTheRealService() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository();
-        service.addFiles(List.of("README.md", "LICENSE"));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        repositories.createRepository();
+        files.addFiles(List.of("README.md", "LICENSE"));
+        MiniGitApplication application = applicationOver(repositories);
 
         OperationOutcome outcome = application.removeFiles(List.of("README.md", "LICENSE"));
 
         assertTrue(outcome.success());
-        assertEquals(List.of(), service.listFiles());
+        assertEquals(List.of(), files.listFiles());
     }
 
     @Test
     void getFileContentReturnsTheContentReadByTheService() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
+        FileService service = mock(FileService.class);
         when(service.readFile("a.txt")).thenReturn("hello");
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withFiles(service);
 
         FileContentResult result = application.getFileContent("a.txt");
 
@@ -185,9 +213,9 @@ class MiniGitApplicationImplTest {
 
     @Test
     void getFileContentTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
+        FileService service = mock(FileService.class);
         when(service.readFile("missing.txt")).thenThrow(new DomainException("error.file.unknown", "missing.txt"));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withFiles(service);
 
         FileContentResult result = application.getFileContent("missing.txt");
 
@@ -200,18 +228,19 @@ class MiniGitApplicationImplTest {
 
     @Test
     void getFileContentWorksEndToEndWithTheRealService() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository();
-        service.addFiles(List.of("a.txt"));
-        service.requireCurrentRepository().getCurrentBranch().findFile("a.txt").orElseThrow().setContent("hello");
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        repositories.createRepository();
+        files.addFiles(List.of("a.txt"));
+        repositories.requireCurrentRepository().getCurrentBranch().findFile("a.txt").orElseThrow().setContent("hello");
+        MiniGitApplication application = applicationOver(repositories);
 
         assertEquals(Optional.of("hello"), application.getFileContent("a.txt").content());
     }
 
     @Test
     void getFileContentWithoutARepositoryReturnsTheNoRepositoryError() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
 
         FileContentResult result = application.getFileContent("a.txt");
 
@@ -220,9 +249,10 @@ class MiniGitApplicationImplTest {
 
     @Test
     void getFileContentOfAnUnknownFileReturnsTheUnknownFileError() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository();
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        repositories.createRepository();
+        MiniGitApplication application = applicationOver(repositories);
 
         OperationOutcome error = application.getFileContent("missing.txt").error().orElseThrow();
 
@@ -232,8 +262,8 @@ class MiniGitApplicationImplTest {
 
     @Test
     void saveFileContentReturnsSuccessOutcomeWithFileName() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        FileService service = mock(FileService.class);
+        MiniGitApplication application = withFiles(service);
 
         OperationOutcome outcome = application.saveFileContent("a.txt", "new content");
 
@@ -245,10 +275,10 @@ class MiniGitApplicationImplTest {
 
     @Test
     void saveFileContentTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
+        FileService service = mock(FileService.class);
         doThrow(new DomainException("error.file.unknown", "missing.txt"))
                 .when(service).saveFile("missing.txt", "some content");
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withFiles(service);
 
         OperationOutcome outcome = application.saveFileContent("missing.txt", "some content");
 
@@ -259,10 +289,11 @@ class MiniGitApplicationImplTest {
 
     @Test
     void saveFileContentWorksEndToEndWithTheRealService() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository();
-        service.addFiles(List.of("a.txt"));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        repositories.createRepository();
+        files.addFiles(List.of("a.txt"));
+        MiniGitApplication application = applicationOver(repositories);
 
         OperationOutcome outcome = application.saveFileContent("a.txt", "hello world");
 
@@ -274,7 +305,7 @@ class MiniGitApplicationImplTest {
 
     @Test
     void saveFileContentWithoutARepositoryReturnsTheNoRepositoryError() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
 
         OperationOutcome outcome = application.saveFileContent("a.txt", "content");
 
@@ -284,9 +315,10 @@ class MiniGitApplicationImplTest {
 
     @Test
     void saveFileContentOfAnUnknownFileReturnsTheUnknownFileError() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository();
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        repositories.createRepository();
+        MiniGitApplication application = applicationOver(repositories);
 
         OperationOutcome outcome = application.saveFileContent("missing.txt", "content");
 
@@ -297,10 +329,11 @@ class MiniGitApplicationImplTest {
 
     @Test
     void listFilesReturnsTheFilesOfTheCurrentBranchAsFileInfo() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository();
-        service.addFiles(List.of("a.txt", "b.txt"));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        repositories.createRepository();
+        files.addFiles(List.of("a.txt", "b.txt"));
+        MiniGitApplication application = applicationOver(repositories);
 
         FileListResult result = application.listFiles();
 
@@ -310,17 +343,18 @@ class MiniGitApplicationImplTest {
 
     @Test
     void listFilesWithNamesReturnsOnlyThoseFiles() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository();
-        service.addFiles(List.of("a.txt", "b.txt"));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        repositories.createRepository();
+        files.addFiles(List.of("a.txt", "b.txt"));
+        MiniGitApplication application = applicationOver(repositories);
 
         assertEquals(List.of(new FileInfo("b.txt")), application.listFiles(List.of("b.txt")).files());
     }
 
     @Test
     void listFilesWithoutARepositoryReturnsTheNoRepositoryError() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
 
         FileListResult result = application.listFiles();
 
@@ -331,9 +365,10 @@ class MiniGitApplicationImplTest {
 
     @Test
     void listFilesOfAnUnknownFileReturnsTheUnknownFileError() throws DomainException {
-        RepositoryService service = new DefaultRepositoryService();
-        service.createRepository();
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        repositories.createRepository();
+        MiniGitApplication application = applicationOver(repositories);
 
         OperationOutcome error = application.listFiles(List.of("missing.txt")).error().orElseThrow();
 
@@ -343,8 +378,8 @@ class MiniGitApplicationImplTest {
 
     @Test
     void commitReturnsASuccessOutcomeWithTheFileNames() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
 
         OperationOutcome outcome = application.commit("first", List.of("a.txt", "b.txt"));
 
@@ -356,10 +391,10 @@ class MiniGitApplicationImplTest {
 
     @Test
     void commitTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
+        VersionControlService service = mock(VersionControlService.class);
         doThrow(new DomainException("error.file.nothing.to.commit", "a.txt"))
                 .when(service).commit("first", List.of("a.txt"));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withVersionControl(service);
 
         OperationOutcome outcome = application.commit("first", List.of("a.txt"));
 
@@ -371,7 +406,7 @@ class MiniGitApplicationImplTest {
     // real service: the three refusals of the requirements, end to end through the facade
     @Test
     void commitRefusesAnEmptyMessageUnknownFilesAndFilesWithNothingToCommit() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
         application.createRepository();
         application.addFiles("a.txt");
 
@@ -389,7 +424,7 @@ class MiniGitApplicationImplTest {
 
     @Test
     void commitWithoutARepositoryIsRefused() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
 
         assertEquals("error.repository.none", application.commit("first", List.of("a.txt")).messageKey());
     }
@@ -398,12 +433,12 @@ class MiniGitApplicationImplTest {
 
     @Test
     void branchStatusTurnsTheStatusOfTheServiceIntoPendingFiles() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
+        VersionControlService service = mock(VersionControlService.class);
         when(service.branchStatus()).thenReturn(List.of(
                 new FileStatus("a.txt", FileState.NEW),
                 new FileStatus("b.txt", FileState.MODIFIED),
                 new FileStatus("c.txt", FileState.REMOVED)));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withVersionControl(service);
 
         BranchStatusResult result = application.branchStatus();
 
@@ -417,9 +452,9 @@ class MiniGitApplicationImplTest {
 
     @Test
     void branchStatusTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
-        RepositoryService service = mock(RepositoryService.class);
+        VersionControlService service = mock(VersionControlService.class);
         when(service.branchStatus()).thenThrow(new DomainException(RepositoryService.NO_ACTIVE_REPOSITORY));
-        MiniGitApplication application = new MiniGitApplicationImpl(service);
+        MiniGitApplication application = withVersionControl(service);
 
         BranchStatusResult result = application.branchStatus();
 
@@ -430,7 +465,7 @@ class MiniGitApplicationImplTest {
 
     @Test
     void branchStatusWithoutARepositoryReturnsTheNoRepositoryError() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
 
         BranchStatusResult result = application.branchStatus();
 
@@ -440,7 +475,7 @@ class MiniGitApplicationImplTest {
 
     @Test
     void branchStatusOfANewRepositoryIsEmpty() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
         application.createRepository();
 
         BranchStatusResult result = application.branchStatus();
@@ -451,7 +486,7 @@ class MiniGitApplicationImplTest {
 
     @Test
     void branchStatusWorksEndToEndWithTheRealService() {
-        MiniGitApplication application = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        MiniGitApplication application = realApplication();
         application.createRepository();
         application.addFiles(List.of("a.txt", "b.txt", "c.txt"));
         application.commit("first", List.of("a.txt", "b.txt"));
@@ -462,5 +497,415 @@ class MiniGitApplicationImplTest {
                 new PendingFile("b.txt", PendingChange.MODIFIED),
                 new PendingFile("c.txt", PendingChange.NEW),
                 new PendingFile("a.txt", PendingChange.REMOVED)), application.branchStatus().pendingFiles());
+    }
+
+    @Test
+    void listBranchesOfANewRepositoryIsOnlyTheMainBranch() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+
+        BranchListResult result = application.listBranches();
+
+        assertTrue(result.success());
+        assertEquals(List.of(Repository.DEFAULT_BRANCH_NAME), result.branchNames());
+        assertEquals(Optional.of(Repository.DEFAULT_BRANCH_NAME), result.currentBranchName());
+    }
+
+    @Test
+    void listBranchesReturnsAllTheBranchesInCreationOrderAndTheCurrentOne() throws DomainException {
+        RepositoryService repositories = new DefaultRepositoryService();
+        MiniGitApplication application = applicationOver(repositories);
+        application.createRepository();
+        Repository repository = repositories.requireCurrentRepository();
+        Branch dev = new Branch("dev");
+        repository.addBranch(dev);
+        repository.addBranch(new Branch("feature"));
+        repository.setCurrentBranch(dev);
+
+        BranchListResult result = application.listBranches();
+
+        assertTrue(result.success());
+        assertEquals(List.of("main", "dev", "feature"), result.branchNames());
+        assertEquals(Optional.of("dev"), result.currentBranchName());
+    }
+
+    @Test
+    void listBranchesWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = realApplication();
+
+        BranchListResult result = application.listBranches();
+
+        assertFalse(result.success());
+        assertTrue(result.branchNames().isEmpty());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, result.error().orElseThrow().messageKey());
+    }
+
+    @Test
+    void listBranchesTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        when(service.listBranches()).thenThrow(new DomainException(RepositoryService.NO_ACTIVE_REPOSITORY));
+        MiniGitApplication application = withVersionControl(service);
+
+        BranchListResult result = application.listBranches();
+
+        assertFalse(result.success());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, result.error().orElseThrow().messageKey());
+        verify(service).listBranches();
+    }
+
+    @Test
+    void listBranchesReturnsTheBranchesAndTheCurrentOneReadByTheService() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        when(service.listBranches()).thenReturn(List.of("main", "dev"));
+        when(service.currentBranchName()).thenReturn("dev");
+        MiniGitApplication application = withVersionControl(service);
+
+        BranchListResult result = application.listBranches();
+
+        assertTrue(result.success());
+        assertEquals(List.of("main", "dev"), result.branchNames());
+        assertEquals(Optional.of("dev"), result.currentBranchName());
+    }
+
+    @Test
+    void createBranchReturnsSuccessOutcomeWithBranchName() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.createBranch("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_CREATED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).createBranch("dev");
+    }
+
+    @Test
+    void createBranchTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        doThrow(new DomainException("error.branch.duplicate", "dev")).when(service).createBranch("dev");
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.createBranch("dev");
+
+        assertTrue(outcome.isError());
+        assertEquals("error.branch.duplicate", outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+    }
+
+    @Test
+    void addBranchEntityDelegatesToCreateBranch() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.addBranch(new Branch("dev"));
+
+        assertTrue(outcome.success());
+        verify(service).createBranch("dev");
+    }
+
+    @Test
+    void addBranchEntityWithNullHandlesNullSafely() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        application.addBranch((Branch) null);
+
+        verify(service).createBranch(null);
+    }
+
+    @Test
+    void addBranchStringDelegatesToCreateBranch() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.addBranch("feature");
+
+        assertTrue(outcome.success());
+        verify(service).createBranch("feature");
+    }
+
+    @Test
+    void createBranchWithoutActiveRepositoryReturnsErrorOutcome() {
+        MiniGitApplication application = realApplication();
+
+        OperationOutcome outcome = application.createBranch("dev");
+
+        assertTrue(outcome.isError());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, outcome.messageKey());
+    }
+
+    @Test
+    void createBranchWorksEndToEndWithTheRealService() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.addFiles(List.of("README.md"));
+        application.commit("init", List.of("README.md"));
+
+        OperationOutcome outcome = application.createBranch("dev");
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_CREATED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        assertEquals(Optional.of("dev"), application.currentBranchName());
+
+        OperationOutcome duplicate = application.createBranch("dev");
+        assertTrue(duplicate.isError());
+        assertEquals(Repository.DUPLICATE_BRANCH_KEY, duplicate.messageKey());
+
+        application.addFiles(List.of("new.txt"));
+        OperationOutcome uncommitted = application.createBranch("feature");
+        assertTrue(uncommitted.isError());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, uncommitted.messageKey());
+        assertEquals(List.of("dev"), uncommitted.parameters());
+        assertEquals(Optional.of("dev"), application.currentBranchName());
+    }
+
+
+    @Test
+    void deleteBranchReturnsSuccessOutcomeWithTheBranchName() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.deleteBranch("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_DELETED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).deleteBranch("dev");
+    }
+
+    @Test
+    void deleteBranchTranslatesADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        doThrow(new DomainException(Repository.DELETE_CURRENT_BRANCH_KEY, "dev")).when(service).deleteBranch("dev");
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.deleteBranch("dev");
+
+        assertTrue(outcome.isError());
+        assertEquals(Repository.DELETE_CURRENT_BRANCH_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+    }
+
+    @Test
+    void deleteBranchWorksEndToEndWithTheRealService() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.createBranch("dev");
+        application.createBranch("feature");
+
+        assertTrue(application.deleteBranch("dev").success());
+        assertEquals(List.of("main", "feature"), application.listBranches().branchNames());
+    }
+
+    @Test
+    void deleteBranchRefusesMainTheCurrentAndAnUnknownBranch() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.createBranch("dev");
+
+        assertEquals(Repository.DELETE_MAIN_BRANCH_KEY, application.deleteBranch("main").messageKey());
+        assertEquals(Repository.DELETE_CURRENT_BRANCH_KEY, application.deleteBranch("dev").messageKey());
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, application.deleteBranch("nope").messageKey());
+        assertEquals(List.of("main", "dev"), application.listBranches().branchNames());
+    }
+
+    @Test
+    void deleteBranchWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = realApplication();
+
+        OperationOutcome outcome = application.deleteBranch("dev");
+
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, outcome.messageKey());
+    }
+
+    @Test
+    void checkoutReturnsSuccessOutcomeWithTheBranchName() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.checkout("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_SWITCHED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).checkout("dev");
+    }
+
+    @Test
+    void checkoutTurnsADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        doThrow(new DomainException(Repository.UNCOMMITTED_CHANGES_KEY, "main")).when(service).checkout("dev");
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.checkout("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
+        assertEquals(List.of("main"), outcome.parameters());
+    }
+
+    @Test
+    void checkoutSwitchesTheCurrentBranchEndToEndWithTheRealService() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.addFiles(List.of("a.txt"));
+        application.commit("init", List.of("a.txt"));
+        application.createBranch("dev");
+
+        OperationOutcome outcome = application.checkout("main");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_SWITCHED_KEY, outcome.messageKey());
+        assertEquals(List.of("main"), outcome.parameters());
+        assertEquals(Optional.of("main"), application.currentBranchName());
+    }
+
+    @Test
+    void checkoutOfAnUnknownBranchReturnsAnErrorOutcomeAndKeepsTheCurrentBranch() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+
+        OperationOutcome outcome = application.checkout("nope");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, outcome.messageKey());
+        assertEquals(List.of("nope"), outcome.parameters());
+        assertEquals(Optional.of("main"), application.currentBranchName());
+    }
+
+    @Test
+    void checkoutWithUncommittedChangesReturnsAnErrorOutcomeAndKeepsTheCurrentBranch() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.createBranch("dev");
+        application.checkout("main");
+        application.addFiles(List.of("dirty.txt"));
+
+        OperationOutcome outcome = application.checkout("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
+        assertEquals(Optional.of("main"), application.currentBranchName());
+    }
+
+    @Test
+    void checkoutWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = realApplication();
+
+        OperationOutcome outcome = application.checkout("main");
+
+        assertFalse(outcome.success());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, outcome.messageKey());
+    }
+
+    @Test
+    void mergeReturnsSuccessOutcomeWithTheBranchName() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_MERGED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).merge("dev");
+    }
+
+    @Test
+    void mergeTurnsADomainExceptionIntoAnErrorOutcome() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        doThrow(new DomainException(Repository.UNCOMMITTED_CHANGES_KEY, "main")).when(service).merge("dev");
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
+        assertEquals(List.of("main"), outcome.parameters());
+    }
+
+    @Test
+    void mergeBranchEntityDelegatesToMergeString() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        OperationOutcome outcome = application.merge(new Branch("dev"));
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_MERGED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        verify(service).merge("dev");
+    }
+
+    @Test
+    void mergeBranchEntityWithNullHandlesNullSafely() throws DomainException {
+        VersionControlService service = mock(VersionControlService.class);
+        MiniGitApplication application = withVersionControl(service);
+
+        application.merge((Branch) null);
+
+        verify(service).merge(null);
+    }
+
+    @Test
+    void mergeWorksEndToEndWithTheRealService() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.addFiles(List.of("a.txt"));
+        application.commit("init", List.of("a.txt"));
+
+        application.createBranch("dev");
+        application.addFiles(List.of("b.txt"));
+        application.commit("dev commit", List.of("b.txt"));
+
+        application.checkout("main");
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(MiniGitApplicationImpl.BRANCH_MERGED_KEY, outcome.messageKey());
+        assertEquals(List.of("dev"), outcome.parameters());
+        assertEquals(List.of("a.txt", "b.txt"), application.listFiles().files().stream().map(FileInfo::name).toList());
+    }
+
+    @Test
+    void mergeWithoutARepositoryReturnsTheNoRepositoryError() {
+        MiniGitApplication application = realApplication();
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(RepositoryService.NO_ACTIVE_REPOSITORY, outcome.messageKey());
+    }
+
+    @Test
+    void mergeRefusesMergingSameBranch() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.addFiles(List.of("a.txt"));
+        application.commit("init", List.of("a.txt"));
+
+        OperationOutcome outcome = application.merge("main");
+
+        assertFalse(outcome.success());
+        assertEquals(Branch.MERGE_SAME_BRANCH_KEY, outcome.messageKey());
+    }
+
+    @Test
+    void mergeRefusesMergingWithUncommittedChanges() {
+        MiniGitApplication application = realApplication();
+        application.createRepository();
+        application.addFiles(List.of("a.txt"));
+        application.commit("init", List.of("a.txt"));
+        application.createBranch("dev");
+        application.checkout("main");
+
+        application.addFiles(List.of("dirty.txt"));
+
+        OperationOutcome outcome = application.merge("dev");
+
+        assertFalse(outcome.success());
+        assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
     }
 }

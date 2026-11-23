@@ -1,28 +1,33 @@
 package ch.supsi.minigit.frontend.model.event;
 
+import ch.supsi.minigit.frontend.observer.ObserverRegistry;
+
 import java.util.ArrayList;
 import java.util.List;
 
 // hand-written test double: records the events published on a source, so that tests check state, not calls
 public final class EventRecorder {
 
+    // source of the events a test builds by hand: it is never compared (see equals of the events)
+    public static final Object SOURCE = new Object();
+
     private EventRecorder() {
         // utility class, no instances
     }
 
     // the events of one type, in publication order
-    public static <E extends ModelEvent> List<E> record(ModelEventSource source, Class<E> type) {
+    public static <E extends AbstractEvent> List<E> record(ObserverRegistry source, Class<E> type) {
         List<E> received = new ArrayList<>();
-        source.subscribe(type, received::add);
+        source.addObserver(received::add, type);
         return received;
     }
 
     // the events of the given types in one list, to check their relative order
     @SafeVarargs
-    public static List<ModelEvent> recordInOrder(ModelEventSource source, Class<? extends ModelEvent>... types) {
-        List<ModelEvent> received = new ArrayList<>();
-        for (Class<? extends ModelEvent> type : types) {
-            source.subscribe(type, received::add);
+    public static List<AbstractEvent> recordInOrder(ObserverRegistry source, Class<? extends AbstractEvent>... types) {
+        List<AbstractEvent> received = new ArrayList<>();
+        for (Class<? extends AbstractEvent> type : types) {
+            source.addObserver(received::add, type);
         }
         return received;
     }

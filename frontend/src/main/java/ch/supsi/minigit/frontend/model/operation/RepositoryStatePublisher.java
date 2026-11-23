@@ -1,9 +1,10 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.FileInfo;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 
 import java.util.Objects;
@@ -22,7 +23,7 @@ public class RepositoryStatePublisher {
 
     // repository first, then its files
     public void publishAll() {
-        this.events.publish(new RepositoryChangedEvent(
+        this.events.fireEvent(new RepositoryChangedEvent(this, 
                 this.backend.hasActiveRepository(),
                 this.backend.currentBranchName().orElse("")));
         this.publishFiles();
@@ -30,7 +31,7 @@ public class RepositoryStatePublisher {
 
     // without an active repository the list is empty
     public void publishFiles() {
-        this.events.publish(new FilesChangedEvent(this.backend.listFiles().files().stream()
+        this.events.fireEvent(new FilesChangedEvent(this, this.backend.listFiles().files().stream()
                 .map(FileInfo::name)
                 .toList(), this.backend.branchStatus().pendingFiles().stream()
                 .map(file -> file.name())

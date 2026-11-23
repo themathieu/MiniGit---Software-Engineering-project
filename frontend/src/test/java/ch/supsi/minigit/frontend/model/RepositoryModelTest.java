@@ -1,12 +1,18 @@
 package ch.supsi.minigit.frontend.model;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
+
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.model.event.AbstractEvent;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import ch.supsi.minigit.frontend.model.operation.DefaultRepositoryOperations;
@@ -27,7 +33,9 @@ class RepositoryModelTest {
 
     // wired as in MainFx, on the real in-memory backend
     private RepositoryModel modelWithRealBackend() {
-        MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+        RepositoryService repositoryService = new DefaultRepositoryService();
+        MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
+                new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
         RepositoryOperations operations = new DefaultRepositoryOperations(backend, new RepositoryStatePublisher(backend, events));
         return new RepositoryModel(operations, events);
     }
@@ -35,16 +43,16 @@ class RepositoryModelTest {
     @Test
     void createRepositoryPublishesTheNewStateThenTheOutcome() {
         RepositoryModel model = modelWithRealBackend();
-        List<ModelEvent> published = recordInOrder(events,
+        List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
         OperationOutcome outcome = model.createRepository();
 
         assertTrue(outcome.success());
         assertEquals(List.of(
-                new RepositoryChangedEvent(true, "main"),
-                new FilesChangedEvent(List.of()),
-                new OperationCompletedEvent(outcome)), published);
+                new RepositoryChangedEvent(SOURCE, true, "main"),
+                new FilesChangedEvent(SOURCE, List.of()),
+                new OperationCompletedEvent(SOURCE, outcome)), published);
     }
 
     // mock of the operations: the model only has to report what the operation returned
@@ -57,7 +65,7 @@ class RepositoryModelTest {
         List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
         assertSame(error, model.createRepository());
-        assertEquals(List.of(new OperationCompletedEvent(error)), outcomes);
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, error)), outcomes);
     }
 
     @Test
@@ -75,5 +83,35 @@ class RepositoryModelTest {
 
         assertThrows(NullPointerException.class, () -> new RepositoryModel(null, events));
         assertThrows(NullPointerException.class, () -> new RepositoryModel(operations, null));
+    }
+
+    @Test
+    void createBranchPublishesTheNewStateThenTheOutcome() {
+        RepositoryModel model = modelWithRealBackend();
+        model.createRepository();
+        List<AbstractEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.createBranch("dev");
+
+        assertTrue(outcome.success());
+        assertEquals(List.of(
+                new RepositoryChangedEvent(SOURCE, true, "dev"),
+                new FilesChangedEvent(SOURCE, List.of()),
+                new OperationCompletedEvent(SOURCE, outcome)), published);
+    }
+
+    @Test
+    void aRefusedBranchCreationReportsOnlyTheError() {
+        RepositoryModel model = modelWithRealBackend();
+        model.createRepository();
+        List<AbstractEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.createBranch("");
+
+        assertFalse(outcome.success());
+        assertEquals("error.name.blank", outcome.messageKey());
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), published);
     }
 }

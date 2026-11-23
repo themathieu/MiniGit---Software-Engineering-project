@@ -1,20 +1,25 @@
 package ch.supsi.minigit.frontend.model;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
+
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.CommandResult;
+import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
-import ch.supsi.minigit.frontend.interpreter.BuiltInCommands;
-import ch.supsi.minigit.frontend.interpreter.CommandResult;
-import ch.supsi.minigit.frontend.interpreter.TestInterpreters;
+import ch.supsi.minigit.backend.business.DefaultVersionControlService;
+import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.CommandExecutedEvent;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.model.event.AbstractEvent;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
-import ch.supsi.minigit.frontend.model.operation.DefaultFileOperations;
-import ch.supsi.minigit.frontend.model.operation.DefaultVersionControlOperations;
+import ch.supsi.minigit.frontend.model.operation.CommandOperations;
+import ch.supsi.minigit.frontend.model.operation.DefaultCommandOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
 import org.junit.jupiter.api.Test;
 
@@ -24,15 +29,17 @@ import static ch.supsi.minigit.frontend.model.event.EventRecorder.last;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 class CommandModelTest {
 
-    // wired as in MainFx: backend -> file operations -> interpreter -> command model
+    // wired as in MainFx: backend -> interpreter of the backend -> command operations -> command model
     private final ModelEventPublisher events = new ModelEventPublisher();
-    private final MiniGitApplication backend = new MiniGitApplicationImpl(new DefaultRepositoryService());
+    private final RepositoryService repositoryService = new DefaultRepositoryService();
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
+            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
     private final CommandModel model = new CommandModel(
-            BuiltInCommands.interpreter(new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events)),
-            new DefaultVersionControlOperations(backend)),
+            new DefaultCommandOperations(BuiltInCommands.interpreter(backend), new RepositoryStatePublisher(backend, events)),
             events);
     private final List<CommandExecutedEvent> commands = record(events, CommandExecutedEvent.class);
     private final List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
@@ -50,21 +57,22 @@ class CommandModelTest {
         model.executeCommand("touch file1.txt file2.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, 
                 List.of("file1.txt", "file2.txt"), List.of("file1.txt", "file2.txt"))), files);
     }
 
     @Test
     void aCommandPublishesWhatChangedBeforeItsResult() {
         backend.createRepository();
-        List<ModelEvent> published = recordInOrder(events,
+        List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, CommandExecutedEvent.class);
 
         model.executeCommand("touch a.txt");
 
         assertEquals(List.of(
-                new FilesChangedEvent(List.of("a.txt"), List.of("a.txt")),
-                new CommandExecutedEvent(last(commands).result())), published);
+                new RepositoryChangedEvent(SOURCE, true, "main"),
+                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of("a.txt")),
+                new CommandExecutedEvent(SOURCE, last(commands).result())), published);
     }
 
     @Test
@@ -98,7 +106,7 @@ class CommandModelTest {
         model.executeCommand("rm a.txt c.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(List.of("b.txt"), List.of("b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of("b.txt"))), files);
     }
 
     @Test
@@ -182,7 +190,30 @@ class CommandModelTest {
 
         CommandResult result = last(commands).result();
         assertTrue(result.outcome().success());
-        assertEquals(List.of("branch -s", "clear", "commit -m \"message\" FILE...", "help", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "merge BRANCH", "rm FILE...", "touch FILE..."), result.output());
+    }
+
+    @Test
+    void checkoutPublishesRepositoryChangedEventWhenSuccessful() {
+        backend.createRepository();
+        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+
+        model.executeCommand("checkout -b dev");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "dev")), repositories);
+    }
+
+    @Test
+    void checkoutOfAnExistingBranchPublishesRepositoryChangedEventWhenSuccessful() {
+        backend.createRepository();
+        model.executeCommand("checkout -b dev");
+        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+
+        model.executeCommand("checkout main");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "main")), repositories);
     }
 
     @Test
@@ -219,19 +250,31 @@ class CommandModelTest {
     @Test
     void nullCollaboratorsAreRejected() {
         assertThrows(NullPointerException.class, () -> new CommandModel(null, events));
-        assertThrows(NullPointerException.class, () -> new CommandModel(TestInterpreters.withoutCommands(), null));
+        assertThrows(NullPointerException.class, () -> new CommandModel(mock(CommandOperations.class), null));
     }
 
     // commit
     @Test
-    void aSuccessfulCommitGivesNoFeedbackAndPublishesNoState() {
+    void aSuccessfulCommitRefreshesTheFileStatus() {
         backend.createRepository();
         backend.addFiles("a.txt", "b.txt");
-        files.clear();
 
         model.executeCommand("commit -m \"first version\" a.txt b.txt");
 
         assertTrue(lastOutcome().success());
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("a.txt", "b.txt"), List.of())), files);
+    }
+
+    @Test
+    void aRefusedCommitPublishesNoState() {
+        backend.createRepository();
+        backend.addFiles("a.txt");
+        model.executeCommand("commit -m first a.txt");
+        files.clear();
+
+        model.executeCommand("commit -m second a.txt");
+
+        assertTrue(lastOutcome().isError());
         assertTrue(files.isEmpty());
     }
 
@@ -343,11 +386,11 @@ class CommandModelTest {
     }
 
     @Test
-    void branchWithoutOptionSShowsTheUsage() {
+    void branchWithoutOptionsShowsTheUsage() {
         model.executeCommand("branch");
 
         assertEquals("error.command.usage", lastOutcome().messageKey());
-        assertEquals(List.of("branch -s"), lastOutcome().parameters());
+        assertEquals(List.of("branch -l | -s | -d BRANCH"), lastOutcome().parameters());
     }
 
     @Test
@@ -355,6 +398,74 @@ class CommandModelTest {
         model.executeCommand("branch -s extra");
 
         assertEquals("error.command.usage", lastOutcome().messageKey());
-        assertEquals(List.of("branch -s"), lastOutcome().parameters());
+        assertEquals(List.of("branch -l | -s | -d BRANCH"), lastOutcome().parameters());
+    }
+
+    @Test
+    void branchListPrintsTheMainBranchOfANewRepositoryAsCurrent() {
+        backend.createRepository();
+
+        model.executeCommand("branch -l");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of("* main"), last(commands).result().output());
+    }
+
+    @Test
+    void branchListFailsWhenNoRepositoryIsActive() {
+        model.executeCommand("branch -l");
+
+        assertEquals("error.repository.none", lastOutcome().messageKey());
+    }
+
+    @Test
+    void branchWithBothOptionsShowsTheUsage() {
+        backend.createRepository();
+
+        model.executeCommand("branch -l -s");
+
+        assertEquals("error.command.usage", lastOutcome().messageKey());
+        assertEquals(List.of("branch -l | -s | -d BRANCH"), lastOutcome().parameters());
+    }
+
+
+    @Test
+    void theSynopsesAreTheLinesPrintedByHelpAndNoCommandIsExecuted() {
+        List<String> synopses = model.commandSynopses();
+
+        assertTrue(synopses.contains("touch FILE..."));
+        assertTrue(commands.isEmpty());
+        model.executeCommand("help");
+        assertEquals(last(commands).result().output(), synopses);
+    }
+
+    @Test
+    void mergePublishesRepositoryChangedEventWhenSuccessful() {
+        backend.createRepository();
+        backend.addFiles(List.of("a.txt"));
+        backend.commit("init", List.of("a.txt"));
+        model.executeCommand("checkout -b dev");
+        backend.addFiles(List.of("b.txt"));
+        backend.commit("second", List.of("b.txt"));
+        model.executeCommand("checkout main");
+
+        List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
+        model.executeCommand("merge dev");
+
+        assertTrue(lastOutcome().success());
+        assertEquals("branch.merged", lastOutcome().messageKey());
+        assertEquals(List.of("dev"), lastOutcome().parameters());
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "main")), repositories);
+    }
+
+    @Test
+    void mergeShowsUsageOnWrongSyntax() {
+        backend.createRepository();
+
+        for (String line : new String[]{"merge", "merge dev extra"}) {
+            model.executeCommand(line);
+            assertEquals("error.command.usage", lastOutcome().messageKey());
+            assertEquals(List.of("merge BRANCH"), lastOutcome().parameters());
+        }
     }
 }

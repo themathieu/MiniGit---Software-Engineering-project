@@ -1,10 +1,12 @@
 package ch.supsi.minigit.frontend.view;
 
-import ch.supsi.minigit.frontend.model.event.ModelEventSource;
+import ch.supsi.minigit.frontend.observer.ObserverRegistry;
 
 // Observer side: every view subscribes to the model events it shows
 public interface DataView {
 
-    void subscribeTo(ModelEventSource events);
+    // a view that observes nothing (its widgets are directed by the WidgetDirector) keeps this default
+    default void subscribeTo(ObserverRegistry events) {
+    }
 
 }

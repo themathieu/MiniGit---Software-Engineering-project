@@ -8,4 +8,7 @@ public interface RepositoryOperations {
 
     OperationOutcome createRepository();
 
+    // creates the branch and switches to it (as checkout -b)
+    OperationOutcome createBranch(String branchName);
+
 }
