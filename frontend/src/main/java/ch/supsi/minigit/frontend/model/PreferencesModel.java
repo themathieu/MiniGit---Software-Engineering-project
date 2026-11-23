@@ -1,9 +1,10 @@
 package ch.supsi.minigit.frontend.model;
 
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.application.PreferencesApplication;
 import ch.supsi.minigit.backend.application.PreferencesInfo;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 
 import java.util.Objects;
@@ -26,7 +27,7 @@ public class PreferencesModel implements PreferencesEventHandler {
     @Override
     public OperationOutcome savePreferences(PreferencesInfo preferences) {
         OperationOutcome outcome = this.preferences.savePreferences(preferences);
-        this.events.publish(new OperationCompletedEvent(outcome));
+        this.events.fireEvent(new OperationCompletedEvent(this, outcome));
         return outcome;
     }
 }

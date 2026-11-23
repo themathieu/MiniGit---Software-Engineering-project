@@ -1,5 +1,9 @@
 package ch.supsi.minigit.frontend.model;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
+
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
@@ -11,8 +15,7 @@ import ch.supsi.minigit.backend.business.DefaultVersionControlService;
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.CommandExecutedEvent;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.model.event.AbstractEvent;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import ch.supsi.minigit.frontend.model.operation.CommandOperations;
@@ -54,22 +57,22 @@ class CommandModelTest {
         model.executeCommand("touch file1.txt file2.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, 
                 List.of("file1.txt", "file2.txt"), List.of("file1.txt", "file2.txt"))), files);
     }
 
     @Test
     void aCommandPublishesWhatChangedBeforeItsResult() {
         backend.createRepository();
-        List<ModelEvent> published = recordInOrder(events,
+        List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, CommandExecutedEvent.class);
 
         model.executeCommand("touch a.txt");
 
         assertEquals(List.of(
-                new RepositoryChangedEvent(true, "main"),
-                new FilesChangedEvent(List.of("a.txt"), List.of("a.txt")),
-                new CommandExecutedEvent(last(commands).result())), published);
+                new RepositoryChangedEvent(SOURCE, true, "main"),
+                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of("a.txt")),
+                new CommandExecutedEvent(SOURCE, last(commands).result())), published);
     }
 
     @Test
@@ -103,7 +106,7 @@ class CommandModelTest {
         model.executeCommand("rm a.txt c.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(List.of("b.txt"), List.of("b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of("b.txt"))), files);
     }
 
     @Test
@@ -198,7 +201,7 @@ class CommandModelTest {
         model.executeCommand("checkout -b dev");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new RepositoryChangedEvent(true, "dev")), repositories);
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "dev")), repositories);
     }
 
     @Test
@@ -210,7 +213,7 @@ class CommandModelTest {
         model.executeCommand("checkout main");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new RepositoryChangedEvent(true, "main")), repositories);
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "main")), repositories);
     }
 
     @Test
@@ -259,7 +262,7 @@ class CommandModelTest {
         model.executeCommand("commit -m \"first version\" a.txt b.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(List.of("a.txt", "b.txt"), List.of())), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("a.txt", "b.txt"), List.of())), files);
     }
 
     @Test
@@ -452,7 +455,7 @@ class CommandModelTest {
         assertTrue(lastOutcome().success());
         assertEquals("branch.merged", lastOutcome().messageKey());
         assertEquals(List.of("dev"), lastOutcome().parameters());
-        assertEquals(List.of(new RepositoryChangedEvent(true, "main")), repositories);
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "main")), repositories);
     }
 
     @Test

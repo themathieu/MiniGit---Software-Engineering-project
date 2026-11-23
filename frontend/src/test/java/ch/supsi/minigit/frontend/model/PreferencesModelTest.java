@@ -1,9 +1,12 @@
 package ch.supsi.minigit.frontend.model;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
+
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.application.PreferencesApplication;
 import ch.supsi.minigit.backend.application.PreferencesInfo;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +40,7 @@ class PreferencesModelTest {
         OperationOutcome outcome = model.savePreferences(chosen);
 
         assertSame(saved, outcome);
-        assertEquals(List.of(new OperationCompletedEvent(saved)), outcomes);
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, saved)), outcomes);
     }
 
     @Test
@@ -49,7 +52,7 @@ class PreferencesModelTest {
 
         model.savePreferences(chosen);
 
-        assertEquals(List.of(new OperationCompletedEvent(error)), outcomes);
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, error)), outcomes);
     }
 
     @Test

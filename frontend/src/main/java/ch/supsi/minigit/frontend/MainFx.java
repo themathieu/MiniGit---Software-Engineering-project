@@ -1,5 +1,7 @@
 package ch.supsi.minigit.frontend;
 
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.*;
 import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
 import ch.supsi.minigit.backend.business.DefaultFileService;
@@ -30,7 +32,6 @@ import javafx.stage.Stage;
 import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.FileModel;
 import ch.supsi.minigit.frontend.model.RepositoryModel;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 
 import java.util.function.*;
 
@@ -119,7 +120,16 @@ public class MainFx extends Application {
         this.textEditorView = new TextEditorViewFxml(commands);
         this.userFeedbackView = new UserFeedbackViewFxml(messages);
 
-        // OBSERVERS: every view subscribes to the model events it shows
+        // MEDIATOR: enables and disables the widgets of the views that have user actions
+        WidgetDirector widgetDirector = new WidgetDirector(List.of(
+                this.menuBarView,
+                this.toolBarView,
+                this.commandLineView,
+                this.fileManagerView,
+                this.textEditorView
+        ));
+
+        // OBSERVERS: every view (and the widget director) subscribes to the model events it shows
         List.of(
                 this.menuBarView,
                 this.toolBarView,
@@ -128,7 +138,8 @@ public class MainFx extends Application {
                 this.fileManagerView,
                 this.currentFileView,
                 this.textEditorView,
-                this.userFeedbackView
+                this.userFeedbackView,
+                widgetDirector
         ).forEach(view -> view.subscribeTo(events));
 
 

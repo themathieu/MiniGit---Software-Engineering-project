@@ -4,8 +4,8 @@ import ch.supsi.minigit.backend.application.CommandResult;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.frontend.i18n.CommandFeedback;
 import ch.supsi.minigit.frontend.model.event.CommandExecutedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
+import ch.supsi.minigit.frontend.observer.ObserverRegistry;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
@@ -56,9 +56,17 @@ public class UserFeedbackViewFxml implements UncontrolledFxView {
     }
 
     @Override
-    public void subscribeTo(ModelEventSource events) {
-        events.subscribe(OperationCompletedEvent.class, event -> this.showOutcome(event.outcome()));
-        events.subscribe(CommandExecutedEvent.class, event -> this.showCommandResult(event.result()));
+    public void subscribeTo(ObserverRegistry events) {
+        events.addObserver(this::onOperationCompleted, OperationCompletedEvent.class);
+        events.addObserver(this::onCommandExecuted, CommandExecutedEvent.class);
+    }
+
+    private void onOperationCompleted(OperationCompletedEvent event) {
+        this.showOutcome(event.outcome());
+    }
+
+    private void onCommandExecuted(CommandExecutedEvent event) {
+        this.showCommandResult(event.result());
     }
 
     private void showOutcome(OperationOutcome outcome) {
