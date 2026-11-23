@@ -1,5 +1,9 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
+
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
@@ -8,8 +12,7 @@ import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.model.event.AbstractEvent;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import org.junit.jupiter.api.Test;
@@ -37,14 +40,14 @@ class DefaultRepositoryOperationsTest {
     @Test
     void createRepositoryPublishesTheNewStateAndReturnsTheOutcome() {
         RepositoryOperations operations = operationsWith(realBackend());
-        List<ModelEvent> published = recordInOrder(events,
+        List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
         OperationOutcome outcome = operations.createRepository();
 
         assertTrue(outcome.success());
         assertEquals("repository.created", outcome.messageKey());
-        assertEquals(List.of(new RepositoryChangedEvent(true, "main"), new FilesChangedEvent(List.of())), published);
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "main"), new FilesChangedEvent(SOURCE, List.of())), published);
     }
 
     // mock: a backend that refuses the creation is hard to reproduce with the real one
@@ -54,7 +57,7 @@ class DefaultRepositoryOperationsTest {
         MiniGitApplication backend = mock(MiniGitApplication.class);
         when(backend.createRepository()).thenReturn(error);
         RepositoryOperations operations = operationsWith(backend);
-        List<ModelEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+        List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
 
         assertSame(error, operations.createRepository());
         assertTrue(published.isEmpty());
@@ -73,21 +76,21 @@ class DefaultRepositoryOperationsTest {
     void createBranchPublishesTheNewStateAndReturnsTheOutcome() {
         RepositoryOperations operations = operationsWith(realBackend());
         operations.createRepository();
-        List<ModelEvent> published = recordInOrder(events,
+        List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
         OperationOutcome outcome = operations.createBranch("dev");
 
         assertTrue(outcome.success());
         assertEquals("branch.created", outcome.messageKey());
-        assertEquals(List.of(new RepositoryChangedEvent(true, "dev"), new FilesChangedEvent(List.of())), published);
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "dev"), new FilesChangedEvent(SOURCE, List.of())), published);
     }
 
     @Test
     void aRefusedBranchCreationPublishesNothing() {
         RepositoryOperations operations = operationsWith(realBackend());
         operations.createRepository();
-        List<ModelEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+        List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
 
         OperationOutcome outcome = operations.createBranch("main");
 

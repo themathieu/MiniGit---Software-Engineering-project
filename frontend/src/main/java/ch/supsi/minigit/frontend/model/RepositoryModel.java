@@ -1,7 +1,8 @@
 package ch.supsi.minigit.frontend.model;
 
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.OperationOutcome;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
 
@@ -21,14 +22,14 @@ public class RepositoryModel implements RepositoryEventHandler, ApplicationEvent
     @Override
     public OperationOutcome createRepository() {
         OperationOutcome outcome = this.repositories.createRepository();
-        this.events.publish(new OperationCompletedEvent(outcome));
+        this.events.fireEvent(new OperationCompletedEvent(this, outcome));
         return outcome;
     }
 
     @Override
     public OperationOutcome createBranch(String branchName) {
         OperationOutcome outcome = this.repositories.createBranch(branchName);
-        this.events.publish(new OperationCompletedEvent(outcome));
+        this.events.fireEvent(new OperationCompletedEvent(this, outcome));
         return outcome;
     }
 

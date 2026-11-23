@@ -2,8 +2,8 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
-import ch.supsi.minigit.frontend.model.event.ModelEventSource;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import ch.supsi.minigit.frontend.observer.ObserverRegistry;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -52,10 +52,13 @@ public class CommandLineViewFxml implements ControlledFxView {
     }
 
     @Override
-    public void subscribeTo(ModelEventSource events) {
+    public void subscribeTo(ObserverRegistry events) {
         // the text field and the button inherit the state of their container
-        events.subscribe(RepositoryChangedEvent.class,
-                event -> this.commandLineContainerPane.setDisable(!event.active()));
+        events.addObserver(this::onRepositoryChanged, RepositoryChangedEvent.class);
+    }
+
+    private void onRepositoryChanged(RepositoryChangedEvent event) {
+        this.commandLineContainerPane.setDisable(!event.active());
     }
 
 }

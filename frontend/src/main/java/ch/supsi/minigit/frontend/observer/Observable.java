@@ -17,7 +17,7 @@ public abstract class Observable implements ObserverRegistry {
 
         // an abstract class or an interface is never the getClass() of an event: the observer would never be notified
         if (eventClass.isInterface() || Modifier.isAbstract(eventClass.getModifiers())) {
-            throw new IllegalArgumentException("cannot observer a non-concrete event type: " + eventClass.getName());
+            throw new IllegalArgumentException("cannot observe a non-concrete event type: " + eventClass.getName());
         }
 
         List<EventObserver<? extends AbstractEvent>> registered = this.observers.computeIfAbsent(eventClass, key -> new ArrayList<>());

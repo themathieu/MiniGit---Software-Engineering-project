@@ -1,5 +1,7 @@
 package ch.supsi.minigit.frontend;
 
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.*;
 import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
 import ch.supsi.minigit.backend.business.DefaultFileService;
@@ -30,7 +32,6 @@ import javafx.stage.Stage;
 import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.FileModel;
 import ch.supsi.minigit.frontend.model.RepositoryModel;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 
 import java.util.function.*;
 

@@ -2,7 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.model.event.CurrentFileChangedEvent;
 import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventSource;
+import ch.supsi.minigit.frontend.observer.ObserverRegistry;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -30,11 +30,17 @@ public class CurrentFileViewFxml implements UncontrolledFxView {
     }
 
     @Override
-    public void subscribeTo(ModelEventSource events) {
-        events.subscribe(CurrentFileChangedEvent.class,
-                event -> this.currentFileName.setText(event.fileName()));
-        events.subscribe(EditorStateChangedEvent.class,
-                event -> this.currentFileName.setText(event.pendingEdits() ? event.fileName() + " *" : event.fileName()));
+    public void subscribeTo(ObserverRegistry events) {
+        events.addObserver(this::onCurrentFileChanged, CurrentFileChangedEvent.class);
+        events.addObserver(this::onEditorStateChanged, EditorStateChangedEvent.class);
+    }
+
+    private void onCurrentFileChanged(CurrentFileChangedEvent event) {
+        this.currentFileName.setText(event.fileName());
+    }
+
+    private void onEditorStateChanged(EditorStateChangedEvent event) {
+        this.currentFileName.setText(event.pendingEdits() ? event.fileName() + " *" : event.fileName());
     }
 
 }

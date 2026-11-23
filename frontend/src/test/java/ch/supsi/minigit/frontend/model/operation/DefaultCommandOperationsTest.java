@@ -1,5 +1,9 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
+
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.CommandResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
@@ -11,8 +15,7 @@ import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.model.event.AbstractEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +36,7 @@ class DefaultCommandOperationsTest {
     // wired as in MainFx: the interpreter of the backend on the real in-memory backend
     private final CommandOperations operations =
             new DefaultCommandOperations(BuiltInCommands.interpreter(backend), state);
-    private final List<ModelEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+    private final List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
 
     @Test
     void aCommandThatChangesTheStatePublishesTheNewStateAndReturnsTheResult() {
@@ -43,8 +46,8 @@ class DefaultCommandOperationsTest {
 
         assertTrue(result.outcome().success());
         assertEquals(List.of(
-                new RepositoryChangedEvent(true, "main"),
-                new FilesChangedEvent(List.of("a.txt"), List.of("a.txt"))), published);
+                new RepositoryChangedEvent(SOURCE, true, "main"),
+                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of("a.txt"))), published);
     }
 
     @Test

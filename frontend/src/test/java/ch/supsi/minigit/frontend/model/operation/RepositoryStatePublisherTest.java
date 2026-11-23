@@ -1,5 +1,9 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
+
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.business.DefaultFileService;
@@ -7,8 +11,7 @@ import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
+import ch.supsi.minigit.frontend.model.event.AbstractEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import org.junit.jupiter.api.Test;
 
@@ -34,8 +37,8 @@ class RepositoryStatePublisherTest {
 
         state.publishAll();
 
-        assertEquals(List.of(new RepositoryChangedEvent(false, "")), repositories);
-        assertEquals(List.of(new FilesChangedEvent(List.of())), files);
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, false, "")), repositories);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of())), files);
     }
 
     @Test
@@ -45,17 +48,17 @@ class RepositoryStatePublisherTest {
 
         state.publishAll();
 
-        assertEquals(List.of(new RepositoryChangedEvent(true, "main")), repositories);
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "main")), repositories);
     }
 
     @Test
     void publishAllPublishesTheRepositoryBeforeItsFiles() {
         backend.createRepository();
-        List<ModelEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+        List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
 
         state.publishAll();
 
-        assertEquals(List.of(new RepositoryChangedEvent(true, "main"), new FilesChangedEvent(List.of())), published);
+        assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "main"), new FilesChangedEvent(SOURCE, List.of())), published);
     }
 
     @Test
@@ -67,7 +70,7 @@ class RepositoryStatePublisherTest {
 
         state.publishFiles();
 
-        assertEquals(List.of(new FilesChangedEvent(
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, 
                 List.of("a.txt", "b.txt"), List.of("a.txt", "b.txt"))), files);
         assertTrue(repositories.isEmpty());
     }
@@ -81,7 +84,7 @@ class RepositoryStatePublisherTest {
 
         state.publishFiles();
 
-        assertEquals(List.of(new FilesChangedEvent(
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, 
                 List.of("a.txt", "b.txt"),
                 List.of("b.txt"))), files);
     }

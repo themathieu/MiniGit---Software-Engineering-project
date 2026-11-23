@@ -1,7 +1,8 @@
 package ch.supsi.minigit.frontend.model;
 
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+
 import ch.supsi.minigit.frontend.model.event.CommandExecutedEvent;
-import ch.supsi.minigit.frontend.model.event.ModelEventPublisher;
 import ch.supsi.minigit.frontend.model.operation.CommandOperations;
 
 import java.util.List;
@@ -22,7 +23,7 @@ public class CommandModel implements CommandEventHandler {
     @Override
     public void executeCommand(String command) {
         this.operations.execute(command)
-                .ifPresent(result -> this.events.publish(new CommandExecutedEvent(result)));
+                .ifPresent(result -> this.events.fireEvent(new CommandExecutedEvent(this, result)));
     }
 
     @Override
