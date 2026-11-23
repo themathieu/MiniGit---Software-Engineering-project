@@ -13,6 +13,12 @@ public class BranchTest {
     private static final Instant T1 = Instant.parse("2026-11-07T11:00:00Z");
     private static final Instant T2 = Instant.parse("2026-11-07T12:00:00Z");
 
+    private static final Instant MERGE_TIME = Instant.parse("2026-11-07T13:00:00Z");
+
+    private static Commit merge(Branch branch, Branch other) throws DomainException {
+        return branch.merge(other, "merge", MERGE_TIME);
+    }
+
     @Test
     void constructorKeepsTheName() throws Exception {
         assertEquals("dev", new Branch("dev").getName());
@@ -609,7 +615,7 @@ public class BranchTest {
     @Test
     void mergeRejectsNullBranch() throws DomainException {
         Branch branch = new Branch("main");
-        assertThrows(NullPointerException.class, () -> branch.merge(null));
+        assertThrows(NullPointerException.class, () -> merge(branch,null));
     }
 
     @Test
@@ -617,7 +623,7 @@ public class BranchTest {
         Branch main = branchWith("a.txt");
         Branch dev = new Branch("dev");
 
-        DomainException e = assertThrows(DomainException.class, () -> main.merge(dev));
+        DomainException e = assertThrows(DomainException.class, () -> merge(main,dev));
         assertEquals(Branch.UNCOMMITTED_CHANGES_KEY, e.getMessageKey());
         assertEquals(List.of("main"), e.getParameters());
     }
@@ -627,7 +633,7 @@ public class BranchTest {
         Branch main = new Branch("main");
         Branch dev = branchNamedWith("dev", "a.txt");
 
-        DomainException e = assertThrows(DomainException.class, () -> main.merge(dev));
+        DomainException e = assertThrows(DomainException.class, () -> merge(main,dev));
         assertEquals(Branch.UNCOMMITTED_CHANGES_KEY, e.getMessageKey());
         assertEquals(List.of("dev"), e.getParameters());
     }
@@ -637,7 +643,7 @@ public class BranchTest {
         Branch main = branchWith("a.txt");
         main.commit("initial", List.of("a.txt"), T0);
 
-        DomainException e = assertThrows(DomainException.class, () -> main.merge(main));
+        DomainException e = assertThrows(DomainException.class, () -> merge(main,main));
         assertEquals(Branch.MERGE_SAME_BRANCH_KEY, e.getMessageKey());
         assertEquals(List.of("main"), e.getParameters());
     }
@@ -650,7 +656,7 @@ public class BranchTest {
         Branch duplicate = branchNamedWith("main", "a.txt");
         duplicate.commit("initial", List.of("a.txt"), T0);
 
-        DomainException e = assertThrows(DomainException.class, () -> main.merge(duplicate));
+        DomainException e = assertThrows(DomainException.class, () -> merge(main,duplicate));
         assertEquals(Branch.MERGE_SAME_BRANCH_KEY, e.getMessageKey());
         assertEquals(List.of("main"), e.getParameters());
     }
@@ -663,7 +669,7 @@ public class BranchTest {
         Branch dev = branchNamedWith("dev", "b.txt");
         dev.commit("c2", List.of("b.txt"), T1);
 
-        main.merge(dev);
+        merge(main,dev);
 
         assertEquals(2, main.getFiles().size());
         assertTrue(main.containsFile("a.txt"));
@@ -687,7 +693,7 @@ public class BranchTest {
         dev.findFile("a.txt").orElseThrow().setContent("version 2 on dev");
         dev.commit("c2", List.of("a.txt"), T1);
 
-        main.merge(dev);
+        merge(main,dev);
 
         assertEquals("version 2 on main", main.findFile("a.txt").orElseThrow().getContent());
         assertEquals(T2, main.findFile("a.txt").orElseThrow().getLastCommitDate().orElseThrow());
@@ -705,7 +711,7 @@ public class BranchTest {
         dev.findFile("a.txt").orElseThrow().setContent("version 2 on dev");
         dev.commit("c2", List.of("a.txt"), T2);
 
-        main.merge(dev);
+        merge(main,dev);
 
         assertEquals("version 2 on dev", main.findFile("a.txt").orElseThrow().getContent());
         assertEquals(T2, main.findFile("a.txt").orElseThrow().getLastCommitDate().orElseThrow());
@@ -723,7 +729,7 @@ public class BranchTest {
         dev.removeFile("a.txt");
         dev.commit("remove a", List.of("a.txt"), T2);
 
-        main.merge(dev);
+        merge(main,dev);
 
         assertFalse(main.containsFile("a.txt"));
         assertTrue(main.findFile("a.txt").isPresent());
@@ -744,7 +750,7 @@ public class BranchTest {
         dev.removeFile("a.txt");
         dev.commit("remove a", List.of("a.txt"), T1);
 
-        main.merge(dev);
+        merge(main,dev);
 
         assertTrue(main.containsFile("a.txt"));
         TextFile file = main.findFile("a.txt").orElseThrow();
@@ -765,7 +771,7 @@ public class BranchTest {
         dev.findFile("a.txt").orElseThrow().setContent("modified on dev");
         dev.commit("dev commit", List.of("a.txt"), T2);
 
-        main.merge(dev);
+        merge(main,dev);
 
         assertTrue(main.containsFile("a.txt"));
         TextFile file = main.findFile("a.txt").orElseThrow();
@@ -783,7 +789,7 @@ public class BranchTest {
         Branch dev = branchNamedWith("dev", "a.txt");
         dev.commit("c1", List.of("a.txt"), T1);
 
-        main.merge(dev);
+        merge(main,dev);
 
         assertSame(mainFile, main.findFile("a.txt").orElseThrow());
     }

@@ -92,7 +92,7 @@ public class MainFx extends Application {
         commands.put("newRepositoryCommand", new NewRepositoryCommand(repositoryController));
 
         commands.put("newFileCommand", new NewFileCommand(fileController, getNewFileDialog(messages)));
-        commands.put("newBranchCommnand", new NewBranchCommand(repositoryController, getNewBranchDialog(messages)));
+        commands.put("newBranchCommand", new NewBranchCommand(repositoryController, getNewBranchDialog(messages)));
 
         Predicate<String> deleteConfirmation = getDeleteConfirmation(messages);
         commands.put("deleteFileCommand", new DeleteFileCommand(fileController, deleteConfirmation));

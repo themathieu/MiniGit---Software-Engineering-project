@@ -19,7 +19,7 @@ public final class Branch {
     public static final String NO_FILES_TO_COMMIT_KEY = "error.commit.files.none";
     public static final String NOTHING_TO_COMMIT_KEY = "error.file.nothing.to.commit";
     public static final String UNCOMMITTED_CHANGES_KEY = "error.branch.uncommitted.changes";
-    public static final String MERGE_SAME_BRANCH_KEY = "error.branch.sameBranch";
+    public static final String MERGE_SAME_BRANCH_KEY = "error.branch.merge.same";
 
 
     public Branch(String name) throws DomainException {
@@ -228,8 +228,5 @@ public final class Branch {
         return commit;
     }
 
-    public Commit merge(Branch other) throws DomainException {
-        Objects.requireNonNull(other, "other branch cannot be null");
-        return merge(other, "Merge branch " + other.getName(), Instant.now());
-    }
+
 }

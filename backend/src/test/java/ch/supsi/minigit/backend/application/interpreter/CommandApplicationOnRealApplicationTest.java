@@ -9,6 +9,7 @@ import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
 import ch.supsi.minigit.backend.business.RepositoryService;
+import ch.supsi.minigit.backend.business.model.Branch;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -265,8 +266,7 @@ class CommandApplicationOnRealApplicationTest {
         application.createRepository();
         run("checkout -b dev");
 
-        assertEquals("error.branch.sameBranch", run("merge dev").outcome().messageKey());
-        assertEquals("error.branch.unknown", run("merge nope").outcome().messageKey());
+        assertEquals(Branch.MERGE_SAME_BRANCH_KEY, run("merge dev").outcome().messageKey());        assertEquals("error.branch.unknown", run("merge nope").outcome().messageKey());
 
         application.addFiles("dirty.txt");
         assertEquals("error.branch.uncommitted.changes", run("merge main").outcome().messageKey());
