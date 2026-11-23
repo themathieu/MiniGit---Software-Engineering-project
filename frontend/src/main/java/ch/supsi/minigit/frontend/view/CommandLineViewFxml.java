@@ -2,8 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
-import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
-import ch.supsi.minigit.frontend.observer.ObserverRegistry;
+import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -11,6 +10,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 
+import java.util.List;
 import java.util.Map;
 
 public class CommandLineViewFxml implements ControlledFxView {
@@ -51,14 +51,10 @@ public class CommandLineViewFxml implements ControlledFxView {
         return this.commandLineContainerPane;
     }
 
+    // the text field and the button inherit the state of their container
     @Override
-    public void subscribeTo(ObserverRegistry events) {
-        // the text field and the button inherit the state of their container
-        events.addObserver(this::onRepositoryChanged, RepositoryChangedEvent.class);
-    }
-
-    private void onRepositoryChanged(RepositoryChangedEvent event) {
-        this.commandLineContainerPane.setDisable(!event.active());
+    public List<BooleanProperty> repositoryWidgets() {
+        return List.of(this.commandLineContainerPane.disableProperty());
     }
 
 }

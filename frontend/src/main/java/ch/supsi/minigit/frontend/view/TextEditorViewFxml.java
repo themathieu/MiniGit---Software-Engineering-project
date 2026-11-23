@@ -4,13 +4,14 @@ import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.EditContentCommand;
 import ch.supsi.minigit.frontend.model.event.CurrentFileChangedEvent;
 import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
-import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import ch.supsi.minigit.frontend.observer.ObserverRegistry;
+import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 
+import java.util.List;
 import java.util.Map;
 
 public class TextEditorViewFxml implements ControlledFxView {
@@ -54,13 +55,13 @@ public class TextEditorViewFxml implements ControlledFxView {
 
     @Override
     public void subscribeTo(ObserverRegistry events) {
-        events.addObserver(this::onRepositoryChanged, RepositoryChangedEvent.class);
         events.addObserver(this::onCurrentFileChanged, CurrentFileChangedEvent.class);
         events.addObserver(this::onEditorStateChanged, EditorStateChangedEvent.class);
     }
 
-    private void onRepositoryChanged(RepositoryChangedEvent event) {
-        this.textEditorContainerPane.setDisable(!event.active());
+    @Override
+    public List<BooleanProperty> repositoryWidgets() {
+        return List.of(this.textEditorContainerPane.disableProperty());
     }
 
     private void onCurrentFileChanged(CurrentFileChangedEvent event) {

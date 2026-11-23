@@ -2,9 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
-import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
-import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
-import ch.supsi.minigit.frontend.observer.ObserverRegistry;
+import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Menu;
@@ -90,25 +88,17 @@ public class MenuBarViewFxml implements ControlledFxView {
     }
 
     // the menu items that make sense only with an active repository
-    private List<MenuItem> repositoryMenuItems() {
-        // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchMenuItem, newFileMenuItem, editFileMenuItem, deleteFileMenuItem);
-    }
-
     @Override
-    public void subscribeTo(ObserverRegistry events) {
-        events.addObserver(this::onRepositoryChanged, RepositoryChangedEvent.class);
-        events.addObserver(this::onEditorStateChanged, EditorStateChangedEvent.class);
-    }
-
-    private void onRepositoryChanged(RepositoryChangedEvent event) {
-        this.repositoryMenuItems().forEach(item -> item.setDisable(!event.active()));
+    public List<BooleanProperty> repositoryWidgets() {
+        // save repository / save as stay disabled until the persistence features exist
+        return List.of(newBranchMenuItem.disableProperty(), newFileMenuItem.disableProperty(),
+                editFileMenuItem.disableProperty(), deleteFileMenuItem.disableProperty());
     }
 
     // save and reset are not repository items: they are enabled only while the shown file has unsaved edits
-    private void onEditorStateChanged(EditorStateChangedEvent event) {
-        this.saveFileMenuItem.setDisable(!event.pendingEdits());
-        this.resetFileMenuItem.setDisable(!event.pendingEdits());
+    @Override
+    public List<BooleanProperty> pendingEditsWidgets() {
+        return List.of(saveFileMenuItem.disableProperty(), resetFileMenuItem.disableProperty());
     }
 
 }

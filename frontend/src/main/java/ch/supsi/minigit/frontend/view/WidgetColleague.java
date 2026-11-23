@@ -1,0 +1,18 @@
+package ch.supsi.minigit.frontend.view;
+
+import javafx.beans.property.BooleanProperty;
+
+import java.util.List;
+
+// a view whose widgets are enabled and disabled by the WidgetDirector (Mediator patter)
+// the view only says which widgets it has, the director knows when they are enabled
+public interface WidgetColleague {
+
+    // the disable property of the widgets that make sense only with an active repository
+    List<BooleanProperty> repositoryWidgets();
+
+    // the disable property of the widgets enabled only while the shown file has unsaved edits
+    default List<BooleanProperty> pendingEditsWidgets() {
+        return List.of();
+    }
+}

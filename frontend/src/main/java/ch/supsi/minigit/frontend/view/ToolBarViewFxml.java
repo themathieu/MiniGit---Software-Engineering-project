@@ -2,9 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
-import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
-import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
-import ch.supsi.minigit.frontend.observer.ObserverRegistry;
+import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -70,25 +68,17 @@ public class ToolBarViewFxml implements ControlledFxView {
     }
 
     // the buttons that make sense only with an active repository
-    private List<Button> repositoryButtons() {
-        // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchButton, newFileButton, editFileButton, deleteFileButton);
-    }
-
     @Override
-    public void subscribeTo(ObserverRegistry events) {
-        events.addObserver(this::onRepositoryChanged, RepositoryChangedEvent.class);
-        events.addObserver(this::onEditorStateChanged, EditorStateChangedEvent.class);
-    }
-
-    private void onRepositoryChanged(RepositoryChangedEvent event) {
-        this.repositoryButtons().forEach(button -> button.setDisable(!event.active()));
+    public List<BooleanProperty> repositoryWidgets() {
+        // save repository / save as stay disabled until the persistence features exist
+        return List.of(newBranchButton.disableProperty(), newFileButton.disableProperty(),
+                editFileButton.disableProperty(), deleteFileButton.disableProperty());
     }
 
     // save and reset are not repository buttons: they are enabled only while the shown file has unsaved edits
-    private void onEditorStateChanged(EditorStateChangedEvent event) {
-        this.saveFileButton.setDisable(!event.pendingEdits());
-        this.resetButton.setDisable(!event.pendingEdits());
+    @Override
+    public List<BooleanProperty> pendingEditsWidgets() {
+        return List.of(saveFileButton.disableProperty(), resetButton.disableProperty());
     }
 
 }

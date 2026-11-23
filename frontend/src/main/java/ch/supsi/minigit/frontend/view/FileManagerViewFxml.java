@@ -5,6 +5,7 @@ import ch.supsi.minigit.frontend.command.DeleteFileCommand;
 import ch.supsi.minigit.frontend.command.SelectFileCommand;
 import ch.supsi.minigit.frontend.model.event.*;
 import ch.supsi.minigit.frontend.observer.ObserverRegistry;
+import javafx.beans.property.BooleanProperty;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -129,23 +130,23 @@ public class FileManagerViewFxml implements ControlledFxView {
 
     @Override
     public void subscribeTo(ObserverRegistry events) {
-        events.addObserver(this::onRepositoryChanged, RepositoryChangedEvent.class);
         events.addObserver(this::onFilesChanged, FilesChangedEvent.class);
-        events.addObserver(this::onEditorStateChanged, EditorStateChangedEvent.class);
         events.addObserver(this::onFileSelectionRejected, FileSelectionRejectedEvent.class);
     }
 
-    private void onRepositoryChanged(RepositoryChangedEvent event) {
-        this.fileManagerView.setDisable(!event.active());
+    @Override
+    public List<BooleanProperty> repositoryWidgets() {
+        return List.of(this.fileManagerView.disableProperty());
+    }
+
+    // the context menu items Save and Reset: enabled only while the shown file has unsaved edits
+    @Override
+    public List<BooleanProperty> pendingEditsWidgets() {
+        return List.of(this.saveMenuItem.disableProperty(), this.resetMenuItem.disableProperty());
     }
 
     private void onFilesChanged(FilesChangedEvent event) {
         this.showFiles(event.fileNames(), event.uncommittedFileNames());
-    }
-
-    private void onEditorStateChanged(EditorStateChangedEvent event) {
-        this.saveMenuItem.setDisable(!event.pendingEdits());
-        this.resetMenuItem.setDisable(!event.pendingEdits());
     }
 
     private void onFileSelectionRejected(FileSelectionRejectedEvent event) {
