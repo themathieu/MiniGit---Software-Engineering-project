@@ -71,8 +71,13 @@ public class ToolBarViewFxml implements ControlledFxView {
     @Override
     public List<BooleanProperty> repositoryWidgets() {
         // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchButton.disableProperty(), newFileButton.disableProperty(),
-                editFileButton.disableProperty(), deleteFileButton.disableProperty());
+        return List.of(newBranchButton.disableProperty(), newFileButton.disableProperty());
+    }
+
+    // edit and delete file need a file in the current branch, not only a repository
+    @Override
+    public List<BooleanProperty> fileWidgets() {
+        return List.of(editFileButton.disableProperty(), deleteFileButton.disableProperty());
     }
 
     // save and reset are not repository buttons: they are enabled only while the shown file has unsaved edits

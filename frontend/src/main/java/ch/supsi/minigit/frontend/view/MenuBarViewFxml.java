@@ -91,8 +91,13 @@ public class MenuBarViewFxml implements ControlledFxView {
     @Override
     public List<BooleanProperty> repositoryWidgets() {
         // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchMenuItem.disableProperty(), newFileMenuItem.disableProperty(),
-                editFileMenuItem.disableProperty(), deleteFileMenuItem.disableProperty());
+        return List.of(newBranchMenuItem.disableProperty(), newFileMenuItem.disableProperty());
+    }
+
+    // edit and delete file need a file in the current branch, not only a repository
+    @Override
+    public List<BooleanProperty> fileWidgets() {
+        return List.of(editFileMenuItem.disableProperty(), deleteFileMenuItem.disableProperty());
     }
 
     // save and reset are not repository items: they are enabled only while the shown file has unsaved edits

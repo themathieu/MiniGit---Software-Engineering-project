@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.model.event.EditorState;
 import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
+import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 import javafx.beans.property.BooleanProperty;
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class WidgetDirectorTest {
 
     private record FakeColleague(List<BooleanProperty> repositoryWidgets,
+                                 List<BooleanProperty> fileWidgets,
                                  List<BooleanProperty> pendingEditsWidgets) implements WidgetColleague {
     }
 
@@ -27,13 +29,14 @@ class WidgetDirectorTest {
     private final ModelEventPublisher events = new ModelEventPublisher();
 
     private final BooleanProperty menuNewFile = disabledWidget();
+    private final BooleanProperty menuEdit = disabledWidget();
     private final BooleanProperty menuSave = disabledWidget();
     private final BooleanProperty fileListDisabled = disabledWidget();
     private final BooleanProperty contextSave = disabledWidget();
     private final BooleanProperty editorDisabled = disabledWidget();
 
-    private final WidgetColleague menu = new FakeColleague(List.of(menuNewFile), List.of(menuSave));
-    private final WidgetColleague fileList = new FakeColleague(List.of(fileListDisabled), List.of(contextSave));
+    private final WidgetColleague menu = new FakeColleague(List.of(menuNewFile), List.of(menuEdit), List.of(menuSave));
+    private final WidgetColleague fileList = new FakeColleague(List.of(fileListDisabled), List.of(), List.of(contextSave));
     // a colleague that has only repository widgets keeps the default (no widgets for the pending edits)
     private final WidgetColleague editor = new WidgetColleague() {
         @Override
@@ -69,6 +72,41 @@ class WidgetDirectorTest {
         assertTrue(menuNewFile.get());
         assertTrue(fileListDisabled.get());
         assertTrue(editorDisabled.get());
+    }
+
+    @Test
+    void theRepositoryAloneDoesNotEnableTheFileWidgets() {
+        director();
+
+        events.fireEvent(new RepositoryChangedEvent(SOURCE, true, "main"));
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of()));
+
+        assertTrue(menuEdit.get());
+    }
+
+    @Test
+    void aFileEnablesTheFileWidgetsAndRemovingTheLastOneDisablesThemAgain() {
+        director();
+
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt")));
+        assertFalse(menuEdit.get());
+
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt", "b.txt")));
+        assertFalse(menuEdit.get());
+
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of()));
+        assertTrue(menuEdit.get());
+    }
+
+    @Test
+    void theFilesDoNotTouchTheOtherWidgets() {
+        director();
+
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt")));
+
+        assertTrue(menuNewFile.get());
+        assertTrue(menuSave.get());
+        assertTrue(contextSave.get());
     }
 
     @Test

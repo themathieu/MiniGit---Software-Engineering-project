@@ -1,6 +1,7 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
+import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import ch.supsi.minigit.frontend.observer.ObserverRegistry;
 import javafx.beans.property.BooleanProperty;
@@ -20,12 +21,18 @@ public class WidgetDirector implements DataView {
     @Override
     public void subscribeTo(ObserverRegistry events) {
         events.addObserver(this::onRepositoryChanged, RepositoryChangedEvent.class);
+        events.addObserver(this::onFilesChanged, FilesChangedEvent.class);
         events.addObserver(this::onEditorStateChanged, EditorStateChangedEvent.class);
     }
 
     // the repository widgets follow the active repository
     private void onRepositoryChanged(RepositoryChangedEvent event) {
         this.colleagues.forEach(colleague -> disableAll(colleague.repositoryWidgets(), !event.active()));
+    }
+
+    // edit and delete file are enabled only while the current branch has at least one file
+    private void onFilesChanged(FilesChangedEvent event) {
+        this.colleagues.forEach(colleague -> disableAll(colleague.fileWidgets(), event.fileNames().isEmpty()));
     }
 
     // save and reset are enabled only while the shown file has unsaved edits
