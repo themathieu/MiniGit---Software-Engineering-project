@@ -12,6 +12,10 @@ import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.application.PendingChange;
 import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.application.CommandApplicationImpl;
+import ch.supsi.minigit.backend.business.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.FileService;
+import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -49,7 +53,7 @@ class DefaultCommandOperationsTest {
         assertTrue(result.outcome().success());
         assertEquals(List.of(
                 new RepositoryChangedEvent(SOURCE, true, "main"),
-                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of(new PendingFile("a.txt", PendingChange.NEW)))), published);
+                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of("a.txt"))), published);
     }
 
     @Test

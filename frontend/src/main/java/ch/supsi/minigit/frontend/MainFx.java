@@ -3,7 +3,7 @@ package ch.supsi.minigit.frontend;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import ch.supsi.minigit.backend.application.*;
-import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.interpreter.BuiltInCommands;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultPreferencesService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
@@ -29,6 +29,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.scene.Node;
 import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.FileModel;
 import ch.supsi.minigit.frontend.model.RepositoryModel;
@@ -74,7 +75,7 @@ public class MainFx extends Application {
         FileOperations fileOperations = new DefaultFileOperations(backend, repositoryState);
 
         // COMMAND INTERPRETER: lives in the backend (shared with the CLI), its handlers use the backend facade
-        CommandApplication interpreter = BuiltInCommands.interpreter(backend);
+        CommandApplication interpreter = new CommandApplicationImpl(BuiltInCommands.interpreter(fileService, versionControlService));
         CommandOperations commandOperations = new DefaultCommandOperations(interpreter, repositoryState);
 
         RepositoryModel repositoryModel = new RepositoryModel(repositoryOperations, events);
@@ -143,8 +144,18 @@ public class MainFx extends Application {
         ).forEach(view -> view.subscribeTo(events));
 
 
+    }
 
 
+    private static void setIds(Dialog<?> dialog, String id) {
+        DialogPane pane = dialog.getDialogPane();
+        pane.setId(id);
+        for (ButtonType type : pane.getButtonTypes()) {
+            Node button = pane.lookupButton(type);
+            if (button != null) {
+                button.setId(id + (type.getButtonData().isCancelButton() ? "CancelButton" : "OkButton"));
+            }
+        }
     }
 
     private static Predicate<String> getDeleteConfirmation(MessageProvider messages) {
@@ -153,6 +164,7 @@ public class MainFx extends Application {
             dialog.setTitle(messages.message("dialog.file.delete.title"));
             dialog.setHeaderText(messages.message("dialog.file.delete.header", List.of(fileName)));
             dialog.setContentText(messages.message("dialog.file.delete.content"));
+            setIds(dialog, "deleteFileDialog");
             return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
         };
     }
@@ -163,6 +175,8 @@ public class MainFx extends Application {
             dialog.setTitle(messages.message("dialog.file.new.title"));
             dialog.setHeaderText(messages.message("dialog.file.new.header"));
             dialog.setContentText(messages.message("dialog.file.new.content"));
+            setIds(dialog, "newFileDialog");
+            dialog.getEditor().setId("newFileDialogNameField");
             return dialog.showAndWait();
         };
     }
@@ -174,6 +188,8 @@ public class MainFx extends Application {
             dialog.setTitle(messages.message("dialog.branch.new.title"));
             dialog.setHeaderText(messages.message("dialog.branch.new.header"));
             dialog.setContentText(messages.message("dialog.branch.new.content"));
+            setIds(dialog, "newBranchDialog");
+            dialog.getEditor().setId("newBranchDialogNameField");
             return dialog.showAndWait();
         };
     }
@@ -185,6 +201,7 @@ public class MainFx extends Application {
             dialog.setTitle(messages.message("dialog.file.delete.title"));
             dialog.setHeaderText(messages.message("dialog.file.delete.current.header"));
             dialog.setContentText(messages.message("dialog.file.delete.content"));
+            setIds(dialog, "deleteCurrentFileDialog");
             return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
         };
     }
@@ -195,6 +212,7 @@ public class MainFx extends Application {
             dialog.setTitle(messages.message("dialog.file.reset.title"));
             dialog.setHeaderText(messages.message("dialog.file.reset.header"));
             dialog.setContentText(messages.message("dialog.file.reset.content"));
+            setIds(dialog, "resetFileDialog");
             return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
         };
     }
@@ -208,6 +226,9 @@ public class MainFx extends Application {
             ChoiceBox<String> persistence = new ChoiceBox<>(FXCollections.observableArrayList(persistenceCodes));
             persistence.setValue(current.persistenceCode());
 
+            language.setId("preferencesLanguageChoiceBox");
+            persistence.setId("preferencesPersistenceChoiceBox");
+
             GridPane grid = new GridPane();
             grid.setHgap(10);
             grid.setVgap(10);
@@ -219,9 +240,12 @@ public class MainFx extends Application {
             dialog.setHeaderText(messages.message("dialog.preferences.header"));
             dialog.getDialogPane().setContent(grid);
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            setIds(dialog, "preferencesDialog");
             dialog.setResultConverter(button -> button == ButtonType.OK
                     ? new PreferencesInfo(language.getValue(), persistence.getValue())
                     : null);
+
+
             return dialog.showAndWait();
         };
     }
@@ -233,6 +257,7 @@ public class MainFx extends Application {
             popup.setTitle(messages.message("dialog.help.title"));
             popup.setHeaderText(messages.message("dialog.help.header"));
             popup.setContentText(String.join("\n", synopses));
+            setIds(popup, "helpPopup");
             popup.showAndWait();
         };
     }
