@@ -1,5 +1,7 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.interpreter.CommandOutcome;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -10,7 +12,7 @@ import java.util.Objects;
 public record CommandResult(OperationOutcome outcome, List<String> output, boolean clearOutput, boolean stateChanged) {
 
     // key of the outcome of a successful command
-    public static final String SUCCESS_KEY = "command.success";
+    public static final String SUCCESS_KEY = CommandOutcome.SUCCESS_KEY;
 
     public CommandResult {
         Objects.requireNonNull(outcome, "outcome must not be null");
