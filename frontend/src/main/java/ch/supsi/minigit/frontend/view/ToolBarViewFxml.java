@@ -34,8 +34,7 @@ public class ToolBarViewFxml implements ControlledFxView {
     private Button resetButton;
     @FXML
     private Button deleteFileButton;
-    @FXML
-    private Button preferencesButton;
+
 
     public ToolBarViewFxml(Map<String, Command> commands) {
         FxmlViewLoader.load("/toolbar.fxml", this);

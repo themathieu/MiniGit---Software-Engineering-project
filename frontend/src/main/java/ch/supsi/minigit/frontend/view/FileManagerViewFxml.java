@@ -48,6 +48,11 @@ public class FileManagerViewFxml implements ControlledFxView {
 
         this.deleteMenuItem = new MenuItem("Delete");
 
+        this.editMenuItem.setId("fileEditContextMenuItem");
+        this.saveMenuItem.setId("fileSaveContextMenuItem");
+        this.resetMenuItem.setId("fileResetContextMenuItem");
+        this.deleteMenuItem.setId("fileDeleteContextMenuItem");
+
         this.contextMenu = new ContextMenu();
         this.contextMenu.getItems().addAll(
                 this.editMenuItem,
