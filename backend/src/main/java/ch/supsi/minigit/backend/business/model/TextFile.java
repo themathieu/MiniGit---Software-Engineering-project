@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public final class TextFile {
 
+    public static final String INVALID_STATE_KEY = "error.file.state.invalid";
+
     private final String name;
     private final Clock clock;
 
@@ -43,6 +45,29 @@ public final class TextFile {
         this.lastCommitDate = other.lastCommitDate;
         this.deleted = other.deleted;
         this.deletionDate = other.deletionDate;
+    }
+
+    // rebuild a file as it was saved, with its dates.
+    public static TextFile restore(String name, String content, String committedContent, Instant lastModified, Instant lastCommitDate, boolean deleted, Instant deletionDate) throws DomainException {
+
+        TextFile file = new TextFile(name);
+        boolean impossible = content == null
+                || lastModified == null
+                || (committedContent == null) != (lastCommitDate == null)
+                || (deletionDate != null && !deleted)
+                || (deleted && committedContent == null);
+
+        if (impossible) {
+            throw new DomainException(INVALID_STATE_KEY, name);
+        }
+
+        file.content = content;
+        file.committedContent = committedContent;
+        file.lastModified = lastModified;
+        file.lastCommitDate = lastCommitDate;
+        file.deleted = deleted;
+        file.deletionDate = deletionDate;
+        return file;
     }
 
     @Override

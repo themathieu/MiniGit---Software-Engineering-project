@@ -426,4 +426,54 @@ class RepositoryTest {
         assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, e.getMessageKey());
         assertEquals(List.of("dev"), e.getParameters());
     }
+
+    @Test
+    void restoreKeepsTheBranchesInOrderAndTheCurrentOne() throws DomainException {
+        Branch main = new Branch("main");
+        Branch dev = new Branch("dev");
+
+        Repository repo = Repository.restore(List.of(main, dev), "dev");
+
+        assertEquals(List.of(main, dev), repo.getBranches());
+        assertSame(dev, repo.getCurrentBranch());
+    }
+
+    @Test
+    void aRestoredRepositoryWorksAsANewOne() throws DomainException {
+        Repository repo = Repository.restore(List.of(new Branch("main"), new Branch("dev")), "dev");
+
+        repo.checkout("main");
+        repo.createBranch("feature");
+        repo.deleteBranch("dev");
+
+        assertEquals(List.of(new Branch("main"), new Branch("feature")), repo.getBranches());
+        assertEquals("feature", repo.getCurrentBranch().getName());
+    }
+
+    @Test
+    void restoreRefusesARepeatedBranch() throws DomainException {
+        DomainException e = assertThrows(DomainException.class,
+                () -> Repository.restore(List.of(new Branch("main"), new Branch("dev"), new Branch("dev")), "main"));
+
+        assertEquals(Repository.DUPLICATE_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("dev"), e.getParameters());
+    }
+
+    @Test
+    void restoreRefusesACurrentBranchThatIsNotAmongTheBranches() throws DomainException {
+        DomainException e = assertThrows(DomainException.class,
+                () -> Repository.restore(List.of(new Branch("main")), "dev"));
+
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("dev"), e.getParameters());
+    }
+
+    @Test
+    void restoreRefusesARepositoryWithoutMain() throws DomainException {
+        DomainException e = assertThrows(DomainException.class,
+                () -> Repository.restore(List.of(new Branch("dev")), "dev"));
+
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, e.getMessageKey());
+        assertEquals(List.of("main"), e.getParameters());
+    }
 }
