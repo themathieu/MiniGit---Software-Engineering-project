@@ -3,7 +3,7 @@ package ch.supsi.minigit.frontend;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import ch.supsi.minigit.backend.application.*;
-import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.interpreter.BuiltInCommands;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultPreferencesService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
@@ -75,7 +75,7 @@ public class MainFx extends Application {
         FileOperations fileOperations = new DefaultFileOperations(backend, repositoryState);
 
         // COMMAND INTERPRETER: lives in the backend (shared with the CLI), its handlers use the backend facade
-        CommandApplication interpreter = BuiltInCommands.interpreter(backend);
+        CommandApplication interpreter = new CommandApplicationImpl(BuiltInCommands.interpreter(fileService, versionControlService));
         CommandOperations commandOperations = new DefaultCommandOperations(interpreter, repositoryState);
 
         RepositoryModel repositoryModel = new RepositoryModel(repositoryOperations, events);

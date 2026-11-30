@@ -9,7 +9,10 @@ import ch.supsi.minigit.backend.application.CommandResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
-import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.application.CommandApplicationImpl;
+import ch.supsi.minigit.backend.business.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.FileService;
+import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -30,12 +33,13 @@ class DefaultCommandOperationsTest {
 
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final RepositoryService repositoryService = new DefaultRepositoryService();
-    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
-            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
+    private final FileService fileService = new DefaultFileService(repositoryService);
+    private final VersionControlService versionControlService = new DefaultVersionControlService(repositoryService);
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService, fileService, versionControlService);
     private final RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
     // wired as in MainFx: the interpreter of the backend on the real in-memory backend
     private final CommandOperations operations =
-            new DefaultCommandOperations(BuiltInCommands.interpreter(backend), state);
+            new DefaultCommandOperations(new CommandApplicationImpl(BuiltInCommands.interpreter(fileService, versionControlService)), state);
     private final List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
 
     @Test
