@@ -2,6 +2,8 @@ package ch.supsi.minigit.frontend.model;
 
 import ch.supsi.minigit.backend.application.FileContentResult;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.PendingChange;
+import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.frontend.model.event.*;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
@@ -9,6 +11,8 @@ import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 // file actions of the GUI (new, select, edit, save, delete, reset): runs the operation, then reports its outcome
 public class FileModel implements FileEventHandler {
@@ -16,6 +20,7 @@ public class FileModel implements FileEventHandler {
     public static final String NO_FILE_SELECTED_KEY = "error.file.none.selected";
     public static final String FILE_RESET_KEY = "files.reset";
     public static final String PENDING_EDITS_KEY = "error.file.pending.edits";
+    public static final String FILE_REMOVED_KEY = "error.file.removed";
 
     private final FileOperations files;
     private final ModelEventPublisher events;
@@ -28,6 +33,8 @@ public class FileModel implements FileEventHandler {
 
     private String pendingContent;
 
+    private Set<String> removedFileNames = Set.of();
+
     // the last state published: the old value of the next EditorStateChangedEvent (null before the first one)
     private EditorState publishedEditorState;
 
@@ -35,7 +42,7 @@ public class FileModel implements FileEventHandler {
         this.files = Objects.requireNonNull(files, "files must not be null");
         this.events = Objects.requireNonNull(events, "events must not be null");
 
-        this.events.addObserver(event -> this.onFilesChanged(event.fileNames()), FilesChangedEvent.class);
+        this.events.addObserver(this::onFilesChanged, FilesChangedEvent.class);
     }
 
     @Override
@@ -59,6 +66,11 @@ public class FileModel implements FileEventHandler {
                 this.events.fireEvent(new OperationCompletedEvent(this, OperationOutcome.error(PENDING_EDITS_KEY, this.currentFileName)));
                 this.events.fireEvent(new FileSelectionRejectedEvent(this, this.currentFileName));
             }
+            return;
+        }
+        if (this.removedFileNames.contains(fileName)) {
+            this.events.fireEvent(new OperationCompletedEvent(this, OperationOutcome.error(FILE_REMOVED_KEY, fileName)));
+            this.events.fireEvent(new FileSelectionRejectedEvent(this, this.currentFileName));
             return;
         }
         FileContentResult result = this.files.readFile(fileName);
@@ -153,8 +165,12 @@ public class FileModel implements FileEventHandler {
         return Optional.ofNullable(pendingContent);
     }
 
-    private void onFilesChanged(List<String> fileNames) {
-        if (!this.currentFileName.isEmpty() && !fileNames.contains(this.currentFileName)) {
+    private void onFilesChanged(FilesChangedEvent event) {
+        this.removedFileNames = event.pendingFiles().stream()
+                .filter(file -> file.change() == PendingChange.REMOVED)
+                .map(PendingFile::name)
+                .collect(Collectors.toUnmodifiableSet());
+        if (!this.currentFileName.isEmpty() && !event.fileNames().contains(this.currentFileName)) {
             this.clear();
         }
     }

@@ -1,5 +1,7 @@
 package ch.supsi.minigit.frontend.view;
 
+import ch.supsi.minigit.backend.application.PendingChange;
+import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.DeleteFileCommand;
 import ch.supsi.minigit.frontend.command.SelectFileCommand;
@@ -16,9 +18,10 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.input.MouseButton;
 import javafx.scene.paint.Color;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 public class FileManagerViewFxml implements ControlledFxView {
 
@@ -35,7 +38,9 @@ public class FileManagerViewFxml implements ControlledFxView {
 
     private MenuItem deleteMenuItem;
 
-    private Set<String> uncommittedFileNames = Set.of();
+    private Map<String, PendingChange> pendingChanges = Map.of();
+
+    private boolean restoringSelection;
 
     public FileManagerViewFxml(Map<String, Command> commands) {
         this.editMenuItem = new MenuItem("Edit");
@@ -62,29 +67,36 @@ public class FileManagerViewFxml implements ControlledFxView {
 
 
     private void createBehaviour(Map<String, Command> commands) {
-        // edit file
-        this.fileManagerView.setOnMouseClicked(event -> {
-            if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
-                String selected = fileManagerView.getSelectionModel().getSelectedItem();
-                if (selected != null) {
-                    commands.get("editFileCommand").execute();
-                }
-            }
-        });
-
         this.fileManagerView.setCellFactory(listView -> {
             ListCell<String> cell = new ListCell<String>() {
                 @Override
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
                     setText(empty ? null : item);
-                    setTextFill(!empty && uncommittedFileNames.contains(item)
-                            ? Color.BLUE
-                            : Color.BLACK);
+                    PendingChange change = empty || item == null ? null : pendingChanges.get(item);
+                    if (change == PendingChange.REMOVED) {
+                        setTextFill(Color.RED);
+                    } else if (change == PendingChange.NEW || change == PendingChange.MODIFIED) {
+                        setTextFill(Color.BLUE);
+                    } else {
+                        setTextFill(Color.BLACK);
+                    }
                 }
             };
 
+            // edit file
+            cell.setOnMouseClicked(event -> {
+                if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2
+                        && !cell.isEmpty() && !isRemoved(cell.getItem())) {
+                    commands.get("editFileCommand").execute();
+                }
+            });
+
             cell.setOnContextMenuRequested(e -> {
+                if (cell.isEmpty() || isRemoved(cell.getItem())) {
+                    contextMenu.hide();
+                    return;
+                }
                 if (contextMenu.isShowing()) {
                     contextMenu.hide();
                 } else {
@@ -116,7 +128,7 @@ public class FileManagerViewFxml implements ControlledFxView {
 
         SelectFileCommand selectFileCommand = (SelectFileCommand) commands.get("selectFileCommand");
         this.fileManagerView.getSelectionModel().selectedItemProperty().addListener((observable, previous, selected) -> {
-            if (selected != null) {
+            if (!this.restoringSelection && selected != null) {
                 selectFileCommand.setFileName(selected);
                 selectFileCommand.execute();
             }
@@ -146,17 +158,40 @@ public class FileManagerViewFxml implements ControlledFxView {
     }
 
     private void onFilesChanged(FilesChangedEvent event) {
-        this.showFiles(event.fileNames(), event.uncommittedFileNames());
+        this.showFiles(event.fileNames(), event.pendingFiles());
     }
 
     private void onFileSelectionRejected(FileSelectionRejectedEvent event) {
-        Platform.runLater(() -> this.fileManagerView.getSelectionModel().select(event.currentFileName()));
+        Platform.runLater(() -> {
+            this.restoringSelection = true;
+            try {
+                if (event.currentFileName().isEmpty()) {
+                    this.fileManagerView.getSelectionModel().clearSelection();
+                } else {
+                    this.fileManagerView.getSelectionModel().select(event.currentFileName());
+                }
+            } finally {
+                this.restoringSelection = false;
+            }
+        });
     }
 
-    private void showFiles(List<String> fileNames, List<String> uncommittedFileNames) {
+    private boolean isRemoved(String fileName) {
+        return fileName != null && this.pendingChanges.get(fileName) == PendingChange.REMOVED;
+    }
+
+    private void showFiles(List<String> fileNames, List<PendingFile> pendingFiles) {
         String selected = this.fileManagerView.getSelectionModel().getSelectedItem();
-        this.uncommittedFileNames = Set.copyOf(uncommittedFileNames);
-        this.fileManagerView.getItems().setAll(fileNames);
+        Map<String, PendingChange> changes = new HashMap<>();
+        List<String> displayed = new ArrayList<>(fileNames);
+        for (PendingFile pending : pendingFiles) {
+            changes.put(pending.name(), pending.change());
+            if (pending.change() == PendingChange.REMOVED && !displayed.contains(pending.name())) {
+                displayed.add(pending.name());
+            }
+        }
+        this.pendingChanges = Map.copyOf(changes);
+        this.fileManagerView.getItems().setAll(displayed);
 
         if (selected != null && fileNames.contains(selected)) {
             this.fileManagerView.getSelectionModel().select(selected);

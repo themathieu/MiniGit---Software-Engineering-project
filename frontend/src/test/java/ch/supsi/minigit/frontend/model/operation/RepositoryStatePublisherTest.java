@@ -6,6 +6,8 @@ import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
+import ch.supsi.minigit.backend.application.PendingChange;
+import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -70,8 +72,10 @@ class RepositoryStatePublisherTest {
 
         state.publishFiles();
 
-        assertEquals(List.of(new FilesChangedEvent(SOURCE, 
-                List.of("a.txt", "b.txt"), List.of("a.txt", "b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE,
+                List.of("a.txt", "b.txt"),
+                List.of(new PendingFile("a.txt", PendingChange.NEW),
+                        new PendingFile("b.txt", PendingChange.NEW)))), files);
         assertTrue(repositories.isEmpty());
     }
 
@@ -84,9 +88,26 @@ class RepositoryStatePublisherTest {
 
         state.publishFiles();
 
-        assertEquals(List.of(new FilesChangedEvent(SOURCE, 
+        assertEquals(List.of(new FilesChangedEvent(SOURCE,
                 List.of("a.txt", "b.txt"),
-                List.of("b.txt"))), files);
+                List.of(new PendingFile("b.txt", PendingChange.NEW)))), files);
+    }
+
+    @Test
+    void publishFilesCarriesModifiedAndRemovedPendingChanges() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt", "c.txt");
+        backend.commit("first", List.of("a.txt", "b.txt", "c.txt"));
+        backend.saveFileContent("b.txt", "changed");
+        backend.removeFiles(List.of("a.txt"));
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+
+        state.publishFiles();
+
+        assertEquals(List.of(new FilesChangedEvent(SOURCE,
+                List.of("b.txt", "c.txt"),
+                List.of(new PendingFile("b.txt", PendingChange.MODIFIED),
+                        new PendingFile("a.txt", PendingChange.REMOVED)))), files);
     }
 
     @Test

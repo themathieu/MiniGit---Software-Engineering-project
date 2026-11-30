@@ -31,11 +31,9 @@ public class RepositoryStatePublisher {
 
     // without an active repository the list is empty
     public void publishFiles() {
-        this.events.fireEvent(new FilesChangedEvent(this, this.backend.listFiles().files().stream()
-                .map(FileInfo::name)
-                .toList(), this.backend.branchStatus().pendingFiles().stream()
-                .map(file -> file.name())
-                .toList()));
+        this.events.fireEvent(new FilesChangedEvent(this,
+                this.backend.listFiles().files().stream().map(FileInfo::name).toList(),
+                this.backend.branchStatus().pendingFiles()));
     }
 
 }

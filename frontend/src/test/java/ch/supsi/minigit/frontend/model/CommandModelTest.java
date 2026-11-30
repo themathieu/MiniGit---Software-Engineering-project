@@ -7,6 +7,8 @@ import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.PendingChange;
+import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.backend.application.CommandResult;
 import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
 import ch.supsi.minigit.backend.business.DefaultFileService;
@@ -57,8 +59,10 @@ class CommandModelTest {
         model.executeCommand("touch file1.txt file2.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(SOURCE, 
-                List.of("file1.txt", "file2.txt"), List.of("file1.txt", "file2.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE,
+                List.of("file1.txt", "file2.txt"),
+                List.of(new PendingFile("file1.txt", PendingChange.NEW),
+                        new PendingFile("file2.txt", PendingChange.NEW)))), files);
     }
 
     @Test
@@ -71,7 +75,7 @@ class CommandModelTest {
 
         assertEquals(List.of(
                 new RepositoryChangedEvent(SOURCE, true, "main"),
-                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of("a.txt")),
+                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of(new PendingFile("a.txt", PendingChange.NEW))),
                 new CommandExecutedEvent(SOURCE, last(commands).result())), published);
     }
 
@@ -106,7 +110,22 @@ class CommandModelTest {
         model.executeCommand("rm a.txt c.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of("b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("b.txt"),
+                List.of(new PendingFile("b.txt", PendingChange.NEW)))), files);
+    }
+
+    @Test
+    void rmOfACommittedFilePublishesRemovedPendingFile() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt");
+        backend.commit("first", List.of("a.txt", "b.txt"));
+        files.clear();
+
+        model.executeCommand("rm a.txt");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("b.txt"),
+                List.of(new PendingFile("a.txt", PendingChange.REMOVED)))), files);
     }
 
     @Test
