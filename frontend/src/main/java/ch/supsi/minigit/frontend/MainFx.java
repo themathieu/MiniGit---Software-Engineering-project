@@ -112,12 +112,12 @@ public class MainFx extends Application {
         commands.put("showHelpCommand", new ShowHelpCommand(commandExecutionController, getHelpPopup(messages)));
 
         // VIEWS
-        this.menuBarView = new MenuBarViewFxml(commands);
-        this.toolBarView = new ToolBarViewFxml(commands);
-        this.commandLineView = new CommandLineViewFxml(commands);
-        this.currentBranchView = new CurrentBranchViewFxml();
-        this.fileManagerView = new FileManagerViewFxml(commands);
-        this.currentFileView = new CurrentFileViewFxml();
+        this.menuBarView = new MenuBarViewFxml(commands, messages);
+        this.toolBarView = new ToolBarViewFxml(commands, messages);
+        this.commandLineView = new CommandLineViewFxml(commands, messages);
+        this.currentBranchView = new CurrentBranchViewFxml(messages);
+        this.fileManagerView = new FileManagerViewFxml(commands, messages);
+        this.currentFileView = new CurrentFileViewFxml(messages);
         this.textEditorView = new TextEditorViewFxml(commands);
         this.userFeedbackView = new UserFeedbackViewFxml(messages);
 

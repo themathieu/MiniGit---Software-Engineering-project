@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -53,8 +54,8 @@ public class MenuBarViewFxml implements ControlledFxView {
     @FXML
     private MenuItem helpMenuItem;
 
-    public MenuBarViewFxml(Map<String, Command> commands) {
-        FxmlViewLoader.load("/menubar.fxml", this);
+    public MenuBarViewFxml(Map<String, Command> commands, MessageProvider messages) {
+        FxmlViewLoader.load("/menubar.fxml", this, messages);
         this.createBehaviour(commands);
     }
 

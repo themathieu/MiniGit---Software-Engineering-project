@@ -4,6 +4,8 @@ package ch.supsi.minigit.frontend;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 
 import static org.testfx.api.FxAssert.verifyThat;
 import static org.testfx.matcher.base.NodeMatchers.*;
@@ -13,6 +15,7 @@ public class MainSceneWalkthroughTest extends AbstractMainGUITest {
     @Test
     public void walkThrough() {
         testMainScene();
+        testLabels();
         testFileMenu();
         testEditMenu();
         testHelpMenu();
@@ -20,6 +23,7 @@ public class MainSceneWalkthroughTest extends AbstractMainGUITest {
         testViews();
         testFeedbackBar();
     }
+
 
     private void testMainScene() {
         step("main scene...", () -> {
@@ -31,6 +35,19 @@ public class MainSceneWalkthroughTest extends AbstractMainGUITest {
             verifyThat("#editMenu", isVisible());
             verifyThat("#helpMenu", isVisible());
             verifyThat("#toolBar", isVisible());
+        });
+    }
+
+    private void testLabels() {
+        step("labels read from the message bundles...", () -> {
+            Assertions.assertEquals("New repository...", lookup("#newButton").queryAs(Button.class).getText());
+            Assertions.assertEquals("Delete file", lookup("#deleteFileButton").queryAs(Button.class).getText());
+            Assertions.assertEquals("Command", lookup("#commandLabel").queryAs(Label.class).getText());
+            Assertions.assertEquals("Enter", lookup("#enterButton").queryAs(Button.class).getText());
+            Assertions.assertEquals("Branch", lookup("#currentBranchLabel").queryAs(Label.class).getText());
+            Assertions.assertEquals("current branch name", lookup("#currentBranchName").queryAs(Label.class).getText());
+            Assertions.assertEquals("File", lookup("#currentFileLabel").queryAs(Label.class).getText());
+            Assertions.assertEquals("current file name", lookup("#currentFileName").queryAs(Label.class).getText());
         });
     }
 

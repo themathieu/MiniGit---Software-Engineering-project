@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -27,8 +28,8 @@ public class CommandLineViewFxml implements ControlledFxView {
     @FXML
     private Button enterButton;
 
-    public CommandLineViewFxml(Map<String, Command> commands) {
-        FxmlViewLoader.load("/commandlinebar.fxml", this);
+    public CommandLineViewFxml(Map<String, Command> commands, MessageProvider messages) {
+        FxmlViewLoader.load("/commandlinebar.fxml", this, messages);
         this.createBehaviour(commands);
     }
 

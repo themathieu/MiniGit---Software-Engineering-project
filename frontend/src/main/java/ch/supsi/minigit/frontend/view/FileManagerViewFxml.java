@@ -5,6 +5,7 @@ import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.DeleteFileCommand;
 import ch.supsi.minigit.frontend.command.SelectFileCommand;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.model.event.*;
 import ch.supsi.minigit.frontend.observer.ObserverRegistry;
 import javafx.beans.property.BooleanProperty;
@@ -42,16 +43,18 @@ public class FileManagerViewFxml implements ControlledFxView {
 
     private boolean restoringSelection;
 
-    public FileManagerViewFxml(Map<String, Command> commands) {
-        this.editMenuItem = new MenuItem("Edit");
-        this.saveMenuItem = new MenuItem("Save");
-        this.resetMenuItem = new MenuItem("Reset");
+    public FileManagerViewFxml(Map<String, Command> commands, MessageProvider messages) {
+        this.editMenuItem = new MenuItem(messages.message("file.context.edit"));
+        this.saveMenuItem = new MenuItem(messages.message("file.context.save"));
+        this.resetMenuItem = new MenuItem(messages.message("file.context.reset"));
+        this.deleteMenuItem = new MenuItem(messages.message("file.context.delete"));
+
+
 
         // enabled only while the shown file has unsaved edits
         this.saveMenuItem.setDisable(true);
         this.resetMenuItem.setDisable(true);
 
-        this.deleteMenuItem = new MenuItem("Delete");
 
         this.editMenuItem.setId("fileEditContextMenuItem");
         this.saveMenuItem.setId("fileSaveContextMenuItem");

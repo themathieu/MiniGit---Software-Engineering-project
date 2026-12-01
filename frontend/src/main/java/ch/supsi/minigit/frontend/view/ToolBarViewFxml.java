@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -36,8 +37,8 @@ public class ToolBarViewFxml implements ControlledFxView {
     private Button deleteFileButton;
 
 
-    public ToolBarViewFxml(Map<String, Command> commands) {
-        FxmlViewLoader.load("/toolbar.fxml", this);
+    public ToolBarViewFxml(Map<String, Command> commands, MessageProvider messages) {
+        FxmlViewLoader.load("/toolbar.fxml", this, messages);
         this.createBehaviour(commands);
     }
 
