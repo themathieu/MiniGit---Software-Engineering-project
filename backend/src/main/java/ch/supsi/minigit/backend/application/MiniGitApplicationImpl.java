@@ -5,9 +5,12 @@ import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
+import ch.supsi.minigit.backend.business.model.BuildInfo;
 import ch.supsi.minigit.backend.business.model.FileState;
+import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 public class MiniGitApplicationImpl implements MiniGitApplication {
@@ -24,11 +27,18 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     private final RepositoryService repositories;
     private final FileService files;
     private final VersionControlService versionControl;
+    private final PropertiesBuildInfoDao buildInfoDao;
 
     public MiniGitApplicationImpl(RepositoryService repositories, FileService files, VersionControlService versionControl) {
+        this(repositories, files, versionControl, new PropertiesBuildInfoDao());
+    }
+
+    public MiniGitApplicationImpl(RepositoryService repositories, FileService files,
+                                  VersionControlService versionControl, PropertiesBuildInfoDao buildInfoDao) {
         this.repositories = repositories;
         this.files = files;
         this.versionControl = versionControl;
+        this.buildInfoDao = Objects.requireNonNull(buildInfoDao, "buildInfoDao cannot be null");
     }
 
     @Override
@@ -198,5 +208,10 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public OperationOutcome merge(Branch branch) {
         return merge(branch == null ? null : branch.getName());
+    }
+
+    @Override
+    public BuildInfo backendBuildInfo() {
+        return buildInfoDao.load();
     }
 }

@@ -1,6 +1,7 @@
 package ch.supsi.minigit.backend.application;
 
 import ch.supsi.minigit.backend.business.model.Branch;
+import ch.supsi.minigit.backend.business.model.BuildInfo;
 
 import java.util.List;
 import java.util.Optional;
@@ -58,4 +59,6 @@ public interface MiniGitApplication {
     default OperationOutcome merge(Branch branch) {
         return merge(branch == null ? null : branch.getName());
     }
+
+    BuildInfo backendBuildInfo();
 }

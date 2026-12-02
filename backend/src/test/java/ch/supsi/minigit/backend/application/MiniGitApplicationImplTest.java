@@ -8,9 +8,11 @@ import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
+import ch.supsi.minigit.backend.business.model.BuildInfo;
 import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.business.model.FileStatus;
 import ch.supsi.minigit.backend.business.model.Repository;
+import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -907,5 +909,18 @@ class MiniGitApplicationImplTest {
 
         assertFalse(outcome.success());
         assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
+    }
+
+    @Test
+    void backendBuildInfoDelegatesToTheDao() {
+        PropertiesBuildInfoDao dao = mock(PropertiesBuildInfoDao.class);
+        BuildInfo expected = new BuildInfo("1.0", "2026-12-02 20:00");
+        when(dao.load()).thenReturn(expected);
+        RepositoryService repositories = new DefaultRepositoryService();
+        MiniGitApplication application = new MiniGitApplicationImpl(
+                repositories, new DefaultFileService(repositories), new DefaultVersionControlService(repositories), dao);
+
+        assertEquals(expected, application.backendBuildInfo());
+        verify(dao).load();
     }
 }

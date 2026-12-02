@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend;
 
+import ch.supsi.minigit.frontend.model.*;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import ch.supsi.minigit.backend.application.*;
@@ -11,12 +12,13 @@ import ch.supsi.minigit.backend.business.DefaultVersionControlService;
 import ch.supsi.minigit.backend.business.FileService;
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.VersionControlService;
+import ch.supsi.minigit.backend.business.model.BuildInfo;
+import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 import ch.supsi.minigit.backend.dataaccess.PropertiesPreferencesDao;
 import ch.supsi.minigit.frontend.command.*;
 import ch.supsi.minigit.frontend.controller.*;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.i18n.ResourceBundleMessageProvider;
-import ch.supsi.minigit.frontend.model.PreferencesModel;
 import ch.supsi.minigit.frontend.model.operation.*;
 import ch.supsi.minigit.frontend.view.*;
 import javafx.application.Application;
@@ -30,9 +32,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.scene.Node;
-import ch.supsi.minigit.frontend.model.CommandModel;
-import ch.supsi.minigit.frontend.model.FileModel;
-import ch.supsi.minigit.frontend.model.RepositoryModel;
 
 import java.util.function.*;
 
@@ -81,12 +80,15 @@ public class MainFx extends Application {
         RepositoryModel repositoryModel = new RepositoryModel(repositoryOperations, events);
         FileModel fileModel = new FileModel(fileOperations, events);
         CommandModel commandModel = new CommandModel(commandOperations, events);
+        BuildInfo clientBuildInfo = new PropertiesBuildInfoDao("/frontend-build.properties").load();
+        BuildInfoModel buildInfoModel = new BuildInfoModel(clientBuildInfo, backend);
 
         // CONTROLLERS: each one knows only the handler interface of its model
         ApplicationController applicationController = new ApplicationController(repositoryModel);
         CommandExecutionController commandExecutionController = new CommandExecutionController(commandModel);
         RepositoryController repositoryController = new RepositoryController(repositoryModel);
         FileController fileController = new FileController(fileModel);
+        BuildInfoController buildInfoController = new BuildInfoController(buildInfoModel);
 
         // COMMANDS
         Map<String, Command> commands = new HashMap<>();
@@ -109,6 +111,7 @@ public class MainFx extends Application {
         PreferencesController preferencesController = new PreferencesController(preferencesModel);
         commands.put("preferencesCommand", new EditPreferencesCommand(preferencesController,
                 getPreferencesDialog(messages, preferences.languageCodes(), preferences.persistenceCodes())));
+        commands.put("showAboutCommand", new ShowAboutCommand(buildInfoController, getAboutPopup(messages)));
         commands.put("showHelpCommand", new ShowHelpCommand(commandExecutionController, getHelpPopup(messages)));
 
         // VIEWS
@@ -247,6 +250,19 @@ public class MainFx extends Application {
 
 
             return dialog.showAndWait();
+        };
+    }
+
+    // the 'About' popup: build version and date of both client and backend
+    private static BiConsumer<BuildInfo, BuildInfo> getAboutPopup(MessageProvider messages) {
+        return (client, backend) -> {
+            Alert popup = new Alert(Alert.AlertType.INFORMATION);
+            popup.setTitle(messages.message("dialog.about.title"));
+            popup.setHeaderText(messages.message("dialog.about.header"));
+            popup.setContentText(messages.message("dialog.about.content", List.of(
+                    client.version(), client.buildDate(), backend.version(), backend.buildDate())));
+            setIds(popup, "aboutPopup");
+            popup.showAndWait();
         };
     }
 
