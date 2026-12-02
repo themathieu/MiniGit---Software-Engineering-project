@@ -83,6 +83,7 @@ public class MenuBarViewFxml implements ControlledFxView {
 
         this.helpMenuItem.setOnAction(event -> commands.get("showHelpCommand").execute());
 
+        this.quitMenuItem.setOnAction(event -> commands.get("quitCommand").execute());
     }
 
     @Override

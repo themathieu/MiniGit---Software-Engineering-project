@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 // file actions of the GUI (new, select, edit, save, delete, reset): runs the operation, then reports its outcome
-public class FileModel implements FileEventHandler {
+public class FileModel implements FileEventHandler, UnsavedChanges {
 
     public static final String NO_FILE_SELECTED_KEY = "error.file.none.selected";
     public static final String FILE_RESET_KEY = "files.reset";
@@ -192,6 +192,11 @@ public class FileModel implements FileEventHandler {
         EditorState oldState = this.publishedEditorState;
         this.publishedEditorState = new EditorState(this.currentFileName, this.editing, this.hasPendingEdits());
         this.events.fireEvent(new EditorStateChangedEvent(this, oldState, this.publishedEditorState));
+    }
+
+    @Override
+    public boolean hasUnsavedChanges() {
+        return this.hasPendingEdits();
     }
 
 }

@@ -21,6 +21,7 @@ import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.i18n.ResourceBundleMessageProvider;
 import ch.supsi.minigit.frontend.model.operation.*;
 import ch.supsi.minigit.frontend.view.*;
+import ch.supsi.minigit.frontend.view.dialog.QuitConfirmationDialog;
 import javafx.application.Application;
 import javafx.collections.FXCollections;
 import javafx.geometry.Orientation;
@@ -52,6 +53,9 @@ public class MainFx extends Application {
     final private ControlledFxView textEditorView;
     final private UncontrolledFxView userFeedbackView;
 
+    final private ModelEventPublisher events;
+    final private Command quitCommand;
+
     public MainFx() {
         // BACKEND
         RepositoryService repositoryService = new DefaultRepositoryService();
@@ -66,7 +70,8 @@ public class MainFx extends Application {
                 new ResourceBundleMessageProvider("i18n.messages", Locale.forLanguageTag(preferences.languageCode()));
 
         // MODEL: one publisher shared by the models (Subject side) and the views (Observer side)
-        ModelEventPublisher events = new ModelEventPublisher();
+        this.events = new ModelEventPublisher();
+        ModelEventPublisher events = this.events;
         RepositoryStatePublisher repositoryState = new RepositoryStatePublisher(backend, events);
 
         // OPERATIONS: the only frontend objects that call the backend, shared by GUI actions and commands
@@ -113,6 +118,12 @@ public class MainFx extends Application {
                 getPreferencesDialog(messages, preferences.languageCodes(), preferences.persistenceCodes())));
         commands.put("showAboutCommand", new ShowAboutCommand(buildInfoController, getAboutPopup(messages)));
         commands.put("showHelpCommand", new ShowHelpCommand(commandExecutionController, getHelpPopup(messages)));
+
+        ExitController exitController = new ExitController(
+                new ExitModel(List.of(fileModel), events),
+                new QuitConfirmationDialog(messages));
+        this.quitCommand = new QuitCommand(exitController);
+        commands.put("quitCommand", this.quitCommand);
 
         // VIEWS
         this.menuBarView = new MenuBarViewFxml(commands, messages);
@@ -280,20 +291,9 @@ public class MainFx extends Application {
 
     @Override
     public void start(Stage primaryStage) throws Exception {
-        // handle the main window close request
-        // in real life, this event should not be dealt with here!
-        // it should actually be delegated to a suitable ExitController!
-        primaryStage.setOnCloseRequest(
-                windowEvent -> {
-                    // consume the window event (the main window would be closed otherwise no matter what)
-                    windowEvent.consume();
 
-                    // quit the app
-                    // remove this hard close
-                    // delegate the work to a suitable controller
-                    primaryStage.close();
-                }
-        );
+        // MAIN WINDOW: its close button quits through the same command as the menu item
+        new MainWindowView(primaryStage, this.quitCommand).subscribeTo(this.events);
 
         // MENU, TOOL, and COMMAND BARS
         VBox topVBox = new VBox();
