@@ -18,4 +18,9 @@ public interface RepositoryService {
      * @throws DomainException with key @value NO_ACTIVE_REPOSITORY if no repository is active
      */
     Repository requireCurrentRepository() throws DomainException;
+
+    Optional<String> getCurrentLocation();
+
+    void rememberLocation(String locaiton) throws DomainException;
+
 }

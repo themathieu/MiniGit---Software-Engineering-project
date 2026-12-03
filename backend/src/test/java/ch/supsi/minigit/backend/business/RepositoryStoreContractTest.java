@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Contract of every RepositoryStore: each implementation extends this class and provides a fresh, empty store. */
-abstract class RepositoryStoreContractTest {
+public abstract class RepositoryStoreContractTest {
 
     protected abstract RepositoryStore createStore();
 
