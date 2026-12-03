@@ -1,8 +1,11 @@
 package ch.supsi.minigit.frontend.controller;
 
+import ch.supsi.minigit.backend.application.ApplicationInfo;
 import ch.supsi.minigit.backend.business.model.BuildInfo;
 import ch.supsi.minigit.frontend.model.BuildInfoEventHandler;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -28,6 +31,18 @@ class BuildInfoControllerTest {
 
         assertEquals(expected, controller.backendBuildInfo());
         verify(model).backendBuildInfo();
+    }
+
+    @Test
+    void applicationInfoComesFromTheModel() {
+        ApplicationInfo expected = new ApplicationInfo(
+                "MiniGit", List.of("Alice"), "1.0",
+                new BuildInfo("1.0", "2026-12-02 20:00"),
+                new BuildInfo("1.0", "2026-12-02 19:55"));
+        when(model.applicationInfo()).thenReturn(expected);
+
+        assertEquals(expected, controller.applicationInfo());
+        verify(model).applicationInfo();
     }
 
     @Test

@@ -61,4 +61,6 @@ public interface MiniGitApplication {
     }
 
     BuildInfo backendBuildInfo();
+
+    ApplicationInfo applicationInfo(BuildInfo clientBuildInfo);
 }

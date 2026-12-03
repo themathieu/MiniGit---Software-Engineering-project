@@ -264,14 +264,19 @@ public class MainFx extends Application {
         };
     }
 
-    // the 'About' popup: build version and date of both client and backend
-    private static BiConsumer<BuildInfo, BuildInfo> getAboutPopup(MessageProvider messages) {
-        return (client, backend) -> {
+    // the 'About' popup: application name, developers, release, and build version/date of both client and backend
+    private static Consumer<ApplicationInfo> getAboutPopup(MessageProvider messages) {
+        return info -> {
             Alert popup = new Alert(Alert.AlertType.INFORMATION);
             popup.setTitle(messages.message("dialog.about.title"));
-            popup.setHeaderText(messages.message("dialog.about.header"));
+            popup.setHeaderText(info.name());
             popup.setContentText(messages.message("dialog.about.content", List.of(
-                    client.version(), client.buildDate(), backend.version(), backend.buildDate())));
+                    info.release(),
+                    String.join(", ", info.developers()),
+                    info.clientBuildInfo().version(),
+                    info.clientBuildInfo().buildDate(),
+                    info.backendBuildInfo().version(),
+                    info.backendBuildInfo().buildDate())));
             setIds(popup, "aboutPopup");
             popup.showAndWait();
         };

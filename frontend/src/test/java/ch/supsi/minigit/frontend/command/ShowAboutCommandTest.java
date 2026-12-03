@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.command;
 
+import ch.supsi.minigit.backend.application.ApplicationInfo;
 import ch.supsi.minigit.backend.business.model.BuildInfo;
 import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 import ch.supsi.minigit.frontend.controller.BuildInfoEventController;
@@ -16,18 +17,20 @@ class ShowAboutCommandTest {
     private final BuildInfoEventController receiver = mock(BuildInfoEventController.class);
 
     @Test
-    void thePopupShowsClientAndBackendBuildInfo() {
-        BuildInfo client = new BuildInfo("1.0-client", "2026-12-02 20:00");
-        BuildInfo backend = new BuildInfo("1.0-backend", "2026-12-02 19:55");
-        when(receiver.clientBuildInfo()).thenReturn(client);
-        when(receiver.backendBuildInfo()).thenReturn(backend);
-        List<List<BuildInfo>> shown = new ArrayList<>();
+    void thePopupShowsApplicationInfo() {
+        ApplicationInfo expected = new ApplicationInfo(
+                "MiniGit",
+                List.of("Anxhelo Alla", "Dennis Brancaleoni", "Matteo Dossi"),
+                "1.0",
+                new BuildInfo("1.0-client", "2026-12-02 20:00"),
+                new BuildInfo("1.0-backend", "2026-12-02 19:55"));
+        when(receiver.applicationInfo()).thenReturn(expected);
+        List<ApplicationInfo> shown = new ArrayList<>();
 
-        new ShowAboutCommand(receiver, (c, b) -> shown.add(List.of(c, b))).execute();
+        new ShowAboutCommand(receiver, shown::add).execute();
 
-        assertEquals(List.of(List.of(client, backend)), shown);
-        verify(receiver).clientBuildInfo();
-        verify(receiver).backendBuildInfo();
+        assertEquals(List.of(expected), shown);
+        verify(receiver).applicationInfo();
         verifyNoMoreInteractions(receiver);
     }
 
@@ -43,7 +46,7 @@ class ShowAboutCommandTest {
 
     @Test
     void nullArgumentsAreRejected() {
-        assertThrows(NullPointerException.class, () -> new ShowAboutCommand(null, (c, b) -> {}));
+        assertThrows(NullPointerException.class, () -> new ShowAboutCommand(null, info -> {}));
         assertThrows(NullPointerException.class, () -> new ShowAboutCommand(receiver, null));
     }
 }

@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.model;
 
+import ch.supsi.minigit.backend.application.ApplicationInfo;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.business.model.BuildInfo;
 
@@ -23,5 +24,10 @@ public class BuildInfoModel implements BuildInfoEventHandler {
     @Override
     public BuildInfo backendBuildInfo() {
         return this.backend.backendBuildInfo();
+    }
+
+    @Override
+    public ApplicationInfo applicationInfo() {
+        return this.backend.applicationInfo(this.clientBuildInfo);
     }
 }
