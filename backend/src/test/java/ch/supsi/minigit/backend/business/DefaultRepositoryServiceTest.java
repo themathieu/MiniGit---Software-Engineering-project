@@ -57,4 +57,44 @@ class DefaultRepositoryServiceTest {
 
         assertSame(service.getCurrentRepository().orElseThrow(), service.requireCurrentRepository());
     }
+
+    @Test
+    void aNewRepositoryHasNoLocation() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+
+        assertTrue(service.getCurrentLocation().isEmpty());
+    }
+
+    @Test
+    void rememberLocationMakesItTheLocationOfTheCurrentRepository() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+
+        service.rememberLocation("project.json");
+
+        assertEquals("project.json", service.getCurrentLocation().orElseThrow());
+    }
+
+    @Test
+    void createRepositoryForgetsTheLocationOfThePreviousOne() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+        service.rememberLocation("project.json");
+
+        service.createRepository();
+
+        assertTrue(service.getCurrentLocation().isEmpty());
+    }
+
+    @Test
+    void rememberLocationIsRefusedWithoutAnActiveRepository() {
+        RepositoryService service = new DefaultRepositoryService();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.rememberLocation("project.json"));
+
+        assertEquals("error.repository.none", e.getMessageKey());
+        assertEquals(List.of(), e.getParameters());
+        assertTrue(service.getCurrentLocation().isEmpty());
+    }
 }
