@@ -7,7 +7,11 @@
 
     <persistence-unit name="minigit-pu" transaction-type="RESOURCE_LOCAL">
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
-        <class>ch.supsi.minigit.backend.business.entity.ExampleEntity</class>
+
+        <class>ch.supsi.minigit.backend.dataaccess.db.entity.RepositoryEntity</class>
+        <class>ch.supsi.minigit.backend.dataaccess.db.entity.BranchEntity</class>
+        <class>ch.supsi.minigit.backend.dataaccess.db.entity.CommitEntity</class>
+        <class>ch.supsi.minigit.backend.dataaccess.db.entity.FileEmbeddable</class>
 
         <properties>
             <!-- JDBC Connection Settings (PostgreSQL Docker Container) -->
