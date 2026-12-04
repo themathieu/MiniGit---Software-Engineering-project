@@ -3,6 +3,7 @@ package ch.supsi.minigit.backend.dataaccess;
 import ch.supsi.minigit.backend.dataaccess.db.config.JpaManager;
 import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.Test;
+import jakarta.persistence.PersistenceException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -11,7 +12,7 @@ public class JpaManagerTest {
     private static final String TEST_PU = "minigit-test-pu"; // test persistence unit name
 
     @Test
-    void theConstructorOpensTheGivenPersistenceUnit() {
+    void theFirstUseOpensTheGivenPersistenceUnit() {
         JpaManager manager = new JpaManager(TEST_PU);
         try {
             assertTrue(manager.getEntityManagerFactory().isOpen());
@@ -21,9 +22,25 @@ public class JpaManagerTest {
     }
 
     @Test
-    void anUnknownPersistenceUnitIsRejected() {
-        assertThrows(RuntimeException.class, () -> new JpaManager("no-such-pu"));
+    void theConstructorDoesNotOpenThePersistenceUnit() {
+        // an unknown unit stands for a database that is not running
+        JpaManager manager = assertDoesNotThrow(() -> new JpaManager("no-such-pu"));
+
+        assertDoesNotThrow(manager::close);
     }
+
+    @Test
+    void anUnknownPersistenceUnitIsRejectedAtTheFirstUse() {
+        JpaManager manager = new JpaManager("no-such-pu");
+
+        assertThrows(PersistenceException.class, manager::getEntityManager);
+    }
+
+    @Test
+    void aPersistenceUnitNameIsRequired() {
+        assertThrows(NullPointerException.class, () -> new JpaManager(null));
+    }
+
 
     @Test
     void closeClosesTheFactory() {

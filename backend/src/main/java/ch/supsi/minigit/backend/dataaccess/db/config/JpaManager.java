@@ -7,6 +7,7 @@ import jakarta.persistence.Persistence;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.Objects;
 
 public class JpaManager {
 
@@ -15,11 +16,10 @@ public class JpaManager {
     private EntityManagerFactory entityManagerFactory;
 
     public JpaManager(String persistenceUnitName) {
-        this.persistenceUnitName = persistenceUnitName;
-        this.entityManagerFactory = Persistence.createEntityManagerFactory(persistenceUnitName);
+        this.persistenceUnitName =  Objects.requireNonNull(persistenceUnitName, "persistenceUnitName must not be null");
     }
 
-    public EntityManagerFactory getEntityManagerFactory() {
+    public synchronized EntityManagerFactory getEntityManagerFactory() {
         if(entityManagerFactory == null || !entityManagerFactory.isOpen()) {
             entityManagerFactory = Persistence.createEntityManagerFactory(persistenceUnitName);
         }
