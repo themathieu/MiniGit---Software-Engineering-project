@@ -73,4 +73,23 @@ class PersistenceApplicationImplTest {
         assertThrows(NullPointerException.class, () -> new PersistenceApplicationImpl(null, persistence));
         assertThrows(NullPointerException.class, () -> new PersistenceApplicationImpl(repositories, null));
     }
+
+    @Test
+    void saveRepositoryAsReportsABlankLocation() throws DomainException {
+        repositories.createRepository();
+
+        assertEquals(OperationOutcome.error("error.repository.location.blank"), application.saveRepositoryAs(" "));
+        assertTrue(application.currentRepositoryLocation().isEmpty());
+    }
+
+    @Test
+    void aNewRepositoryMustBeSavedAsAgain() throws DomainException {
+        repositories.createRepository();
+        application.saveRepositoryAs("project.json");
+
+        repositories.createRepository();
+
+        assertTrue(application.currentRepositoryLocation().isEmpty());
+        assertEquals(OperationOutcome.error("error.repository.never.saved"), application.saveRepository());
+    }
 }

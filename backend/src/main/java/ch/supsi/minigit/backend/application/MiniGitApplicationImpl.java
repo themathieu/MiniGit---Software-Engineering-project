@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import static ch.supsi.minigit.backend.application.Outcomes.errorOf;
+
 public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String REPOSITORY_CREATED_KEY = "repository.created";
     public static final String FILES_REMOVED_KEY = "files.removed";
@@ -129,12 +131,6 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
         } catch (DomainException e) {
             return errorOf(e);
         }
-    }
-
-
-    // a domain error becomes an error outcome with the same key and parameters
-    private static OperationOutcome errorOf(DomainException e) {
-        return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
     }
 
     @Override

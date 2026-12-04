@@ -21,6 +21,6 @@ public interface RepositoryService {
 
     Optional<String> getCurrentLocation();
 
-    void rememberLocation(String locaiton) throws DomainException;
+    void rememberLocation(String location) throws DomainException;
 
 }

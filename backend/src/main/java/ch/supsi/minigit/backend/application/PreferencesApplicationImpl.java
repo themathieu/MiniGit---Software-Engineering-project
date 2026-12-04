@@ -58,7 +58,7 @@ public class PreferencesApplicationImpl implements PreferencesApplication {
             preferencesService.save(new Preferences(language, persistence));
             return OperationOutcome.success(PREFERENCES_SAVED_KEY);
         } catch (DomainException e) {
-            return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
+            return Outcomes.errorOf(e);
         }
     }
 
