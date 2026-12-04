@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend;
 
+import ch.supsi.minigit.frontend.di.TestBackends;
 import com.sun.javafx.scene.control.ContextMenuContent;
 import javafx.scene.control.MenuItem;
 import javafx.scene.text.Text;
@@ -25,7 +26,7 @@ public abstract class AbstractMainGUITest extends ApplicationTest {
     public void start(Stage stage) throws Exception {
         this.primaryStage = stage;
 
-        MainFx main = new MainFx();
+        MainFx main = new MainFx(TestBackends.withDefaultPreferences());
         main.init();
         main.start(stage);
         stage.toFront();

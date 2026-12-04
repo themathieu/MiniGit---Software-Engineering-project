@@ -2,9 +2,15 @@ package ch.supsi.minigit.frontend.di;
 
 import ch.supsi.minigit.backend.Backend;
 import ch.supsi.minigit.backend.BackendModule;
+import ch.supsi.minigit.backend.business.RepositoryStore;
+import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Preferences;
+import ch.supsi.minigit.backend.business.model.Repository;
 import ch.supsi.minigit.backend.dataaccess.PreferencesDao;
 import com.google.inject.util.Modules;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public final class TestBackends {
 
@@ -12,7 +18,7 @@ public final class TestBackends {
     }
 
     public static Backend withPreferences(Preferences preferences) {
-        PreferencesDao inMemory = new PreferencesDao() {
+        PreferencesDao inMemoryPreferences = new PreferencesDao() {
             private Preferences current = preferences;
 
             @Override
@@ -25,8 +31,34 @@ public final class TestBackends {
                 this.current = saved;
             }
         };
-        return new Backend(Modules.override(new BackendModule())
-                .with(binder -> binder.bind(PreferencesDao.class).toInstance(inMemory)));
+
+        RepositoryStore inMemoryStore = new RepositoryStore() {
+            private final Map<String, Repository> saved = new HashMap<>();
+
+            @Override
+            public void save(Repository repository, String location) {
+                this.saved.put(location, repository);
+            }
+
+            @Override
+            public Repository load(String location) throws DomainException {
+                Repository repository = this.saved.get(location);
+                if (repository == null) {
+                    throw new DomainException(NOT_FOUND_KEY, location);
+                }
+                return repository;
+            }
+
+            @Override
+            public boolean exists(String location) {
+                return this.saved.containsKey(location);
+            }
+        };
+
+        return new Backend(Modules.override(new BackendModule()).with(binder -> {
+            binder.bind(PreferencesDao.class).toInstance(inMemoryPreferences);
+            binder.bind(RepositoryStore.class).toInstance(inMemoryStore);
+        }));
     }
 
     public static Backend withDefaultPreferences() {
