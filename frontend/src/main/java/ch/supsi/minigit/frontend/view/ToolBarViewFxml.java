@@ -53,6 +53,10 @@ public class ToolBarViewFxml implements ControlledFxView {
 
         this.newButton.setOnAction(event -> newRepoCommand.execute());
 
+        this.saveButton.setOnAction(event -> commands.get("saveRepositoryCommand").execute());
+
+        this.saveAsButton.setOnAction(event -> commands.get("saveRepositoryAsCommand").execute());
+
         this.newBranchButton.setOnAction(event -> commands.get("newBranchCommand").execute());
 
         this.newFileButton.setOnAction(event -> commands.get("newFileCommand").execute());
@@ -70,8 +74,8 @@ public class ToolBarViewFxml implements ControlledFxView {
     // the buttons that make sense only with an active repository
     @Override
     public List<BooleanProperty> repositoryWidgets() {
-        // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchButton.disableProperty(), newFileButton.disableProperty());
+        return List.of(saveButton.disableProperty(), saveAsButton.disableProperty(),
+                newBranchButton.disableProperty(), newFileButton.disableProperty());
     }
 
     // edit and delete file need a file in the current branch, not only a repository

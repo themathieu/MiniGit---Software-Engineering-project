@@ -47,6 +47,8 @@ import com.google.inject.name.Named;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 public class GuiModule extends AbstractModule {
 
@@ -181,6 +183,11 @@ public class GuiModule extends AbstractModule {
         commands.put("newRepositoryCommand", new NewRepositoryCommand(repositoryController));
         commands.put("newFileCommand", new NewFileCommand(fileController, Dialogs.newFileName(messages)));
         commands.put("newBranchCommand", new NewBranchCommand(repositoryController, Dialogs.newBranchName(messages)));
+
+        Command saveAs = new SaveRepositoryAsCommand(repositoryController, saveLocation(preferences, messages));
+        commands.put("saveRepositoryAsCommand", saveAs);
+        commands.put("saveRepositoryCommand", new SaveRepositoryCommand(repositoryController, saveAs));
+
         commands.put("deleteFileCommand", new DeleteFileCommand(fileController, Dialogs.deleteFileConfirmation(messages)));
         commands.put("selectFileCommand", new SelectFileCommand(fileController));
         commands.put("editFileCommand", new EditFileCommand(fileController));
@@ -195,6 +202,12 @@ public class GuiModule extends AbstractModule {
         commands.put("showHelpCommand", new ShowHelpCommand(commandController, Dialogs.help(messages)));
         commands.put("quitCommand", quitCommand);
         return commands;
+    }
+
+    private static Supplier<Optional<String>> saveLocation(PreferencesApplication preferences, MessageProvider messages) {
+        return PreferencesApplication.DATABASE_PERSISTENCE.equals(preferences.persistenceCode())
+                ? Dialogs.repositoryName(messages)
+                : Dialogs.repositoryFile(messages);
     }
 
     //VIEWS

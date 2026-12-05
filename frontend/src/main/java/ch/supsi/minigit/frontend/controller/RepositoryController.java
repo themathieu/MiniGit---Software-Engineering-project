@@ -21,4 +21,19 @@ public class RepositoryController implements RepositoryEventController {
         this.repositoryModel.createBranch(branchName);
     }
 
+    @Override
+    public void saveRepository() {
+        this.repositoryModel.saveRepository();
+    }
+
+    @Override
+    public void saveRepositoryAs(String location) {
+        this.repositoryModel.saveRepositoryAs(location);
+    }
+
+    @Override
+    public boolean hasSaveLocation() {
+        return this.repositoryModel.hasSaveLocation();
+    }
+
 }

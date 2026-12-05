@@ -44,6 +44,11 @@ public class PreferencesApplicationImpl implements PreferencesApplication {
     }
 
     @Override
+    public String persistenceCode() {
+        return codeOf(preferencesService.getPreferences().persistence());
+    }
+
+    @Override
     public OperationOutcome savePreferences(PreferencesInfo preferences) {
         Objects.requireNonNull(preferences, "preferences cannot be null");
         Language language = valueOf(Language.class, preferences.languageCode());

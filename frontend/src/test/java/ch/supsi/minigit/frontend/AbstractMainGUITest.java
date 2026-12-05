@@ -8,6 +8,7 @@ import javafx.scene.text.TextFlow;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Assertions;
 import org.testfx.framework.junit5.ApplicationTest;
+import ch.supsi.minigit.backend.Backend;
 
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -22,11 +23,15 @@ public abstract class AbstractMainGUITest extends ApplicationTest {
 
     private int stepNo;
 
+    protected Backend backend() {
+        return TestBackends.withDefaultPreferences();
+    }
+
     @Override
     public void start(Stage stage) throws Exception {
         this.primaryStage = stage;
 
-        MainFx main = new MainFx(TestBackends.withDefaultPreferences());
+        MainFx main = new MainFx(backend());
         main.init();
         main.start(stage);
         stage.toFront();

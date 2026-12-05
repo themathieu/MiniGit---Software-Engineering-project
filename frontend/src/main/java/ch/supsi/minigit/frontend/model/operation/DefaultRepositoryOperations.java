@@ -40,4 +40,19 @@ public class DefaultRepositoryOperations implements RepositoryOperations {
     public boolean hasUnsavedChanges() {
         return this.persistence.hasUnsavedChanges();
     }
+
+    @Override
+    public OperationOutcome saveRepository() {
+        return this.persistence.saveRepository();
+    }
+
+    @Override
+    public OperationOutcome saveRepositoryAs(String location) {
+        return this.persistence.saveRepositoryAs(location);
+    }
+
+    @Override
+    public boolean hasSaveLocation() {
+        return this.persistence.currentRepositoryLocation().isPresent();
+    }
 }

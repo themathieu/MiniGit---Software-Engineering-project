@@ -65,6 +65,10 @@ public class MenuBarViewFxml implements ControlledFxView {
 
         this.newMenuItem.setOnAction(event -> newRepoCommand.execute());
 
+        this.saveMenuItem.setOnAction(event -> commands.get("saveRepositoryCommand").execute());
+
+        this.saveAsMenuItem.setOnAction(event -> commands.get("saveRepositoryAsCommand").execute());
+
         this.newBranchMenuItem.setOnAction(event -> commands.get("newBranchCommand").execute());
 
         this.newFileMenuItem.setOnAction(event -> commands.get("newFileCommand").execute());
@@ -94,8 +98,8 @@ public class MenuBarViewFxml implements ControlledFxView {
     // the menu items that make sense only with an active repository
     @Override
     public List<BooleanProperty> repositoryWidgets() {
-        // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchMenuItem.disableProperty(), newFileMenuItem.disableProperty());
+        return List.of(saveMenuItem.disableProperty(), saveAsMenuItem.disableProperty(),
+                newBranchMenuItem.disableProperty(), newFileMenuItem.disableProperty());
     }
 
     // edit and delete file need a file in the current branch, not only a repository

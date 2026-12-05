@@ -13,6 +13,7 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.GridPane;
+import javafx.stage.FileChooser;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +22,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.io.File;
 
 // the dialogs and popups of the GUI
 public final class Dialogs {
@@ -71,6 +73,28 @@ public final class Dialogs {
             setIds(dialog, "newBranchDialog");
             dialog.getEditor().setId("newBranchDialogNameField");
             return dialog.showAndWait();
+        };
+    }
+
+    public static Supplier<Optional<String>> repositoryName(MessageProvider messages) {
+        return () -> {
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle(messages.message("dialog.repository.save.title"));
+            dialog.setHeaderText(messages.message("dialog.repository.save.header"));
+            dialog.setContentText(messages.message("dialog.repository.save.content"));
+            setIds(dialog, "saveRepositoryDialog");
+            dialog.getEditor().setId("saveRepositoryDialogNameField");
+            return dialog.showAndWait();
+        };
+    }
+
+    public static Supplier<Optional<String>> repositoryFile(MessageProvider messages) {
+        return () -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle(messages.message("dialog.repository.save.title"));
+            chooser.getExtensionFilters().add(
+                    new FileChooser.ExtensionFilter(messages.message("dialog.repository.save.filter"), "*.json"));
+            return Optional.ofNullable(chooser.showSaveDialog(null)).map(File::getAbsolutePath);
         };
     }
 

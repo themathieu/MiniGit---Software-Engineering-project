@@ -4,6 +4,8 @@ import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
 
 import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+import ch.supsi.minigit.backend.Backend;
+import ch.supsi.minigit.frontend.di.TestBackends;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
@@ -42,6 +44,14 @@ class RepositoryModelTest {
         return new RepositoryModel(operations, events);
     }
 
+    // whole in-memory backend
+    private RepositoryModel modelWithPersistence() {
+        Backend backend = TestBackends.withDefaultPreferences();
+        RepositoryOperations operations = new DefaultRepositoryOperations(backend.miniGit(), backend.persistence(),
+                new RepositoryStatePublisher(backend.miniGit(), events));
+        return new RepositoryModel(operations, events);
+    }
+
     @Test
     void createRepositoryPublishesTheNewStateThenTheOutcome() {
         RepositoryModel model = modelWithRealBackend();
@@ -71,12 +81,31 @@ class RepositoryModelTest {
     }
 
     @Test
-    void saveIsNotImplementedYetAndDoesNotUseTheOperations() {
-        RepositoryOperations operations = mock(RepositoryOperations.class);
-        RepositoryModel model = new RepositoryModel(operations, events);
+    void saveRepositoryAsReportsOnlyTheOutcome() {
+        RepositoryModel model = modelWithPersistence();
+        model.createRepository();
+        List<AbstractEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        assertFalse(model.save());
-        verifyNoInteractions(operations);
+        OperationOutcome outcome = model.saveRepositoryAs("project");
+
+        assertTrue(outcome.success());
+        assertEquals("repository.saved", outcome.messageKey());
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), published);
+        assertTrue(model.hasSaveLocation());
+    }
+
+    @Test
+    void saveRepositoryReportsItsOutcomeTheRefusalToo() {
+        RepositoryModel model = modelWithPersistence();
+        model.createRepository();
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.saveRepository();
+
+        assertEquals("error.repository.never.saved", outcome.messageKey());
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), outcomes);
+        assertFalse(model.hasSaveLocation());
     }
 
     @Test

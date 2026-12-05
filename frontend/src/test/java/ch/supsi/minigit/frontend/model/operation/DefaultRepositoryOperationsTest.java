@@ -4,6 +4,8 @@ import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
 
 import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+import ch.supsi.minigit.backend.Backend;
+import ch.supsi.minigit.frontend.di.TestBackends;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
@@ -37,6 +39,12 @@ class DefaultRepositoryOperationsTest {
     private RepositoryOperations operationsWith(MiniGitApplication backend) {
         return new DefaultRepositoryOperations(backend, mock(PersistenceApplication.class),
                 new RepositoryStatePublisher(backend, events));
+    }
+
+    // operations of a whole backend
+    private RepositoryOperations operationsOn(Backend backend) {
+        return new DefaultRepositoryOperations(backend.miniGit(), backend.persistence(),
+                new RepositoryStatePublisher(backend.miniGit(), events));
     }
 
     @Test
@@ -114,5 +122,58 @@ class DefaultRepositoryOperationsTest {
                 new RepositoryStatePublisher(backend, events));
 
         assertTrue(operations.hasUnsavedChanges());
+    }
+
+    @Test
+    void saveRepositoryAsSavesAtTheLocationAndPublishesNothing() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        operations.createRepository();
+        List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+
+        OperationOutcome outcome = operations.saveRepositoryAs("project");
+
+        assertTrue(outcome.success());
+        assertEquals("repository.saved", outcome.messageKey());
+        assertEquals(List.of("project"), outcome.parameters());
+        assertTrue(operations.hasSaveLocation());
+        assertTrue(published.isEmpty());
+    }
+
+    @Test
+    void saveRepositorySavesAgainAtTheLocationOfTheLastSaveAs() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        operations.createRepository();
+        operations.saveRepositoryAs("project");
+
+        OperationOutcome outcome = operations.saveRepository();
+
+        assertTrue(outcome.success());
+        assertEquals(List.of("project"), outcome.parameters());
+    }
+
+    @Test
+    void aRepositoryNeverSavedHasNoSaveLocationAndSaveIsRefused() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        operations.createRepository();
+
+        OperationOutcome outcome = operations.saveRepository();
+
+        assertFalse(operations.hasSaveLocation());
+        assertFalse(outcome.success());
+        assertEquals("error.repository.never.saved", outcome.messageKey());
+    }
+
+    @Test
+    void saveRepositoryAsRefusesALocationAlreadyUsed() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        operations.createRepository();
+        operations.saveRepositoryAs("project");
+        operations.createRepository();
+
+        OperationOutcome outcome = operations.saveRepositoryAs("project");
+
+        assertFalse(outcome.success());
+        assertEquals("error.repository.exists", outcome.messageKey());
+        assertEquals(List.of("project"), outcome.parameters());
     }
 }

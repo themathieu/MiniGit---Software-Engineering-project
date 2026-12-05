@@ -6,4 +6,10 @@ public interface RepositoryEventHandler extends EventHandler{
     OperationOutcome createRepository();
 
     OperationOutcome createBranch(String branchName);
+
+    OperationOutcome saveRepository();
+
+    OperationOutcome saveRepositoryAs(String location);
+
+    boolean hasSaveLocation();
 }

@@ -13,4 +13,10 @@ public interface RepositoryOperations {
 
     boolean hasUnsavedChanges();
 
+    OperationOutcome saveRepository();
+
+    OperationOutcome saveRepositoryAs(String location);
+
+    boolean hasSaveLocation();
+
 }

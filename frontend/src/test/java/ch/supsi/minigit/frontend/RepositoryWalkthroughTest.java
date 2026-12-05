@@ -64,8 +64,8 @@ public class RepositoryWalkthroughTest extends AbstractMainGUITest {
 
         assertMenuItem("#newMenuItem", false);
         assertMenuItem("#openMenuItem", false);
-        assertMenuItem("#saveMenuItem", true);
-        assertMenuItem("#saveAsMenuItem", true);
+        assertMenuItem("#saveMenuItem", false);
+        assertMenuItem("#saveAsMenuItem", false);
         assertMenuItem("#quitMenuItem", false);
 
         sleep(SLEEP_INTERVAL);
@@ -90,11 +90,11 @@ public class RepositoryWalkthroughTest extends AbstractMainGUITest {
 
     private void testToolBar() {
         verifyThat("#newButton", isEnabled());
+        verifyThat("#saveButton", isEnabled());
+        verifyThat("#saveAsButton", isEnabled());
         verifyThat("#newBranchButton", isEnabled());
         verifyThat("#newFileButton", isEnabled());
 
-        verifyThat("#saveButton", isDisabled());
-        verifyThat("#saveAsButton", isDisabled());
         verifyThat("#editFileButton", isDisabled());
         verifyThat("#deleteFileButton", isDisabled());
         verifyThat("#saveFileButton", isDisabled());
