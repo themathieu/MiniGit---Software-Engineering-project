@@ -11,10 +11,15 @@ import ch.supsi.minigit.backend.dataaccess.format.JsonRepositoryFormat;
 import com.google.inject.AbstractModule;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
+import ch.supsi.minigit.backend.dataaccess.db.DatabaseRepositoryStore;
+import ch.supsi.minigit.backend.dataaccess.db.config.JpaManager;
 
 import java.nio.file.Path;
 
 public class BackendModule extends AbstractModule {
+
+    static final String PERSISTENCE_UNIT = "minigit-pu";
+    static final Path REPOSITORIES_FOLDER = Path.of(System.getProperty("user.home"), ".minigit", "repositories");
 
     //DATA ACCESS
     @Provides
@@ -23,10 +28,21 @@ public class BackendModule extends AbstractModule {
         return new PropertiesPreferencesDao();
     }
 
+    // opens the database only at the first use (the application starts even when PostgreSQL is not running)
     @Provides
     @Singleton
-    RepositoryStore repositoryStore() {
-        return new FileSystemRepositoryStore(Path.of(System.getProperty("user.home"), ".minigit", "repositories"), new JsonRepositoryFormat());
+    JpaManager jpaManager() {
+        return new JpaManager(PERSISTENCE_UNIT);
+    }
+
+    // Strategy -> the store follows the persistence preference in use, read once at startup (cold reload)
+    @Provides
+    @Singleton
+    RepositoryStore repositoryStore(PreferencesService preferences, JpaManager jpa) {
+        return switch (preferences.getPreferences().persistence()) {
+            case FILESYSTEM -> new FileSystemRepositoryStore(REPOSITORIES_FOLDER, new JsonRepositoryFormat());
+            case DATABASE -> new DatabaseRepositoryStore(jpa);
+        };
     }
 
 
