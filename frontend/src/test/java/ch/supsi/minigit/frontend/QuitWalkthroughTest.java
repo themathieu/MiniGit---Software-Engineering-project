@@ -66,4 +66,38 @@ public class QuitWalkthroughTest extends AbstractMainGUITest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("No cell found for " + fileName));
     }
+
+    @Test
+    public void quitWithoutARepositoryClosesAtOnce() {
+        step("quit before creating a repository: nothing to lose, no confirmation...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#fileMenu");
+            sleep(SLEEP_INTERVAL);
+            clickOn("#quitMenuItem");
+            WaitForAsyncUtils.waitForFxEvents();
+
+            assertFalse(primaryStage.isShowing());
+        });
+    }
+
+    @Test
+    public void quitWithAnUnsavedRepositoryAsksConfirmation() {
+        step("create a repository and never save it...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#newButton");
+        });
+
+        step("quit and answer 'no': the application stays open...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#fileMenu");
+            sleep(SLEEP_INTERVAL);
+            clickOn("#quitMenuItem");
+
+            verifyThat("#quitDialog", isVisible());
+            clickOn("#quitDialogCancelButton");
+            WaitForAsyncUtils.waitForFxEvents();
+
+            assertTrue(primaryStage.isShowing());
+        });
+    }
 }

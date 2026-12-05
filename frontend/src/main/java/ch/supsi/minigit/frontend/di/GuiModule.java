@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.di;
 
 import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.backend.application.PreferencesApplication;
 import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 import ch.supsi.minigit.frontend.command.*;
@@ -67,8 +68,9 @@ public class GuiModule extends AbstractModule {
     //OPERATIONS
     @Provides
     @Singleton
-    RepositoryOperations repositoryOperations(MiniGitApplication backend, RepositoryStatePublisher state) {
-        return new DefaultRepositoryOperations(backend, state);
+    RepositoryOperations repositoryOperations(MiniGitApplication backend, PersistenceApplication persistence,
+                                              RepositoryStatePublisher state) {
+        return new DefaultRepositoryOperations(backend, persistence, state);
     }
 
     @Provides
@@ -115,8 +117,8 @@ public class GuiModule extends AbstractModule {
 
     @Provides
     @Singleton
-    ExitModel exitModel(FileModel files, ModelEventPublisher events) {
-        return new ExitModel(List.of(files), events);
+    ExitModel exitModel(FileModel files, RepositoryModel repository, ModelEventPublisher events) {
+        return new ExitModel(List.of(files, repository), events);
     }
 
     // CONTROLLERS

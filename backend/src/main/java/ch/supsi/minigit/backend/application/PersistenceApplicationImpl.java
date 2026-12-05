@@ -45,4 +45,12 @@ public class PersistenceApplicationImpl implements PersistenceApplication {
     public Optional<String> currentRepositoryLocation() {
         return repositories.getCurrentLocation();
     }
+
+
+    @Override
+    public boolean hasUnsavedChanges() {
+        return repositories.hasUnsavedChanges();
+    }
+
+
 }

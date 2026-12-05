@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.model;
 
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
 
+import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
@@ -36,7 +37,8 @@ class RepositoryModelTest {
         RepositoryService repositoryService = new DefaultRepositoryService();
         MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
                 new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
-        RepositoryOperations operations = new DefaultRepositoryOperations(backend, new RepositoryStatePublisher(backend, events));
+        RepositoryOperations operations = new DefaultRepositoryOperations(backend, mock(PersistenceApplication.class),
+                new RepositoryStatePublisher(backend, events));
         return new RepositoryModel(operations, events);
     }
 
@@ -113,5 +115,13 @@ class RepositoryModelTest {
         assertFalse(outcome.success());
         assertEquals("error.name.blank", outcome.messageKey());
         assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), published);
+    }
+
+    @Test
+    void theUnsavedChangesAreThoseOfTheRepository() {
+        RepositoryOperations operations = mock(RepositoryOperations.class);
+        when(operations.hasUnsavedChanges()).thenReturn(true);
+
+        assertTrue(new RepositoryModel(operations, events).hasUnsavedChanges());
     }
 }

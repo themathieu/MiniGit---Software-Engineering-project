@@ -11,4 +11,6 @@ public interface RepositoryOperations {
     // creates the branch and switches to it (as checkout -b)
     OperationOutcome createBranch(String branchName);
 
+    boolean hasUnsavedChanges();
+
 }

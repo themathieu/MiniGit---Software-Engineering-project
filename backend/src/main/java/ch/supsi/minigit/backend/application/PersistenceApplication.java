@@ -11,4 +11,6 @@ public interface PersistenceApplication {
 
     // where the current repository was last saved
     Optional<String> currentRepositoryLocation();
+
+    boolean hasUnsavedChanges();
 }

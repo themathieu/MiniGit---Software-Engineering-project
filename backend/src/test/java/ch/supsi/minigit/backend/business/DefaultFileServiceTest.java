@@ -444,4 +444,36 @@ class DefaultFileServiceTest {
         assertEquals("updated content", service.readFile("a.txt"));
         assertEquals(later, file(repositories, "a.txt").getLastModified());
     }
+
+    @Test
+    void changingTheFilesLeavesUnsavedChanges() throws DomainException {
+        RepositoryService repositories = repositoryWithMain();
+        FileService service = new DefaultFileService(repositories, CLOCK);
+
+        repositories.markSaved();
+        service.addFiles(List.of("a.txt"));
+        assertTrue(repositories.hasUnsavedChanges());
+
+        repositories.markSaved();
+        service.saveFile("a.txt", "hello");
+        assertTrue(repositories.hasUnsavedChanges());
+
+        repositories.markSaved();
+        service.removeFiles(List.of("a.txt"));
+        assertTrue(repositories.hasUnsavedChanges());
+    }
+
+    @Test
+    void readingOrARejectedChangeLeavesTheRepositorySaved() throws DomainException {
+        RepositoryService repositories = repositoryWithMain();
+        FileService service = new DefaultFileService(repositories, CLOCK);
+        service.addFiles(List.of("a.txt"));
+        repositories.markSaved();
+
+        service.listFiles(List.of());
+        service.readFile("a.txt");
+        assertThrows(DomainException.class, () -> service.addFiles(List.of("a.txt")));
+
+        assertFalse(repositories.hasUnsavedChanges());
+    }
 }

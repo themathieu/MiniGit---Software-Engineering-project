@@ -136,4 +136,27 @@ class DefaultPersistenceServiceTest {
         assertThrows(NullPointerException.class, () -> new DefaultPersistenceService(null, store));
         assertThrows(NullPointerException.class, () -> new DefaultPersistenceService(repositories, null));
     }
+
+    @Test
+    void savingClearsTheUnsavedChanges() throws DomainException {
+        repositories.createRepository();
+
+        service.saveAs("project.json");
+        assertFalse(repositories.hasUnsavedChanges());
+
+        repositories.requireCurrentRepository().createBranch("dev");
+        repositories.markChanged();
+        service.save();
+        assertFalse(repositories.hasUnsavedChanges());
+    }
+
+    @Test
+    void aRefusedSaveKeepsTheUnsavedChanges() throws DomainException {
+        store.save(new Repository(), "project.json");
+        repositories.createRepository();
+
+        assertThrows(DomainException.class, () -> service.saveAs("project.json"));
+
+        assertTrue(repositories.hasUnsavedChanges());
+    }
 }

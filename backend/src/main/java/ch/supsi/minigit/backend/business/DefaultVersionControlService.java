@@ -27,6 +27,7 @@ public class DefaultVersionControlService implements VersionControlService {
         Objects.requireNonNull(message, "message cannot be null");
         Objects.requireNonNull(names, "names cannot be null");
         repositories.requireCurrentRepository().getCurrentBranch().commit(message, names, clock.instant());
+        repositories.markChanged();
     }
 
     @Override
@@ -49,20 +50,25 @@ public class DefaultVersionControlService implements VersionControlService {
     @Override
     public void createBranch(String name) throws DomainException {
         repositories.requireCurrentRepository().createBranch(name);
+        repositories.markChanged();
     }
 
     @Override
     public void deleteBranch(String name) throws DomainException {
         repositories.requireCurrentRepository().deleteBranch(name);
+        repositories.markChanged();
     }
+
 
     @Override
     public void checkout(String name) throws DomainException {
         repositories.requireCurrentRepository().checkout(name);
+        repositories.markChanged();
     }
 
     @Override
     public void merge(String branchName) throws DomainException {
         repositories.requireCurrentRepository().merge(branchName, clock.instant());
+        repositories.markChanged();
     }
 }

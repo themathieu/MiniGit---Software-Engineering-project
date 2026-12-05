@@ -13,10 +13,13 @@ public class DefaultRepositoryService implements RepositoryService {
     // where the current repository was last saved
     private String currentLocation;
 
+    private boolean unsavedChanges;
+
     @Override
     public void createRepository() throws DomainException {
         this.currentRepository = new Repository();
         this.currentLocation = null;
+        this.unsavedChanges = true;
     }
 
     @Override
@@ -42,4 +45,24 @@ public class DefaultRepositoryService implements RepositoryService {
         requireCurrentRepository();
         this.currentLocation = location;
     }
+
+
+    @Override
+    public boolean hasUnsavedChanges() {
+        return this.currentRepository != null && this.unsavedChanges;
+    }
+
+    @Override
+    public void markChanged() {
+        this.unsavedChanges = true;
+    }
+
+    @Override
+    public void markSaved() {
+        this.unsavedChanges = false;
+    }
+
+
+
+
 }

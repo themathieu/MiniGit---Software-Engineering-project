@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.model.operation;
 
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
 
+import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
@@ -34,7 +35,8 @@ class DefaultRepositoryOperationsTest {
     }
 
     private RepositoryOperations operationsWith(MiniGitApplication backend) {
-        return new DefaultRepositoryOperations(backend, new RepositoryStatePublisher(backend, events));
+        return new DefaultRepositoryOperations(backend, mock(PersistenceApplication.class),
+                new RepositoryStatePublisher(backend, events));
     }
 
     @Test
@@ -66,10 +68,12 @@ class DefaultRepositoryOperationsTest {
     @Test
     void nullCollaboratorsAreRejected() {
         MiniGitApplication backend = mock(MiniGitApplication.class);
+        PersistenceApplication persistence = mock(PersistenceApplication.class);
         RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
 
-        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(null, state));
-        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(backend, null));
+        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(null, persistence, state));
+        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(backend, null, state));
+        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(backend, persistence, null));
     }
 
     @Test
@@ -98,5 +102,17 @@ class DefaultRepositoryOperationsTest {
         assertEquals("error.branch.duplicate", outcome.messageKey());
         assertEquals(List.of("main"), outcome.parameters());
         assertTrue(published.isEmpty());
+    }
+
+    @Test
+    void theUnsavedChangesComeFromThePersistenceFacade() {
+        MiniGitApplication backend = mock(MiniGitApplication.class);
+        PersistenceApplication persistence = mock(PersistenceApplication.class);
+        when(persistence.hasUnsavedChanges()).thenReturn(true);
+
+        RepositoryOperations operations = new DefaultRepositoryOperations(backend, persistence,
+                new RepositoryStatePublisher(backend, events));
+
+        assertTrue(operations.hasUnsavedChanges());
     }
 }

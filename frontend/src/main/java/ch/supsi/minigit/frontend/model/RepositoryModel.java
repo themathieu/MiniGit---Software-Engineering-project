@@ -9,7 +9,7 @@ import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
 import java.util.Objects;
 
 // repository actions of the GUI (new, and later open/save): runs the operation, then reports its outcome
-public class RepositoryModel implements RepositoryEventHandler, ApplicationEventHandler {
+public class RepositoryModel implements RepositoryEventHandler, ApplicationEventHandler, UnsavedChanges {
 
     private final RepositoryOperations repositories;
     private final ModelEventPublisher events;
@@ -37,6 +37,11 @@ public class RepositoryModel implements RepositoryEventHandler, ApplicationEvent
     public boolean save() {
         // todo: save the repository (US#1 / US-E)
         return false;
+    }
+
+    @Override
+    public boolean hasUnsavedChanges() {
+        return this.repositories.hasUnsavedChanges();
     }
 
 }

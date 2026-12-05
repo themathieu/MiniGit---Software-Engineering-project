@@ -377,4 +377,37 @@ class DefaultVersionControlServiceTest {
         DomainException uncommitted = assertThrows(DomainException.class, () -> service.merge("dev"));
         assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, uncommitted.getMessageKey());
     }
+
+    @Test
+    void commitsAndBranchesLeaveUnsavedChanges() throws DomainException {
+        RepositoryService repositories = repositoryWithMain();
+        FileService files = new DefaultFileService(repositories, CLOCK);
+        VersionControlService service = new DefaultVersionControlService(repositories, CLOCK);
+        files.addFiles(List.of("a.txt"));
+
+        repositories.markSaved();
+        service.commit("first", List.of("a.txt"));
+        assertTrue(repositories.hasUnsavedChanges());
+
+        repositories.markSaved();
+        service.createBranch("dev");
+        assertTrue(repositories.hasUnsavedChanges());
+
+        repositories.markSaved();
+        service.checkout("main");
+        assertTrue(repositories.hasUnsavedChanges());
+    }
+
+    @Test
+    void queriesLeaveTheRepositorySaved() throws DomainException {
+        RepositoryService repositories = repositoryWithMain();
+        VersionControlService service = new DefaultVersionControlService(repositories, CLOCK);
+        repositories.markSaved();
+
+        service.listBranches();
+        service.branchStatus();
+        service.currentBranchName();
+
+        assertFalse(repositories.hasUnsavedChanges());
+    }
 }

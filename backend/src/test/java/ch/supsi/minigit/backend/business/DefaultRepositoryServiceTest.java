@@ -97,4 +97,27 @@ class DefaultRepositoryServiceTest {
         assertEquals(List.of(), e.getParameters());
         assertTrue(service.getCurrentLocation().isEmpty());
     }
+
+
+    @Test
+    void withoutARepositoryThereIsNothingToSave() {
+        RepositoryService service = new DefaultRepositoryService();
+        service.markChanged();
+
+        assertFalse(service.hasUnsavedChanges());
+    }
+
+    @Test
+    void aNewRepositoryHasUnsavedChangesUntilItIsSaved() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+
+        service.createRepository();
+        assertTrue(service.hasUnsavedChanges());
+
+        service.markSaved();
+        assertFalse(service.hasUnsavedChanges());
+
+        service.markChanged();
+        assertTrue(service.hasUnsavedChanges());
+    }
 }

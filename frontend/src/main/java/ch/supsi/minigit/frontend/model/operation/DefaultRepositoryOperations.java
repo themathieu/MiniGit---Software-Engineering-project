@@ -2,16 +2,19 @@ package ch.supsi.minigit.frontend.model.operation;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.PersistenceApplication;
 
 import java.util.Objects;
 
 public class DefaultRepositoryOperations implements RepositoryOperations {
 
     private final MiniGitApplication backend;
+    private final PersistenceApplication persistence;
     private final RepositoryStatePublisher state;
 
-    public DefaultRepositoryOperations(MiniGitApplication backend, RepositoryStatePublisher state) {
+    public DefaultRepositoryOperations(MiniGitApplication backend, PersistenceApplication persistence, RepositoryStatePublisher state) {
         this.backend = Objects.requireNonNull(backend, "backend must not be null");
+        this.persistence = Objects.requireNonNull(persistence, "persistence must not be null");
         this.state = Objects.requireNonNull(state, "state must not be null");
     }
 
@@ -33,4 +36,8 @@ public class DefaultRepositoryOperations implements RepositoryOperations {
         return outcome;
     }
 
+    @Override
+    public boolean hasUnsavedChanges() {
+        return this.persistence.hasUnsavedChanges();
+    }
 }

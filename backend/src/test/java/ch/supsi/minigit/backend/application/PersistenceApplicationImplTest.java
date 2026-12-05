@@ -92,4 +92,14 @@ class PersistenceApplicationImplTest {
         assertTrue(application.currentRepositoryLocation().isEmpty());
         assertEquals(OperationOutcome.error("error.repository.never.saved"), application.saveRepository());
     }
+
+    @Test
+    void hasUnsavedChangesUntilTheRepositoryIsSaved() throws DomainException {
+        repositories.createRepository();
+        assertTrue(application.hasUnsavedChanges());
+
+        application.saveRepositoryAs("project.json");
+
+        assertFalse(application.hasUnsavedChanges());
+    }
 }

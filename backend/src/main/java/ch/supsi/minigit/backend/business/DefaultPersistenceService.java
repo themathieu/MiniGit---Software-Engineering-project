@@ -29,6 +29,7 @@ public class DefaultPersistenceService implements PersistenceService {
 
         store.save(repository, location);
         repositories.rememberLocation(location);
+        repositories.markSaved();
     }
 
     @Override
@@ -37,6 +38,7 @@ public class DefaultPersistenceService implements PersistenceService {
         String location = repositories.getCurrentLocation().orElseThrow(() -> new DomainException(NEVER_SAVED_KEY));
 
         store.save(repository, location);
+        repositories.markSaved();
     }
 }
 

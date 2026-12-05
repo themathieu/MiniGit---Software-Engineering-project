@@ -23,4 +23,10 @@ public interface RepositoryService {
 
     void rememberLocation(String location) throws DomainException;
 
+    boolean hasUnsavedChanges();
+
+    void markChanged();
+
+    void markSaved();
+
 }
