@@ -52,6 +52,15 @@ public class DefaultRepositoryOperations implements RepositoryOperations {
     }
 
     @Override
+    public OperationOutcome openRepository(String location) {
+        OperationOutcome outcome = this.persistence.loadRepository(location);
+        if (outcome.success()) {
+            this.state.publishAll();
+        }
+        return outcome;
+    }
+
+    @Override
     public boolean hasSaveLocation() {
         return this.persistence.currentRepositoryLocation().isPresent();
     }

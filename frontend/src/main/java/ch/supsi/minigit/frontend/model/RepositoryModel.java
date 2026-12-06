@@ -40,6 +40,11 @@ public class RepositoryModel implements RepositoryEventHandler, UnsavedChanges {
     }
 
     @Override
+    public OperationOutcome openRepository(String location) {
+        return report(this.repositories.openRepository(location));
+    }
+
+    @Override
     public boolean hasSaveLocation() {
         return this.repositories.hasSaveLocation();
     }

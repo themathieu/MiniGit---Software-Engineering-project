@@ -11,5 +11,7 @@ public interface RepositoryEventHandler extends EventHandler{
 
     OperationOutcome saveRepositoryAs(String location);
 
+    OperationOutcome openRepository(String location);
+
     boolean hasSaveLocation();
 }

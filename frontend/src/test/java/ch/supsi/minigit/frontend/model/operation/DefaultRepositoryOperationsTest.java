@@ -176,4 +176,42 @@ class DefaultRepositoryOperationsTest {
         assertEquals("error.repository.exists", outcome.messageKey());
         assertEquals(List.of("project"), outcome.parameters());
     }
+
+    @Test
+    void openRepositoryLoadsPublishesTheNewStateAndReturnsTheOutcome() {
+        Backend backend = TestBackends.withDefaultPreferences();
+        RepositoryOperations operations = operationsOn(backend);
+        operations.createRepository();
+        operations.createBranch("dev");
+        backend.miniGit().addFiles(List.of("a.txt"));
+        operations.saveRepositoryAs("project");
+        operations.createRepository();
+
+        List<AbstractEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = operations.openRepository("project");
+
+        assertTrue(outcome.success());
+        assertEquals("repository.loaded", outcome.messageKey());
+        assertEquals(List.of("project"), outcome.parameters());
+        assertTrue(operations.hasSaveLocation());
+        assertFalse(operations.hasUnsavedChanges());
+        assertEquals(2, published.size());
+        assertEquals(new RepositoryChangedEvent(SOURCE, true, "dev"), published.get(0));
+        assertEquals(List.of("a.txt"), ((FilesChangedEvent) published.get(1)).fileNames());
+    }
+
+    @Test
+    void aFailedOpenPublishesNothing() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+
+        OperationOutcome outcome = operations.openRepository("missing");
+
+        assertFalse(outcome.success());
+        assertEquals("error.repository.not.found", outcome.messageKey());
+        assertEquals(List.of("missing"), outcome.parameters());
+        assertTrue(published.isEmpty());
+    }
 }

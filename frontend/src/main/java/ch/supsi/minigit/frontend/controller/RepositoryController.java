@@ -32,6 +32,11 @@ public class RepositoryController implements RepositoryEventController {
     }
 
     @Override
+    public void openRepository(String location) {
+        this.repositoryModel.openRepository(location);
+    }
+
+    @Override
     public boolean hasSaveLocation() {
         return this.repositoryModel.hasSaveLocation();
     }

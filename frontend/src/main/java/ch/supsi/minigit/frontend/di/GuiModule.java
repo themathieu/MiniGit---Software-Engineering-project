@@ -187,6 +187,8 @@ public class GuiModule extends AbstractModule {
         Command saveAs = new SaveRepositoryAsCommand(repositoryController, saveLocation(preferences, messages));
         commands.put("saveRepositoryAsCommand", saveAs);
         commands.put("saveRepositoryCommand", new SaveRepositoryCommand(repositoryController, saveAs));
+        commands.put("openRepositoryCommand",
+                new OpenRepositoryCommand(repositoryController, openLocation(preferences, messages)));
 
         commands.put("deleteFileCommand", new DeleteFileCommand(fileController, Dialogs.deleteFileConfirmation(messages)));
         commands.put("selectFileCommand", new SelectFileCommand(fileController));
@@ -208,6 +210,12 @@ public class GuiModule extends AbstractModule {
         return PreferencesApplication.DATABASE_PERSISTENCE.equals(preferences.persistenceCode())
                 ? Dialogs.repositoryName(messages)
                 : Dialogs.repositoryFile(messages);
+    }
+
+    private static Supplier<Optional<String>> openLocation(PreferencesApplication preferences, MessageProvider messages) {
+        return PreferencesApplication.DATABASE_PERSISTENCE.equals(preferences.persistenceCode())
+                ? Dialogs.openRepositoryName(messages)
+                : Dialogs.openRepositoryFile(messages);
     }
 
     //VIEWS

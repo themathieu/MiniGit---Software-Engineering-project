@@ -17,6 +17,8 @@ public interface RepositoryOperations {
 
     OperationOutcome saveRepositoryAs(String location);
 
+    OperationOutcome openRepository(String location);
+
     boolean hasSaveLocation();
 
 }

@@ -52,6 +52,16 @@ class RepositoryControllerTest {
     }
 
     @Test
+    void openRepositoryAsksTheModelWithTheGivenLocation() {
+        RepositoryEventHandler model = mock(RepositoryEventHandler.class);
+
+        new RepositoryController(model).openRepository("project");
+
+        verify(model).openRepository("project");
+        verifyNoMoreInteractions(model);
+    }
+
+    @Test
     void hasSaveLocationIsTheAnswerOfTheModel() {
         RepositoryEventHandler model = mock(RepositoryEventHandler.class);
         when(model.hasSaveLocation()).thenReturn(true);

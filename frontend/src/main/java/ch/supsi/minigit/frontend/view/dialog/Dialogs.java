@@ -77,24 +77,41 @@ public final class Dialogs {
     }
 
     public static Supplier<Optional<String>> repositoryName(MessageProvider messages) {
+        return repositoryNameDialog(messages, "dialog.repository.save", "saveRepositoryDialog");
+    }
+
+    public static Supplier<Optional<String>> openRepositoryName(MessageProvider messages) {
+        return repositoryNameDialog(messages, "dialog.repository.open", "openRepositoryDialog");
+    }
+
+    public static Supplier<Optional<String>> repositoryFile(MessageProvider messages) {
+        return repositoryFileChooser(messages, "dialog.repository.save", chooser -> chooser.showSaveDialog(null));
+    }
+
+    public static Supplier<Optional<String>> openRepositoryFile(MessageProvider messages) {
+        return repositoryFileChooser(messages, "dialog.repository.open", chooser -> chooser.showOpenDialog(null));
+    }
+
+    private static Supplier<Optional<String>> repositoryNameDialog(MessageProvider messages, String keyPrefix, String id) {
         return () -> {
             TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle(messages.message("dialog.repository.save.title"));
-            dialog.setHeaderText(messages.message("dialog.repository.save.header"));
-            dialog.setContentText(messages.message("dialog.repository.save.content"));
-            setIds(dialog, "saveRepositoryDialog");
-            dialog.getEditor().setId("saveRepositoryDialogNameField");
+            dialog.setTitle(messages.message(keyPrefix + ".title"));
+            dialog.setHeaderText(messages.message(keyPrefix + ".header"));
+            dialog.setContentText(messages.message(keyPrefix + ".content"));
+            setIds(dialog, id);
+            dialog.getEditor().setId(id + "NameField");
             return dialog.showAndWait();
         };
     }
 
-    public static Supplier<Optional<String>> repositoryFile(MessageProvider messages) {
+    private static Supplier<Optional<String>> repositoryFileChooser(MessageProvider messages, String keyPrefix,
+                                                                    Function<FileChooser, File> show) {
         return () -> {
             FileChooser chooser = new FileChooser();
-            chooser.setTitle(messages.message("dialog.repository.save.title"));
+            chooser.setTitle(messages.message(keyPrefix + ".title"));
             chooser.getExtensionFilters().add(
-                    new FileChooser.ExtensionFilter(messages.message("dialog.repository.save.filter"), "*.json"));
-            return Optional.ofNullable(chooser.showSaveDialog(null)).map(File::getAbsolutePath);
+                    new FileChooser.ExtensionFilter(messages.message(keyPrefix + ".filter"), "*.json"));
+            return Optional.ofNullable(show.apply(chooser)).map(File::getAbsolutePath);
         };
     }
 

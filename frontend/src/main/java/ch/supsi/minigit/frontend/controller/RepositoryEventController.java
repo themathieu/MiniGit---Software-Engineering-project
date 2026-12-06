@@ -10,5 +10,7 @@ public interface RepositoryEventController extends EventController {
 
     void saveRepositoryAs(String location);
 
+    void openRepository(String location);
+
     boolean hasSaveLocation();
 }
