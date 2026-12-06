@@ -114,6 +114,9 @@ public class OpenRepositoryWalkthroughTest extends AbstractMainGUITest {
             write(name);
         }
         clickOn("#openRepositoryDialogOkButton");
+        if (lookup("#unsavedChangesDialog").tryQuery().isPresent()) {
+            clickOn("#unsavedChangesDialogOkButton");
+        }
         WaitForAsyncUtils.waitForFxEvents();
     }
 

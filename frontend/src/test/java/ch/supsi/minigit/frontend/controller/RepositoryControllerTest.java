@@ -3,29 +3,62 @@ package ch.supsi.minigit.frontend.controller;
 import ch.supsi.minigit.frontend.model.RepositoryEventHandler;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class RepositoryControllerTest {
 
-    // the controller has no state of its own: the only thing to check is the call on its collaborator
+    private final RepositoryEventHandler model = mock(RepositoryEventHandler.class);
+    private final AtomicBoolean asked = new AtomicBoolean();
+
+    private RepositoryController controller(boolean confirmed) {
+        return new RepositoryController(model, () -> {
+            asked.set(true);
+            return confirmed;
+        });
+    }
+
     @Test
-    void createRepositoryAsksTheModel() {
-        RepositoryEventHandler model = mock(RepositoryEventHandler.class);
-        RepositoryController controller = new RepositoryController(model);
+    void createRepositoryWithoutUnsavedChangesCreatesWithoutAsking() {
+        when(model.hasUnsavedChanges()).thenReturn(false);
 
-        controller.createRepository();
+        controller(false).createRepository();
 
+        assertFalse(asked.get());
+        verify(model).hasUnsavedChanges();
         verify(model).createRepository();
         verifyNoMoreInteractions(model);
     }
 
     @Test
-    void createBranchAsksTheModelWithTheGivenName() {
-        RepositoryEventHandler model = mock(RepositoryEventHandler.class);
-        RepositoryController controller = new RepositoryController(model);
+    void createRepositoryWithUnsavedChangesCreatesWhenUserConfirms() {
+        when(model.hasUnsavedChanges()).thenReturn(true);
 
-        controller.createBranch("dev");
+        controller(true).createRepository();
+
+        assertTrue(asked.get());
+        verify(model).hasUnsavedChanges();
+        verify(model).createRepository();
+        verifyNoMoreInteractions(model);
+    }
+
+    @Test
+    void createRepositoryWithUnsavedChangesDoesNothingWhenUserSaysNo() {
+        when(model.hasUnsavedChanges()).thenReturn(true);
+
+        controller(false).createRepository();
+
+        assertTrue(asked.get());
+        verify(model).hasUnsavedChanges();
+        verify(model, never()).createRepository();
+        verifyNoMoreInteractions(model);
+    }
+
+    @Test
+    void createBranchAsksTheModelWithTheGivenName() {
+        controller(false).createBranch("dev");
 
         verify(model).createBranch("dev");
         verifyNoMoreInteractions(model);
@@ -33,9 +66,7 @@ class RepositoryControllerTest {
 
     @Test
     void saveRepositoryAsksTheModel() {
-        RepositoryEventHandler model = mock(RepositoryEventHandler.class);
-
-        new RepositoryController(model).saveRepository();
+        controller(false).saveRepository();
 
         verify(model).saveRepository();
         verifyNoMoreInteractions(model);
@@ -43,29 +74,58 @@ class RepositoryControllerTest {
 
     @Test
     void saveRepositoryAsAsksTheModelWithTheGivenLocation() {
-        RepositoryEventHandler model = mock(RepositoryEventHandler.class);
-
-        new RepositoryController(model).saveRepositoryAs("project");
+        controller(false).saveRepositoryAs("project");
 
         verify(model).saveRepositoryAs("project");
         verifyNoMoreInteractions(model);
     }
 
     @Test
-    void openRepositoryAsksTheModelWithTheGivenLocation() {
-        RepositoryEventHandler model = mock(RepositoryEventHandler.class);
+    void openRepositoryWithoutUnsavedChangesOpensWithoutAsking() {
+        when(model.hasUnsavedChanges()).thenReturn(false);
 
-        new RepositoryController(model).openRepository("project");
+        controller(false).openRepository("project");
 
+        assertFalse(asked.get());
+        verify(model).hasUnsavedChanges();
         verify(model).openRepository("project");
         verifyNoMoreInteractions(model);
     }
 
     @Test
+    void openRepositoryWithUnsavedChangesOpensWhenUserConfirms() {
+        when(model.hasUnsavedChanges()).thenReturn(true);
+
+        controller(true).openRepository("project");
+
+        assertTrue(asked.get());
+        verify(model).hasUnsavedChanges();
+        verify(model).openRepository("project");
+        verifyNoMoreInteractions(model);
+    }
+
+    @Test
+    void openRepositoryWithUnsavedChangesDoesNothingWhenUserSaysNo() {
+        when(model.hasUnsavedChanges()).thenReturn(true);
+
+        controller(false).openRepository("project");
+
+        assertTrue(asked.get());
+        verify(model).hasUnsavedChanges();
+        verify(model, never()).openRepository(anyString());
+        verifyNoMoreInteractions(model);
+    }
+
+    @Test
     void hasSaveLocationIsTheAnswerOfTheModel() {
-        RepositoryEventHandler model = mock(RepositoryEventHandler.class);
         when(model.hasSaveLocation()).thenReturn(true);
 
-        assertTrue(new RepositoryController(model).hasSaveLocation());
+        assertTrue(controller(false).hasSaveLocation());
+    }
+
+    @Test
+    void nullCollaboratorsAreRejected() {
+        assertThrows(NullPointerException.class, () -> new RepositoryController(null, () -> true));
+        assertThrows(NullPointerException.class, () -> new RepositoryController(model, null));
     }
 }

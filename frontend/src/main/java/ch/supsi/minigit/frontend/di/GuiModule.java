@@ -132,8 +132,8 @@ public class GuiModule extends AbstractModule {
 
     @Provides
     @Singleton
-    RepositoryController repositoryController(RepositoryModel model) {
-        return new RepositoryController(model);
+    RepositoryController repositoryController(RepositoryModel model, MessageProvider messages) {
+        return new RepositoryController(model, Dialogs.discardUnsavedChangesConfirmation(messages));
     }
 
     @Provides

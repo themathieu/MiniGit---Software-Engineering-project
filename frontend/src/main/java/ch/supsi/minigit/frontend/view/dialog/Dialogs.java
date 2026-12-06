@@ -6,6 +6,7 @@ import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import javafx.collections.FXCollections;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Dialog;
@@ -112,6 +113,24 @@ public final class Dialogs {
             chooser.getExtensionFilters().add(
                     new FileChooser.ExtensionFilter(messages.message(keyPrefix + ".filter"), "*.json"));
             return Optional.ofNullable(show.apply(chooser)).map(File::getAbsolutePath);
+        };
+    }
+
+    public static BooleanSupplier discardUnsavedChangesConfirmation(MessageProvider messages) {
+        return () -> {
+            ButtonType yes = new ButtonType(messages.message("dialog.yes"), ButtonBar.ButtonData.YES);
+            ButtonType no = new ButtonType(messages.message("dialog.no"), ButtonBar.ButtonData.NO);
+
+            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, messages.message("dialog.unsaved.content"), yes, no);
+            dialog.setTitle(messages.message("dialog.unsaved.title"));
+            dialog.setHeaderText(messages.message("dialog.unsaved.header"));
+
+            String id = "unsavedChangesDialog";
+            dialog.getDialogPane().setId(id);
+            dialog.getDialogPane().lookupButton(yes).setId(id + "OkButton");
+            dialog.getDialogPane().lookupButton(no).setId(id + "CancelButton");
+
+            return dialog.showAndWait().filter(button -> button == yes).isPresent();
         };
     }
 
