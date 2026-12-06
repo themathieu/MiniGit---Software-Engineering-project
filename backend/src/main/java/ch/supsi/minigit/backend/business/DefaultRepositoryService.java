@@ -23,6 +23,13 @@ public class DefaultRepositoryService implements RepositoryService {
     }
 
     @Override
+    public void openRepository(Repository repository, String location) {
+        this.currentRepository = Objects.requireNonNull(repository, "repository must not be null");
+        this.currentLocation = Objects.requireNonNull(location, "location must not be null");
+        this.unsavedChanges = false;
+    }
+
+    @Override
     public Optional<Repository> getCurrentRepository() {
         return Optional.ofNullable(currentRepository);
     }

@@ -10,6 +10,7 @@ import java.util.Optional;
 public class PersistenceApplicationImpl implements PersistenceApplication {
 
     public static final String REPOSITORY_SAVED_KEY = "repository.saved";
+    public static final String REPOSITORY_LOADED_KEY = "repository.loaded";
 
     private final RepositoryService repositories;
     private final PersistenceService persistence;
@@ -36,6 +37,16 @@ public class PersistenceApplicationImpl implements PersistenceApplication {
         try {
             persistence.save();
             return OperationOutcome.success(REPOSITORY_SAVED_KEY, repositories.getCurrentLocation().orElseThrow());
+        } catch (DomainException e) {
+            return Outcomes.errorOf(e);
+        }
+    }
+
+    @Override
+    public OperationOutcome loadRepository(String location) {
+        try {
+            persistence.load(location);
+            return OperationOutcome.success(REPOSITORY_LOADED_KEY, location);
         } catch (DomainException e) {
             return Outcomes.errorOf(e);
         }

@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -68,6 +69,40 @@ class PersistenceApplicationOnFileSystemTest {
         OperationOutcome outcome = application.saveRepositoryAs("folder");
 
         assertEquals(OperationOutcome.error("error.repository.store", "folder"), outcome);
+        assertTrue(application.currentRepositoryLocation().isEmpty());
+    }
+
+    @Test
+    void loadRestoresTheSavedRepositoryAndSetsCurrentLocation() throws DomainException {
+        RepositoryStore store = fileStore();
+        PersistenceApplication firstSession = application(store);
+        repositories.createRepository();
+        repositories.requireCurrentRepository().createBranch("dev");
+        new DefaultFileService(repositories).addFiles(List.of("a.txt"));
+        firstSession.saveRepositoryAs("project.json");
+
+        RepositoryService freshRepositories = new DefaultRepositoryService();
+        PersistenceApplication secondSession = new PersistenceApplicationImpl(
+                freshRepositories, new DefaultPersistenceService(freshRepositories, store));
+
+        OperationOutcome outcome = secondSession.loadRepository("project.json");
+
+        assertEquals(OperationOutcome.success("repository.loaded", "project.json"), outcome);
+        assertEquals(Optional.of("project.json"), secondSession.currentRepositoryLocation());
+        assertFalse(secondSession.hasUnsavedChanges());
+        assertEquals("dev", freshRepositories.requireCurrentRepository().getCurrentBranch().getName());
+        assertTrue(freshRepositories.requireCurrentRepository().getCurrentBranch().containsFile("a.txt"));
+    }
+
+    @Test
+    void loadReportsMissingAndCorruptedFiles() throws IOException {
+        Files.writeString(directory.resolve("broken.json"), "{not valid json");
+        PersistenceApplication application = application(fileStore());
+
+        assertEquals(OperationOutcome.error("error.repository.not.found", "missing.json"),
+                application.loadRepository("missing.json"));
+        assertEquals(OperationOutcome.error("error.repository.format.invalid"),
+                application.loadRepository("broken.json"));
         assertTrue(application.currentRepositoryLocation().isEmpty());
     }
 }

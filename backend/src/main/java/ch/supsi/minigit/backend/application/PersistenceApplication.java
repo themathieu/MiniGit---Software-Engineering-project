@@ -9,6 +9,8 @@ public interface PersistenceApplication {
 
     OperationOutcome saveRepository();
 
+    OperationOutcome loadRepository(String location);
+
     // where the current repository was last saved
     Optional<String> currentRepositoryLocation();
 

@@ -12,4 +12,8 @@ public interface PersistenceService {
     void saveAs(String location) throws DomainException;
 
     void save() throws DomainException;
+
+    void load(String location) throws DomainException;
+
+
 }

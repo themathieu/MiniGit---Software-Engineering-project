@@ -102,4 +102,37 @@ class PersistenceApplicationImplTest {
 
         assertFalse(application.hasUnsavedChanges());
     }
+
+    @Test
+    void loadRepositoryMakesItCurrentRemembersLocationAndReturnsSuccessOutcome() throws DomainException {
+        Repository saved = new Repository();
+        saved.createBranch("dev");
+        store.save(saved, "project.json");
+
+        OperationOutcome outcome = application.loadRepository("project.json");
+
+        assertEquals(OperationOutcome.success("repository.loaded", "project.json"), outcome);
+        assertSame(saved, repositories.requireCurrentRepository());
+        assertEquals(Optional.of("project.json"), application.currentRepositoryLocation());
+        assertFalse(application.hasUnsavedChanges());
+    }
+
+    @Test
+    void loadRepositoryReportsAMissingLocationAndKeepsCurrentState() throws DomainException {
+        repositories.createRepository();
+        application.saveRepositoryAs("current.json");
+        Repository current = repositories.requireCurrentRepository();
+
+        OperationOutcome outcome = application.loadRepository("missing.json");
+
+        assertEquals(OperationOutcome.error("error.repository.not.found", "missing.json"), outcome);
+        assertSame(current, repositories.requireCurrentRepository());
+        assertEquals(Optional.of("current.json"), application.currentRepositoryLocation());
+    }
+
+    @Test
+    void loadRepositoryReportsABlankLocation() {
+        assertEquals(OperationOutcome.error("error.repository.location.blank"), application.loadRepository(" "));
+        assertTrue(application.currentRepositoryLocation().isEmpty());
+    }
 }

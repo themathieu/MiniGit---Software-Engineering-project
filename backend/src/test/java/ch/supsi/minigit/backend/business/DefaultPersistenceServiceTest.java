@@ -159,4 +159,56 @@ class DefaultPersistenceServiceTest {
 
         assertTrue(repositories.hasUnsavedChanges());
     }
+
+    @Test
+    void loadMakesTheLoadedRepositoryCurrentAndRemembersItsLocation() throws DomainException {
+        Repository saved = new Repository();
+        saved.createBranch("dev");
+        store.save(saved, "project.json");
+
+        service.load("project.json");
+
+        assertSame(saved, repositories.requireCurrentRepository());
+        assertEquals(Optional.of("project.json"), repositories.getCurrentLocation());
+        assertFalse(repositories.hasUnsavedChanges());
+    }
+
+    @Test
+    void loadedRepositoryCanBeModifiedAndSavedBackToItsLocation() throws DomainException {
+        Repository saved = new Repository();
+        store.save(saved, "project.json");
+        service.load("project.json");
+        repositories.requireCurrentRepository().createBranch("dev");
+
+        service.save();
+
+        assertEquals("dev", store.load("project.json").getCurrentBranch().getName());
+    }
+
+    @Test
+    void loadRefusesABlankLocation() {
+        for (String location : new String[]{null, "", "   "}) {
+            DomainException e = assertThrows(DomainException.class, () -> service.load(location));
+
+            assertEquals(PersistenceService.LOCATION_BLANK_KEY, e.getMessageKey());
+            assertEquals(List.of(), e.getParameters());
+        }
+        assertTrue(repositories.getCurrentRepository().isEmpty());
+        assertTrue(repositories.getCurrentLocation().isEmpty());
+    }
+
+    @Test
+    void aFailedLoadKeepsTheCurrentRepositoryAndLocation() throws DomainException {
+        repositories.createRepository();
+        service.saveAs("current.json");
+        Repository current = repositories.requireCurrentRepository();
+
+        DomainException e = assertThrows(DomainException.class, () -> service.load("missing.json"));
+
+        assertEquals(RepositoryStore.NOT_FOUND_KEY, e.getMessageKey());
+        assertEquals(List.of("missing.json"), e.getParameters());
+        assertSame(current, repositories.requireCurrentRepository());
+        assertEquals(Optional.of("current.json"), repositories.getCurrentLocation());
+        assertFalse(repositories.hasUnsavedChanges());
+    }
 }

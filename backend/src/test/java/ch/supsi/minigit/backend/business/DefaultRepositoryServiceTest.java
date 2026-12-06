@@ -6,6 +6,7 @@ import ch.supsi.minigit.backend.business.model.Repository;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -119,5 +120,28 @@ class DefaultRepositoryServiceTest {
 
         service.markChanged();
         assertTrue(service.hasUnsavedChanges());
+    }
+
+    @Test
+    void openRepositoryReplacesTheCurrentOneRemembersLocationAndClearsUnsavedChanges() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        service.createRepository();
+        Repository loaded = new Repository();
+        loaded.createBranch("dev");
+
+        service.openRepository(loaded, "project.json");
+
+        assertSame(loaded, service.requireCurrentRepository());
+        assertEquals(Optional.of("project.json"), service.getCurrentLocation());
+        assertFalse(service.hasUnsavedChanges());
+    }
+
+    @Test
+    void openRepositoryRejectsNullArguments() throws DomainException {
+        RepositoryService service = new DefaultRepositoryService();
+        Repository repository = new Repository();
+
+        assertThrows(NullPointerException.class, () -> service.openRepository(null, "project.json"));
+        assertThrows(NullPointerException.class, () -> service.openRepository(repository, null));
     }
 }

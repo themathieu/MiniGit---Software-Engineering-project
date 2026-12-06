@@ -40,5 +40,15 @@ public class DefaultPersistenceService implements PersistenceService {
         store.save(repository, location);
         repositories.markSaved();
     }
+
+    @Override
+    public void load(String location) throws DomainException {
+        if (location == null || location.isBlank()) {
+            throw new DomainException(LOCATION_BLANK_KEY);
+        }
+
+        Repository loaded = store.load(location);
+        repositories.openRepository(loaded, location);
+    }
 }
 
