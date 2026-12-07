@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 public abstract class AbstractMainGUITest extends ApplicationTest {
 
-    protected static final int SLEEP_INTERVAL = 1111;
+    protected static final int SLEEP_INTERVAL = 30;
 
     protected static final Logger LOGGER = Logger.getLogger(AbstractMainGUITest.class.getName());
 

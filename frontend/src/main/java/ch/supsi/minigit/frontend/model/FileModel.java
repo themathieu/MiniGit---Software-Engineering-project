@@ -43,7 +43,7 @@ public class FileModel implements FileEventHandler, UnsavedChanges {
         this.events = Objects.requireNonNull(events, "events must not be null");
 
         this.events.addObserver(this::onFilesChanged, FilesChangedEvent.class);
-    }
+        this.events.addObserver(event -> this.onRepositoryReplaced(), RepositoryReplacedEvent.class);    }
 
     @Override
     public OperationOutcome createNewFile(String fileName) {
@@ -171,6 +171,12 @@ public class FileModel implements FileEventHandler, UnsavedChanges {
                 .map(PendingFile::name)
                 .collect(Collectors.toUnmodifiableSet());
         if (!this.currentFileName.isEmpty() && !event.fileNames().contains(this.currentFileName)) {
+            this.clear();
+        }
+    }
+
+    private void onRepositoryReplaced() {
+        if (!this.currentFileName.isEmpty()) {
             this.clear();
         }
     }

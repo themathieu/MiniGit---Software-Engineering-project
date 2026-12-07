@@ -15,6 +15,7 @@ import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.AbstractEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
+import ch.supsi.minigit.frontend.model.event.RepositoryReplacedEvent;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -114,5 +115,16 @@ class RepositoryStatePublisherTest {
     void nullCollaboratorsAreRejected() {
         assertThrows(NullPointerException.class, () -> new RepositoryStatePublisher(null, events));
         assertThrows(NullPointerException.class, () -> new RepositoryStatePublisher(backend, null));
+    }
+
+    @Test
+    void publishReplacedAnnouncesTheReplacementBeforeTheNewState() {
+        List<AbstractEvent> published = recordInOrder(events,
+                RepositoryReplacedEvent.class, RepositoryChangedEvent.class, FilesChangedEvent.class);
+
+        state.publishReplaced();
+
+        assertEquals(List.of(RepositoryReplacedEvent.class, RepositoryChangedEvent.class, FilesChangedEvent.class),
+                published.stream().map(Object::getClass).toList());
     }
 }

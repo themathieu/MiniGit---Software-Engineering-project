@@ -1,6 +1,7 @@
 package ch.supsi.minigit.frontend.controller;
 
 import ch.supsi.minigit.frontend.model.RepositoryEventHandler;
+import ch.supsi.minigit.frontend.model.UnsavedChanges;
 
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -9,14 +10,13 @@ import java.util.function.BooleanSupplier;
 public class RepositoryController implements RepositoryEventController {
 
     private final RepositoryEventHandler repositoryModel;
+    private final UnsavedChanges unsavedChanges;
     private final BooleanSupplier confirmation;
 
-    public RepositoryController(RepositoryEventHandler repositoryModel) {
-        this(repositoryModel, () -> true);
-    }
 
-    public RepositoryController(RepositoryEventHandler repositoryModel, BooleanSupplier confirmation) {
+    public RepositoryController(RepositoryEventHandler repositoryModel, UnsavedChanges unsavedChanges, BooleanSupplier confirmation) {
         this.repositoryModel = Objects.requireNonNull(repositoryModel, "repositoryModel must not be null");
+        this.unsavedChanges = Objects.requireNonNull(unsavedChanges, "unsavedChanges must not be null");
         this.confirmation = Objects.requireNonNull(confirmation, "confirmation must not be null");
     }
 
@@ -52,7 +52,7 @@ public class RepositoryController implements RepositoryEventController {
     }
 
     private boolean canDiscardUnsavedChanges() {
-        return !this.repositoryModel.hasUnsavedChanges() || this.confirmation.getAsBoolean();
+        return !this.unsavedChanges.hasUnsavedChanges() || this.confirmation.getAsBoolean();
     }
 
     @Override

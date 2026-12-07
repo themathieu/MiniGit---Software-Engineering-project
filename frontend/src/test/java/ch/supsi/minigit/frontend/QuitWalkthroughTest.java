@@ -1,5 +1,10 @@
 package ch.supsi.minigit.frontend;
 
+import ch.supsi.minigit.backend.Backend;
+import ch.supsi.minigit.backend.business.model.Language;
+import ch.supsi.minigit.backend.business.model.PersistenceType;
+import ch.supsi.minigit.backend.business.model.Preferences;
+import ch.supsi.minigit.frontend.di.TestBackends;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.TextArea;
@@ -11,6 +16,12 @@ import static org.testfx.api.FxAssert.verifyThat;
 import static org.testfx.matcher.base.NodeMatchers.isVisible;
 
 public class QuitWalkthroughTest extends AbstractMainGUITest {
+
+    // database persistence: its name dialog can be driven, the native file chooser cannot
+    @Override
+    protected Backend backend() {
+        return TestBackends.withPreferences(new Preferences(Language.EN, PersistenceType.DATABASE));
+    }
 
     @Test
     public void quitWithUnsavedChangesAsksConfirmation() {
@@ -98,6 +109,50 @@ public class QuitWalkthroughTest extends AbstractMainGUITest {
             WaitForAsyncUtils.waitForFxEvents();
 
             assertTrue(primaryStage.isShowing());
+        });
+    }
+
+    @Test
+    public void quitAfterOpeningASavedRepositoryClosesAtOnce() {
+        step("create a repository and save it as 'project'...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#newButton");
+
+            sleep(SLEEP_INTERVAL);
+            clickOn("#saveButton");
+            verifyThat("#saveRepositoryDialog", isVisible());
+            clickOn("#saveRepositoryDialogNameField").write("project");
+            clickOn("#saveRepositoryDialogOkButton");
+            WaitForAsyncUtils.waitForFxEvents();
+        });
+
+        step("change it, then open 'project' and discard the change...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#newFileButton");
+            clickOn("#newFileDialogNameField").write("a.txt");
+            clickOn("#newFileDialogOkButton");
+
+            sleep(SLEEP_INTERVAL);
+            clickOn("#fileMenu");
+            sleep(SLEEP_INTERVAL);
+            clickOn("#openMenuItem");
+            verifyThat("#openRepositoryDialog", isVisible());
+            clickOn("#openRepositoryDialogNameField").write("project");
+            clickOn("#openRepositoryDialogOkButton");
+
+            verifyThat("#unsavedChangesDialog", isVisible());
+            clickOn("#unsavedChangesDialogOkButton");
+            WaitForAsyncUtils.waitForFxEvents();
+        });
+
+        step("the opened repository is saved: quit closes without asking...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#fileMenu");
+            sleep(SLEEP_INTERVAL);
+            clickOn("#quitMenuItem");
+            WaitForAsyncUtils.waitForFxEvents();
+
+            assertFalse(primaryStage.isShowing());
         });
     }
 }

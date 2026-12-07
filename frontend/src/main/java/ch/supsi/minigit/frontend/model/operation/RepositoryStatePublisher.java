@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import ch.supsi.minigit.frontend.model.event.RepositoryReplacedEvent;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import ch.supsi.minigit.backend.application.FileInfo;
@@ -34,6 +35,11 @@ public class RepositoryStatePublisher {
         this.events.fireEvent(new FilesChangedEvent(this,
                 this.backend.listFiles().files().stream().map(FileInfo::name).toList(),
                 this.backend.branchStatus().pendingFiles()));
+    }
+
+    public void publishReplaced() {
+        this.events.fireEvent(new RepositoryReplacedEvent(this));
+        this.publishAll();
     }
 
 }

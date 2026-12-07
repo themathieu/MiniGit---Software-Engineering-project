@@ -15,5 +15,4 @@ public interface RepositoryEventHandler extends EventHandler{
 
     boolean hasSaveLocation();
 
-    boolean hasUnsavedChanges();
 }

@@ -790,4 +790,20 @@ class FileModelTest {
         assertEquals("a.txt", model.getCurrentFileName());
         assertEquals(List.of(new CurrentFileChangedEvent(SOURCE, "a.txt", "")), current);
     }
+
+    @Test
+    void replacingTheRepositoryDiscardsTheEditsOfTheCurrentFile() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        model.selectFile("a.txt");
+        model.editFile();
+        model.editContent("draft");
+        assertTrue(model.hasPendingEdits());
+
+        events.fireEvent(new RepositoryReplacedEvent(SOURCE));
+
+        assertFalse(model.hasPendingEdits());
+        assertFalse(model.isEditing());
+        assertEquals("", model.getCurrentFileName());
+    }
 }

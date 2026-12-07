@@ -22,7 +22,7 @@ public class DefaultRepositoryOperations implements RepositoryOperations {
     public OperationOutcome createRepository() {
         OperationOutcome outcome = this.backend.createRepository();
         if (outcome.success()) {
-            this.state.publishAll();
+            this.state.publishReplaced();
         }
         return outcome;
     }
@@ -55,7 +55,7 @@ public class DefaultRepositoryOperations implements RepositoryOperations {
     public OperationOutcome openRepository(String location) {
         OperationOutcome outcome = this.persistence.loadRepository(location);
         if (outcome.success()) {
-            this.state.publishAll();
+            this.state.publishReplaced();
         }
         return outcome;
     }

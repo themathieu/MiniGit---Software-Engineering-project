@@ -6,7 +6,9 @@ import ch.supsi.minigit.backend.business.model.PersistenceType;
 import ch.supsi.minigit.backend.business.model.Preferences;
 import ch.supsi.minigit.frontend.di.TestBackends;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TextArea;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
@@ -30,7 +32,7 @@ public class OpenRepositoryWalkthroughTest extends AbstractMainGUITest {
 
     @Test
     public void openRepositoryRestoresStateAndRefreshesViews() {
-        step("create a repository with a branch and a file, then save it...", () -> {
+        step("create a repository with a branch and a committed file, then save it...", () -> {
             sleep(SLEEP_INTERVAL);
             clickOn("#newButton");
 
@@ -43,6 +45,18 @@ public class OpenRepositoryWalkthroughTest extends AbstractMainGUITest {
             clickOn("#newFileButton");
             clickOn("#newFileDialogNameField").write("a.txt");
             clickOn("#newFileDialogOkButton");
+
+            clickOn(cellFor("a.txt"));
+            clickOn("#editFileButton");
+            clickOn("#fileEditor");
+            interact(() -> editor().selectAll());
+            write("hello");
+            clickOn("#saveFileButton");
+
+            sleep(SLEEP_INTERVAL);
+            clickOn("#commandTextField").write("commit -m first a.txt");
+            clickOn("#enterButton");
+            WaitForAsyncUtils.waitForFxEvents();
 
             sleep(SLEEP_INTERVAL);
             clickOn("#saveButton");
@@ -101,6 +115,14 @@ public class OpenRepositoryWalkthroughTest extends AbstractMainGUITest {
             verifyThat("#editFileButton", isEnabled());
             verifyThat("#deleteFileButton", isEnabled());
         });
+
+        step("the content and the commit of the file came back too...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn(cellFor("a.txt"));
+
+            assertEquals("hello", editor().getText());
+            assertEquals(Color.BLACK, cellFor("a.txt").getTextFill());
+        });
     }
 
     private void openWithName(String name) {
@@ -137,5 +159,16 @@ public class OpenRepositoryWalkthroughTest extends AbstractMainGUITest {
     private Color lastFeedbackLineColor() {
         TextFlow bar = lookup("#userFeedbackBar").queryAs(TextFlow.class);
         return (Color) ((Text) bar.getChildren().get(bar.getChildren().size() - 1)).getFill();
+    }
+
+    private ListCell<String> cellFor(String fileName) {
+        return lookup("#fileManagerView .list-cell").<ListCell<String>>queryAll().stream()
+                .filter(cell -> fileName.equals(cell.getItem()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No cell found for " + fileName));
+    }
+
+    private TextArea editor() {
+        return lookup("#fileEditor").queryAs(TextArea.class);
     }
 }
