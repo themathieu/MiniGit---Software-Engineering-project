@@ -1,8 +1,12 @@
 package ch.supsi.minigit.frontend.di;
 
+import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.PersistenceApplication;
+import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.RepositoryModel;
+import ch.supsi.minigit.frontend.model.operation.CommandOperations;
+import ch.supsi.minigit.frontend.model.operation.DefaultCommandOperations;
 import ch.supsi.minigit.frontend.model.operation.DefaultRepositoryOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
@@ -35,5 +39,17 @@ public class ModelModule extends AbstractModule {
     @Singleton
     RepositoryModel repositoryModel(RepositoryOperations operations, ModelEventPublisher events) {
         return new RepositoryModel(operations, events);
+    }
+
+    @Provides
+    @Singleton
+    CommandOperations commandOperations(CommandApplication interpreter, RepositoryStatePublisher state) {
+        return new DefaultCommandOperations(interpreter, state);
+    }
+
+    @Provides
+    @Singleton
+    CommandModel commandModel(CommandOperations operations, ModelEventPublisher events) {
+        return new CommandModel(operations, events);
     }
 }

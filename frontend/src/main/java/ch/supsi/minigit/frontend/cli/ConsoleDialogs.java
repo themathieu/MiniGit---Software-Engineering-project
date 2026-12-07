@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 public class ConsoleDialogs {
 
     public static final String LOCATION_KEY = "cli.repository.location";
+    public static final String COMMAND_KEY = "cli.command.prompt";
     public static final String CONFIRM_KEY = "cli.unsaved.confirm";
     public static final String YES_KEY = "cli.answer.yes";
 
@@ -23,6 +24,10 @@ public class ConsoleDialogs {
 
     public Supplier<Optional<String>> repositoryLocation() {
         return () -> Optional.ofNullable(this.ask(LOCATION_KEY)).map(String::trim);
+    }
+
+    public Supplier<Optional<String>> command() {
+        return () -> Optional.ofNullable(this.ask(COMMAND_KEY));
     }
 
     public BooleanSupplier discardUnsavedChangesConfirmation() {

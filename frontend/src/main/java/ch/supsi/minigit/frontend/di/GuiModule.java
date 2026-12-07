@@ -1,6 +1,5 @@
 package ch.supsi.minigit.frontend.di;
 
-import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.PreferencesApplication;
 import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
@@ -18,8 +17,6 @@ import ch.supsi.minigit.frontend.model.ExitModel;
 import ch.supsi.minigit.frontend.model.FileModel;
 import ch.supsi.minigit.frontend.model.PreferencesModel;
 import ch.supsi.minigit.frontend.model.RepositoryModel;
-import ch.supsi.minigit.frontend.model.operation.CommandOperations;
-import ch.supsi.minigit.frontend.model.operation.DefaultCommandOperations;
 import ch.supsi.minigit.frontend.model.operation.DefaultFileOperations;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
@@ -60,20 +57,8 @@ public class GuiModule extends AbstractModule {
 
     @Provides
     @Singleton
-    CommandOperations commandOperations(CommandApplication interpreter, RepositoryStatePublisher state) {
-        return new DefaultCommandOperations(interpreter, state);
-    }
-
-    @Provides
-    @Singleton
     FileModel fileModel(FileOperations operations, ModelEventPublisher events) {
         return new FileModel(operations, events);
-    }
-
-    @Provides
-    @Singleton
-    CommandModel commandModel(CommandOperations operations, ModelEventPublisher events) {
-        return new CommandModel(operations, events);
     }
 
     @Provides

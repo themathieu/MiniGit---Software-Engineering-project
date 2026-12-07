@@ -34,6 +34,17 @@ class ConsoleDialogsTest {
     }
 
     @Test
+    void theCommandLineIsAskedAndReturned() {
+        assertEquals(Optional.of("touch a.txt"), dialogs("touch a.txt\n").command().get());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains(ConsoleDialogs.COMMAND_KEY));
+    }
+
+    @Test
+    void theEndOfTheInputIsAnEmptyCommand() {
+        assertEquals(Optional.empty(), dialogs("").command().get());
+    }
+
+    @Test
     void onlyTheAnswerYesConfirms() {
         assertTrue(dialogs("y\n").discardUnsavedChangesConfirmation().getAsBoolean());
         assertTrue(dialogs(" Y \n").discardUnsavedChangesConfirmation().getAsBoolean());
