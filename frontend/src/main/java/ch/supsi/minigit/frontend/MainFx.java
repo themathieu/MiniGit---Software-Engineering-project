@@ -5,6 +5,7 @@ import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.di.BackendFacadesModule;
 import ch.supsi.minigit.frontend.di.GuiModule;
 import ch.supsi.minigit.frontend.di.I18nModule;
+import ch.supsi.minigit.frontend.di.ModelModule;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 import ch.supsi.minigit.frontend.view.CommandLineViewFxml;
 import ch.supsi.minigit.frontend.view.CurrentBranchViewFxml;
@@ -53,7 +54,7 @@ public class MainFx extends Application {
     }
 
     public MainFx(Backend backend) {
-        Guice.createInjector(new BackendFacadesModule(backend), new I18nModule(), new GuiModule())
+        Guice.createInjector(new BackendFacadesModule(backend), new I18nModule(), new ModelModule(), new GuiModule())
                 .injectMembers(this);
 
         // OBSERVERS

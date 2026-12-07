@@ -1,0 +1,39 @@
+package ch.supsi.minigit.frontend.di;
+
+import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.backend.application.PersistenceApplication;
+import ch.supsi.minigit.frontend.model.RepositoryModel;
+import ch.supsi.minigit.frontend.model.operation.DefaultRepositoryOperations;
+import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
+import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+import com.google.inject.AbstractModule;
+import com.google.inject.Provides;
+import com.google.inject.Singleton;
+
+public class ModelModule extends AbstractModule {
+
+    @Provides
+    @Singleton
+    ModelEventPublisher events() {
+        return new ModelEventPublisher();
+    }
+
+    @Provides
+    @Singleton
+    RepositoryStatePublisher repositoryState(MiniGitApplication backend, ModelEventPublisher events) {
+        return new RepositoryStatePublisher(backend, events);
+    }
+
+    @Provides
+    @Singleton
+    RepositoryOperations repositoryOperations(MiniGitApplication backend, PersistenceApplication persistence, RepositoryStatePublisher state) {
+        return new DefaultRepositoryOperations(backend, persistence, state);
+    }
+
+    @Provides
+    @Singleton
+    RepositoryModel repositoryModel(RepositoryOperations operations, ModelEventPublisher events) {
+        return new RepositoryModel(operations, events);
+    }
+}

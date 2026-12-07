@@ -2,7 +2,6 @@ package ch.supsi.minigit.frontend.di;
 
 import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
-import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.backend.application.PreferencesApplication;
 import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 import ch.supsi.minigit.frontend.command.*;
@@ -22,9 +21,7 @@ import ch.supsi.minigit.frontend.model.RepositoryModel;
 import ch.supsi.minigit.frontend.model.operation.CommandOperations;
 import ch.supsi.minigit.frontend.model.operation.DefaultCommandOperations;
 import ch.supsi.minigit.frontend.model.operation.DefaultFileOperations;
-import ch.supsi.minigit.frontend.model.operation.DefaultRepositoryOperations;
 import ch.supsi.minigit.frontend.model.operation.FileOperations;
-import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
 import ch.supsi.minigit.frontend.model.operation.RepositoryStatePublisher;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 import ch.supsi.minigit.frontend.view.CommandLineViewFxml;
@@ -54,27 +51,7 @@ public class GuiModule extends AbstractModule {
 
     public static final String QUIT = "quit";
 
-    //MODEL
-    @Provides
-    @Singleton
-    ModelEventPublisher events() {
-        return new ModelEventPublisher();
-    }
-
-    @Provides
-    @Singleton
-    RepositoryStatePublisher repositoryState(MiniGitApplication backend, ModelEventPublisher events) {
-        return new RepositoryStatePublisher(backend, events);
-    }
-
     //OPERATIONS
-    @Provides
-    @Singleton
-    RepositoryOperations repositoryOperations(MiniGitApplication backend, PersistenceApplication persistence,
-                                              RepositoryStatePublisher state) {
-        return new DefaultRepositoryOperations(backend, persistence, state);
-    }
-
     @Provides
     @Singleton
     FileOperations fileOperations(MiniGitApplication backend, RepositoryStatePublisher state) {
@@ -85,12 +62,6 @@ public class GuiModule extends AbstractModule {
     @Singleton
     CommandOperations commandOperations(CommandApplication interpreter, RepositoryStatePublisher state) {
         return new DefaultCommandOperations(interpreter, state);
-    }
-
-    @Provides
-    @Singleton
-    RepositoryModel repositoryModel(RepositoryOperations operations, ModelEventPublisher events) {
-        return new RepositoryModel(operations, events);
     }
 
     @Provides

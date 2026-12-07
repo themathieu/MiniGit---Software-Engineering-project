@@ -2,8 +2,11 @@ package ch.supsi.minigit.frontend.di;
 
 import ch.supsi.minigit.frontend.cli.CliMenu;
 import ch.supsi.minigit.frontend.cli.Console;
+import ch.supsi.minigit.frontend.cli.ConsoleFeedbackView;
 import ch.supsi.minigit.frontend.cli.StreamConsole;
+import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 import com.google.inject.Guice;
+import com.google.inject.Injector;
 import com.google.inject.util.Modules;
 import org.junit.jupiter.api.Test;
 
@@ -11,25 +14,68 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CliModuleTest {
 
-    @Test
-    void theMenuIsBuiltWithTheFacadesOfTheBackendAndRunsOnTheBoundConsole() {
+    private String runCli(String... lines) {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         Console console = new StreamConsole(
-                new ByteArrayInputStream("0\n".getBytes(StandardCharsets.UTF_8)),
+                new ByteArrayInputStream((String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8)),
                 new PrintStream(output, true, StandardCharsets.UTF_8));
 
-        Guice.createInjector(
-                        new BackendFacadesModule(TestBackends.withDefaultPreferences()),
-                        new I18nModule(),
-                        Modules.override(new CliModule()).with(binder -> binder.bind(Console.class).toInstance(console)))
-                .getInstance(CliMenu.class)
-                .run();
+        Injector injector = Guice.createInjector(
+                new BackendFacadesModule(TestBackends.withDefaultPreferences()),
+                new I18nModule(),
+                new ModelModule(),
+                Modules.override(new CliModule()).with(binder -> binder.bind(Console.class).toInstance(console)));
+        injector.getInstance(ConsoleFeedbackView.class).subscribeTo(injector.getInstance(ModelEventPublisher.class));
+        injector.getInstance(CliMenu.class).run();
 
-        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Bye!"));
+        return output.toString(StandardCharsets.UTF_8);
+    }
+
+    private static int count(String text, String part) {
+        return text.split(Pattern.quote(part), -1).length - 1;
+    }
+
+    @Test
+    void theMenuRunsOnTheBoundConsole() {
+        assertTrue(runCli("0").contains("Bye!"));
+    }
+
+    @Test
+    void saveNeedsARepository() {
+        assertTrue(runCli("3", "0").contains("No active repository"));
+    }
+
+    @Test
+    void newSaveAndOpenWorkThroughTheSameCommandsOfTheGui() {
+        String out = runCli(
+                "1",
+                "3", "project",
+                "1",
+                "2", "project",
+                "y",
+                "0");
+
+        assertEquals(2, count(out, "New repository created."));
+        assertTrue(out.contains("Repository saved in \"project\"."));
+        assertTrue(out.contains("Repository loaded from \"project\"."));
+        assertEquals(1, count(out, "There are unsaved changes"));
+    }
+
+    @Test
+    void answeringNoKeepsTheCurrentRepository() {
+        String out = runCli(
+                "1",
+                "1", "n",
+                "0");
+
+        assertEquals(1, count(out, "New repository created."));
+        assertEquals(1, count(out, "There are unsaved changes"));
     }
 }
