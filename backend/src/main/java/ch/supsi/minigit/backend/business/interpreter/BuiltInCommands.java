@@ -4,8 +4,13 @@ import ch.supsi.minigit.backend.business.FileService;
 import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.interpreter.handlers.HelpCommandHandler;
+import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.business.model.FileStatus;
+import ch.supsi.minigit.backend.business.model.TextFile;
 
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -21,6 +26,15 @@ public final class BuiltInCommands {
     // prefix of a line of `branch -l`: the current branch is marked, the others are aligned with it
     public static final String CURRENT_BRANCH_MARK = "* ";
     public static final String OTHER_BRANCH_MARK = "  ";
+
+    // marks of `ls`: new and removed files still to commit, and a file modified since its last commit (-l)
+    public static final String NEW_FILE_MARK = "+ ";
+    public static final String REMOVED_FILE_MARK = "- ";
+    public static final String COMMITTED_FILE_MARK = "  ";
+    public static final String UNSAVED_MARK = "*";
+    public static final String NEVER_COMMITTED = "-";
+    public static final DateTimeFormatter COMMIT_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
     private BuiltInCommands() {
         // utility class, no instances
@@ -48,6 +62,7 @@ public final class BuiltInCommands {
         registry.register(BRANCH_CONTRACT, cmd -> branch(cmd, versionControl));
         registry.register(CHECKOUT_CONTRACT, cmd -> checkout(cmd, versionControl));
         registry.register(MERGE_CONTRACT, cmd -> merge(cmd, versionControl));
+        registry.register(LS_CONTRACT, cmd -> list(cmd, files, versionControl));
     }
 
     public static CommandInterpreter interpreter(FileService files, VersionControlService versionControl) {
@@ -96,5 +111,29 @@ public final class BuiltInCommands {
     private static CommandOutcome merge(ValidatedCommand cmd, VersionControlService versionControl) throws DomainException {
         versionControl.merge(cmd.arguments().get(0));
         return CommandOutcome.modification();
+    }
+
+    // the visible files first, then the removals still to commit
+    private static CommandOutcome list(ValidatedCommand cmd, FileService files, VersionControlService versionControl)
+            throws DomainException {
+        boolean details = cmd.hasOption("-l");
+        List<String> lines = new ArrayList<>();
+        for (TextFile file : files.listFiles()) {
+            lines.add(details ? detailedLine(file) : markOf(file) + file.getName());
+        }
+        versionControl.branchStatus().stream()
+                .filter(status -> status.state() == FileState.REMOVED)
+                .forEach(status -> lines.add(REMOVED_FILE_MARK + status.fileName()));
+        return CommandOutcome.success(lines);
+    }
+
+    private static String markOf(TextFile file) {
+        return file.getState() == FileState.NEW ? NEW_FILE_MARK : COMMITTED_FILE_MARK;
+    }
+
+    private static String detailedLine(TextFile file) {
+        String unsaved = file.getState() == FileState.MODIFIED ? UNSAVED_MARK : "";
+        String date = file.getLastCommitDate().map(COMMIT_DATE_FORMAT::format).orElse(NEVER_COMMITTED);
+        return markOf(file) + file.getName() + unsaved + "  " + date;
     }
 }

@@ -54,4 +54,10 @@ public class BuiltInCommandsContracts {
             .arguments(1, 1)
             .synopsis("merge BRANCH")
             .build();
+
+    public static final CommandContract LS_CONTRACT = CommandContract.builder("ls")
+            .option(OptionSpec.flag("-l"))
+            .arguments(0, 0)
+            .synopsis("ls [-l]")
+            .build();
 }

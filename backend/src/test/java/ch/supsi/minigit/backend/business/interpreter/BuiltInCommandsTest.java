@@ -5,8 +5,10 @@ import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.business.model.FileStatus;
+import ch.supsi.minigit.backend.business.model.TextFile;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,7 +31,7 @@ class BuiltInCommandsTest {
 
         BuiltInCommands.registerAll(registry, files, versionControl);
 
-        assertEquals(List.of("branch", "checkout", "clear", "commit", "help", "merge", "rm", "touch"),
+        assertEquals(List.of("branch", "checkout", "clear", "commit", "help", "ls", "merge", "rm", "touch"),
                 registry.contracts().stream().map(CommandContract::name).toList());
     }
 
@@ -53,7 +55,7 @@ class BuiltInCommandsTest {
     void helpListsTheSynopsisOfTheBuiltInCommands() {
         CommandOutcome result = run("help");
 
-        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "merge BRANCH", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "ls [-l]", "merge BRANCH", "rm FILE...", "touch FILE..."), result.output());
         verifyNoInteractions(files, versionControl);
     }
 
@@ -369,5 +371,63 @@ class BuiltInCommandsTest {
             assertEquals(List.of("merge BRANCH"), result.parameters(), line);
         }
         verifyNoInteractions(files, versionControl);
+    }
+
+    private static final Instant COMMIT = Instant.parse("2026-12-07T09:30:00Z");
+
+    private static TextFile committed(String name) throws DomainException {
+        return TextFile.restore(name, "a", "a", COMMIT, COMMIT, false, null);
+    }
+
+    private static TextFile modified(String name) throws DomainException {
+        return TextFile.restore(name, "b", "a", COMMIT, COMMIT, false, null);
+    }
+
+    private static TextFile added(String name) throws DomainException {
+        return TextFile.restore(name, "", null, COMMIT, null, false, null);
+    }
+
+    @Test
+    void lsPrintsTheFilesMarkingTheNewOnesAndTheRemovalsToCommit() throws DomainException {
+        when(files.listFiles()).thenReturn(List.of(committed("a.txt"), modified("b.txt"), added("c.txt")));
+        when(versionControl.branchStatus()).thenReturn(List.of(
+                new FileStatus("b.txt", FileState.MODIFIED),
+                new FileStatus("c.txt", FileState.NEW),
+                new FileStatus("d.txt", FileState.REMOVED)));
+
+        CommandOutcome result = run("ls");
+
+        assertTrue(result.success());
+        assertEquals(List.of("  a.txt", "  b.txt", "+ c.txt", "- d.txt"), result.output());
+        assertFalse(result.stateChanged());
+    }
+
+    @Test
+    void lsLongAddsTheUnsavedMarkAndTheDateOfTheLastCommit() throws DomainException {
+        when(files.listFiles()).thenReturn(List.of(committed("a.txt"), modified("b.txt"), added("c.txt")));
+        when(versionControl.branchStatus()).thenReturn(List.of(new FileStatus("d.txt", FileState.REMOVED)));
+        String date = BuiltInCommands.COMMIT_DATE_FORMAT.format(COMMIT);
+
+        CommandOutcome result = run("ls -l");
+
+        assertEquals(List.of("  a.txt  " + date, "  b.txt*  " + date, "+ c.txt  -", "- d.txt"), result.output());
+    }
+
+    @Test
+    void lsTakesNoArguments() {
+        CommandOutcome result = run("ls a.txt");
+
+        assertFalse(result.success());
+        assertEquals(List.of("ls [-l]"), result.parameters());
+    }
+
+    @Test
+    void lsKeepsTheDomainError() throws DomainException {
+        when(files.listFiles()).thenThrow(new DomainException("error.repository.none"));
+
+        CommandOutcome result = run("ls");
+
+        assertFalse(result.success());
+        assertEquals("error.repository.none", result.messageKey());
     }
 }
