@@ -1,10 +1,13 @@
 package ch.supsi.minigit.frontend.cli;
 
+import ch.supsi.minigit.backend.application.PreferencesInfo;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class ConsoleDialogs {
@@ -13,6 +16,8 @@ public class ConsoleDialogs {
     public static final String COMMAND_KEY = "cli.command.prompt";
     public static final String CONFIRM_KEY = "cli.unsaved.confirm";
     public static final String YES_KEY = "cli.answer.yes";
+    public static final String LANGUAGE_KEY = "cli.preferences.language";
+    public static final String PERSISTENCE_KEY = "cli.preferences.persistence";
 
     private final Console console;
     private final MessageProvider messages;
@@ -35,8 +40,33 @@ public class ConsoleDialogs {
                 .equalsIgnoreCase(Objects.toString(this.ask(CONFIRM_KEY), "").trim());
     }
 
+    public Function<PreferencesInfo, Optional<PreferencesInfo>> preferences(List<String> languageCodes,
+                                                                            List<String> persistenceCodes) {
+        return current -> {
+            String language = this.ask(LANGUAGE_KEY, languageCodes, current.languageCode());
+            if (language == null) {
+                return Optional.empty();
+            }
+            String persistence = this.ask(PERSISTENCE_KEY, persistenceCodes, current.persistenceCode());
+            if (persistence == null) {
+                return Optional.empty();
+            }
+            return Optional.of(new PreferencesInfo(
+                    language.isBlank() ? current.languageCode() : language.trim(),
+                    persistence.isBlank() ? current.persistenceCode() : persistence.trim()));
+        };
+    }
+
     private String ask(String key) {
-        this.console.println(this.messages.message(key));
+        return this.ask(key, List.of());
+    }
+
+    private String ask(String key, List<?> parameters) {
+        this.console.println(this.messages.message(key, parameters));
         return this.console.readLine();
+    }
+
+    private String ask(String key, List<String> choices, String current) {
+        return this.ask(key, List.of(String.join(", ", choices), current));
     }
 }

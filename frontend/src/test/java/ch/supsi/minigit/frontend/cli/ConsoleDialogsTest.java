@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.cli;
 
+import ch.supsi.minigit.backend.application.PreferencesInfo;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import org.junit.jupiter.api.Test;
 
@@ -7,6 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -58,5 +60,27 @@ class ConsoleDialogsTest {
         Console console = new StreamConsole(new ByteArrayInputStream(new byte[0]), new PrintStream(output));
         assertThrows(NullPointerException.class, () -> new ConsoleDialogs(null, messages));
         assertThrows(NullPointerException.class, () -> new ConsoleDialogs(console, null));
+    }
+
+    @Test
+    void thePreferencesAreAskedAndAnEmptyAnswerKeepsTheCurrentValue() {
+        PreferencesInfo current = new PreferencesInfo("en", "filesystem");
+
+        Optional<PreferencesInfo> chosen = dialogs(" it \n\n")
+                .preferences(List.of("en", "it"), List.of("filesystem", "database"))
+                .apply(current);
+
+        assertEquals(Optional.of(new PreferencesInfo("it", "filesystem")), chosen);
+        String out = output.toString(StandardCharsets.UTF_8);
+        assertTrue(out.contains(ConsoleDialogs.LANGUAGE_KEY));
+        assertTrue(out.contains(ConsoleDialogs.PERSISTENCE_KEY));
+    }
+
+    @Test
+    void theEndOfTheInputCancelsThePreferences() {
+        PreferencesInfo current = new PreferencesInfo("en", "filesystem");
+
+        assertEquals(Optional.empty(),
+                dialogs("it\n").preferences(List.of("en", "it"), List.of("filesystem", "database")).apply(current));
     }
 }

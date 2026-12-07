@@ -110,4 +110,17 @@ class CliModuleTest {
         assertTrue(out.contains("usage: checkout [-b] BRANCH"));
         assertTrue(out.contains("The branch \"nope\" does not exist."));
     }
+
+    @Test
+    void preferencesAreSavedThroughTheSameCommandOfTheGui() {
+        String out = runCli("5", "it", "", "0");
+
+        assertTrue(out.contains("Language (en, it) [en]:"));
+        assertTrue(out.contains("Preferences saved: they apply at the next start."));
+    }
+
+    @Test
+    void anInvalidPreferenceIsRefused() {
+        assertTrue(runCli("5", "xx", "", "0").contains("Invalid preference: xx."));
+    }
 }

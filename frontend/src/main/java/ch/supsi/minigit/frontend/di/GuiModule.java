@@ -63,12 +63,6 @@ public class GuiModule extends AbstractModule {
 
     @Provides
     @Singleton
-    PreferencesModel preferencesModel(PreferencesApplication preferences, ModelEventPublisher events) {
-        return new PreferencesModel(preferences, events);
-    }
-
-    @Provides
-    @Singleton
     BuildInfoModel buildInfoModel(MiniGitApplication backend) {
         return new BuildInfoModel(new PropertiesBuildInfoDao("/frontend-build.properties").load(), backend);
     }
