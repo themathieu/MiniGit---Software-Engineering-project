@@ -53,6 +53,11 @@ class CliModuleTest {
     }
 
     @Test
+    void commandNeedsARepository() {
+        assertTrue(runCli("4", "0").contains("No active repository"));
+    }
+
+    @Test
     void newSaveAndOpenWorkThroughTheSameCommandsOfTheGui() {
         String out = runCli(
                 "1",
@@ -77,5 +82,32 @@ class CliModuleTest {
 
         assertEquals(1, count(out, "New repository created."));
         assertEquals(1, count(out, "There are unsaved changes"));
+    }
+
+    @Test
+    void commandRunsThroughTheSharedInterpreterAndPrintsOutputAndFeedback() {
+        String out = runCli(
+                "1",
+                "4", "touch a.txt b.txt",
+                "4", "branch -s",
+                "4", "commit -m \"first\" a.txt b.txt",
+                "4", "checkout -b dev",
+                "4", "branch -l",
+                "4", "help",
+                "4", "foo",
+                "4", "checkout",
+                "4", "checkout nope",
+                "0");
+
+        assertTrue(out.contains("4) Command"));
+        assertTrue(out.contains("Command:"));
+        assertTrue(out.contains("a.txt"));
+        assertTrue(out.contains("b.txt"));
+        assertTrue(out.contains("* dev"));
+        assertTrue(out.contains("  main"));
+        assertTrue(out.contains("touch FILE..."));
+        assertTrue(out.contains("foo: command not found"));
+        assertTrue(out.contains("usage: checkout [-b] BRANCH"));
+        assertTrue(out.contains("The branch \"nope\" does not exist."));
     }
 }
