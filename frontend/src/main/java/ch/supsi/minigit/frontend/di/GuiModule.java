@@ -2,7 +2,6 @@ package ch.supsi.minigit.frontend.di;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.PreferencesApplication;
-import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 import ch.supsi.minigit.frontend.command.*;
 import ch.supsi.minigit.frontend.controller.BuildInfoController;
 import ch.supsi.minigit.frontend.controller.CommandExecutionController;
@@ -59,12 +58,6 @@ public class GuiModule extends AbstractModule {
     @Singleton
     FileModel fileModel(FileOperations operations, ModelEventPublisher events) {
         return new FileModel(operations, events);
-    }
-
-    @Provides
-    @Singleton
-    BuildInfoModel buildInfoModel(MiniGitApplication backend) {
-        return new BuildInfoModel(new PropertiesBuildInfoDao("/frontend-build.properties").load(), backend);
     }
 
     @Provides

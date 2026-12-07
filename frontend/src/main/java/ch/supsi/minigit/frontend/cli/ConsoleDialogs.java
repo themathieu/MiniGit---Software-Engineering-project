@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.cli;
 
+import ch.supsi.minigit.backend.application.ApplicationInfo;
 import ch.supsi.minigit.backend.application.PreferencesInfo;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 
@@ -7,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -18,6 +20,7 @@ public class ConsoleDialogs {
     public static final String YES_KEY = "cli.answer.yes";
     public static final String LANGUAGE_KEY = "cli.preferences.language";
     public static final String PERSISTENCE_KEY = "cli.preferences.persistence";
+    public static final String ABOUT_KEY = "dialog.about.content";
 
     private final Console console;
     private final MessageProvider messages;
@@ -54,6 +57,19 @@ public class ConsoleDialogs {
             return Optional.of(new PreferencesInfo(
                     language.isBlank() ? current.languageCode() : language.trim(),
                     persistence.isBlank() ? current.persistenceCode() : persistence.trim()));
+        };
+    }
+
+    public Consumer<ApplicationInfo> about() {
+        return info -> {
+            this.console.println(info.name());
+            this.console.println(this.messages.message(ABOUT_KEY, List.of(
+                    info.release(),
+                    String.join(", ", info.developers()),
+                    info.clientBuildInfo().version(),
+                    info.clientBuildInfo().buildDate(),
+                    info.backendBuildInfo().version(),
+                    info.backendBuildInfo().buildDate())));
         };
     }
 

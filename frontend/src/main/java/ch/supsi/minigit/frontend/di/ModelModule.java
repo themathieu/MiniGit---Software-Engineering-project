@@ -4,6 +4,8 @@ import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.backend.application.PreferencesApplication;
+import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
+import ch.supsi.minigit.frontend.model.BuildInfoModel;
 import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.PreferencesModel;
 import ch.supsi.minigit.frontend.model.RepositoryModel;
@@ -59,5 +61,11 @@ public class ModelModule extends AbstractModule {
     @Singleton
     PreferencesModel preferencesModel(PreferencesApplication preferences, ModelEventPublisher events) {
         return new PreferencesModel(preferences, events);
+    }
+
+    @Provides
+    @Singleton
+    BuildInfoModel buildInfoModel(MiniGitApplication backend) {
+        return new BuildInfoModel(new PropertiesBuildInfoDao("/frontend-build.properties").load(), backend);
     }
 }

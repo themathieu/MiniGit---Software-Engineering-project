@@ -123,4 +123,13 @@ class CliModuleTest {
     void anInvalidPreferenceIsRefused() {
         assertTrue(runCli("5", "xx", "", "0").contains("Invalid preference: xx."));
     }
+
+    @Test
+    void creditsShowTheApplicationInfoWithoutARepository() {
+        String out = runCli("6", "0");
+
+        assertTrue(out.contains("Release:"));
+        assertTrue(out.contains("Developers:"));
+        assertTrue(out.contains("Client version:"));
+    }
 }
