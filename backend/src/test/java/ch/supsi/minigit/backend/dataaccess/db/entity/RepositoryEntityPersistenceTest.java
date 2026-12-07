@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -72,5 +73,21 @@ class RepositoryEntityPersistenceTest {
         persist(repository, "long");
 
         assertEquals(content, load("long").getCurrentBranch().findFile("long.txt").orElseThrow().getContent());
+    }
+
+    // the tables of the schema have the names used by the queries and by the documentation
+    @Test
+    void theTablesHaveTheirNames() throws DomainException {
+        persist(RepositoryEntityMapperTest.sampleRepository(), "project");
+
+        EntityManager em = jpa.getEntityManager();
+        try {
+            for (String table : List.of("repositories", "branches", "branch_files", "commits", "commit_files")) {
+                Number rows = (Number) em.createNativeQuery("select count(*) from " + table).getSingleResult();
+                assertTrue(rows.longValue() > 0, table);
+            }
+        } finally {
+            em.close();
+        }
     }
 }

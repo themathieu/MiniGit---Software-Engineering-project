@@ -18,7 +18,7 @@ import java.util.List;
 
 // A branch of a saved repository
 @Entity
-@Table(name = "branhces")
+@Table(name = "branches")
 public class BranchEntity {
 
     @Id
