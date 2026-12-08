@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Objects;
 
 // the files of the current branch, after an operation that may have changed them
-// two events are equal when they carry the same active names and pending files with their change kind
 public final class FilesChangedEvent extends AbstractEvent {
 
     private final List<String> fileNames;

@@ -4,7 +4,6 @@ import ch.supsi.minigit.frontend.controller.RepositoryEventController;
 
 import java.util.Objects;
 
-// GUI action 'save repository' -> saves again where the whole repository was saved
 public class SaveRepositoryCommand implements Command {
 
     private final RepositoryEventController receiver;

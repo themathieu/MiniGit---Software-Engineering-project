@@ -17,7 +17,6 @@ import java.util.Objects;
 public final class RepositoryDocumentMapper {
 
     private RepositoryDocumentMapper() {
-        // utility class
     }
 
     public static RepositoryDocument toDocument(Repository repository) {

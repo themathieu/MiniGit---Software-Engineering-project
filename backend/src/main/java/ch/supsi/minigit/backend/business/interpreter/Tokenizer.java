@@ -10,7 +10,6 @@ public class Tokenizer {
     private static final char QUOTE = '"';
 
     private Tokenizer() {
-        // utility class, no instances
     }
 
     public static List<Token> tokenize(String input) throws InterpreterException {
@@ -18,8 +17,8 @@ public class Tokenizer {
 
         List<Token> tokens = new ArrayList<>();
         StringBuilder text = new StringBuilder();
-        boolean inToken = false; // i'm building a token
-        boolean inQuotes = false; // i'm inside a quoted part of a token
+        boolean inToken = false;
+        boolean inQuotes = false;
         boolean quoted = false; // the current token contains a quoted part
 
         for (char c : input.toCharArray()) {

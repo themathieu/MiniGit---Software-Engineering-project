@@ -25,7 +25,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.io.File;
 
-// the dialogs and popups of the GUI
 public final class Dialogs {
 
     private Dialogs() {

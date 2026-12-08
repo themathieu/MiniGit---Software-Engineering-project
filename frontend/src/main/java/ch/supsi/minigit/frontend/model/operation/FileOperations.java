@@ -5,8 +5,6 @@ import ch.supsi.minigit.backend.application.OperationOutcome;
 
 import java.util.List;
 
-// file operations of the GUI actions.
-// On success they publish the new list of files; they never publish the outcome (that is the caller's job)
 public interface FileOperations {
 
     OperationOutcome addFiles(List<String> names);

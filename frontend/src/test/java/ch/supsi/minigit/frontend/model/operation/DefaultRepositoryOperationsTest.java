@@ -41,7 +41,6 @@ class DefaultRepositoryOperationsTest {
                 new RepositoryStatePublisher(backend, events));
     }
 
-    // operations of a whole backend
     private RepositoryOperations operationsOn(Backend backend) {
         return new DefaultRepositoryOperations(backend.miniGit(), backend.persistence(),
                 new RepositoryStatePublisher(backend.miniGit(), events));

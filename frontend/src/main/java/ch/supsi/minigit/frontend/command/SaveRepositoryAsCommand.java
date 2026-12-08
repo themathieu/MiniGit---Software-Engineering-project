@@ -6,7 +6,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-// GUI action 'save repository as' -> asks the location and hands it to the controller
 public class SaveRepositoryAsCommand implements Command {
 
     private final RepositoryEventController receiver;

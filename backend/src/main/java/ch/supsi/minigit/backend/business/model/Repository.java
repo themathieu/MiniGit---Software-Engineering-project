@@ -29,7 +29,6 @@ public class Repository {
         this.currentBranch = currentBranch;
     }
 
-    // Rebuild a repository as it was saved
     public static Repository restore(List<Branch> branches, String currentBranchName) throws DomainException {
         Objects.requireNonNull(branches, "branches cannot be null");
         Objects.requireNonNull(currentBranchName, "currentBranchName cannot be null");

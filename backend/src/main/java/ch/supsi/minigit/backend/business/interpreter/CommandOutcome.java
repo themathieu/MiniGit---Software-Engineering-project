@@ -12,7 +12,6 @@ import java.util.Objects;
 public record CommandOutcome(boolean success, String messageKey, List<Object> parameters,
                              List<String> output, boolean clearOutput, boolean stateChanged) {
 
-    // key of the outcome of a successful command
     public static final String SUCCESS_KEY = "command.success";
 
     public CommandOutcome {

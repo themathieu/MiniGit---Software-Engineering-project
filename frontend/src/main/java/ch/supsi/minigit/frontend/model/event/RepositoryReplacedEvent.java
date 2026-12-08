@@ -1,6 +1,6 @@
 package ch.supsi.minigit.frontend.model.event;
 
-public class RepositoryReplacedEvent extends AbstractEvent{
+public final class RepositoryReplacedEvent extends AbstractEvent {
 
     public RepositoryReplacedEvent(Object source) {
         super(source);

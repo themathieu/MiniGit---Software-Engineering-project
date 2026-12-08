@@ -1,12 +1,8 @@
 package ch.supsi.minigit.backend.business.interpreter;
 
-/**
- * Interpreters for the tests. In production only the composition roots (MainFx, MainCli) build them.
- */
 public final class TestInterpreters {
 
     private TestInterpreters() {
-        // utility class, no instances
     }
 
     // no command registered: every command is "not found"

@@ -15,7 +15,7 @@ public final class Backend {
         this(new BackendModule());
     }
 
-    // ho dovuto specificare com.google.inject perchè di default prende java.lang
+    // fully qualified: a bare Module would resolve to java.lang.Module
     public Backend(com.google.inject.Module... modules) {
         this.injector = Guice.createInjector(modules);
     }

@@ -806,4 +806,16 @@ class FileModelTest {
         assertFalse(model.isEditing());
         assertEquals("", model.getCurrentFileName());
     }
+
+    @Test
+    void replacingTheRepositoryWithoutAShownFilePublishesNothing() {
+        backend.createRepository();
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+        List<EditorStateChangedEvent> editorStates = record(events, EditorStateChangedEvent.class);
+
+        events.fireEvent(new RepositoryReplacedEvent(SOURCE));
+
+        assertEquals(List.of(), current);
+        assertEquals(List.of(), editorStates);
+    }
 }

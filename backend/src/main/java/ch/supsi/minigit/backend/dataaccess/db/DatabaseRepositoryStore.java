@@ -13,7 +13,6 @@ import jakarta.persistence.PersistenceException;
 import java.util.Objects;
 import java.util.Optional;
 
-// A repository store on a relational database
 public class DatabaseRepositoryStore implements RepositoryStore {
 
     private static final String BY_LABEL = "select r from RepositoryEntity r where r.label = :label";

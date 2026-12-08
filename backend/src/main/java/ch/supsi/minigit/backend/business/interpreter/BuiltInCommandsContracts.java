@@ -3,7 +3,6 @@ package ch.supsi.minigit.backend.business.interpreter;
 public class BuiltInCommandsContracts {
 
     private BuiltInCommandsContracts() {
-        // utility class, no instances
     }
 
 

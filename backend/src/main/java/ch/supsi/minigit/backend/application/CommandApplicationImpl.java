@@ -6,10 +6,6 @@ import ch.supsi.minigit.backend.business.interpreter.CommandService;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * Implements CommandApplication on the business CommandService: it only turns the business outcome of a command
- * into the DTO the frontend knows (Adapter between the two layers). No parsing and no command logic here.
- */
 public class CommandApplicationImpl implements CommandApplication {
 
     private final CommandService commands;

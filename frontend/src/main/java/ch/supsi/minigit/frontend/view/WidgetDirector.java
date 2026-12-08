@@ -25,17 +25,14 @@ public class WidgetDirector implements DataView {
         events.addObserver(this::onEditorStateChanged, EditorStateChangedEvent.class);
     }
 
-    // the repository widgets follow the active repository
     private void onRepositoryChanged(RepositoryChangedEvent event) {
         this.colleagues.forEach(colleague -> disableAll(colleague.repositoryWidgets(), !event.active()));
     }
 
-    // edit and delete file are enabled only while the current branch has at least one file
     private void onFilesChanged(FilesChangedEvent event) {
         this.colleagues.forEach(colleague -> disableAll(colleague.fileWidgets(), event.fileNames().isEmpty()));
     }
 
-    // save and reset are enabled only while the shown file has unsaved edits
     private void onEditorStateChanged(EditorStateChangedEvent event) {
         this.colleagues.forEach(colleague -> disableAll(colleague.pendingEditsWidgets(), !event.pendingEdits()));
     }

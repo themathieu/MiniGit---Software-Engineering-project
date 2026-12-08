@@ -12,7 +12,7 @@ public class CommandParser {
     public static final String COMMAND_NOT_FOUND_KEY = "error.command.unknown";
     public static final String USAGE_KEY = "error.command.usage";
 
-    // value stored for a flag: ValidateCommand does not accept null values
+    // a flag has no value, but ValidatedCommand copies the options with Map.copyOf, which refuses null values
     public static final String FLAG_VALUE = "";
 
     private final CommandRegistry registry;

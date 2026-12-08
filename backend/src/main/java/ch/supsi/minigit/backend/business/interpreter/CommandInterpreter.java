@@ -19,7 +19,6 @@ public class CommandInterpreter implements CommandService {
         this.executor = Objects.requireNonNull(executor, "executor must not be null");
     }
 
-    // return the outcome of the command, or empty if the line holds no command (blank line)
     @Override
     public Optional<CommandOutcome> execute(String line) {
         try {

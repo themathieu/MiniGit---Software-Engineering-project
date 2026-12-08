@@ -8,7 +8,6 @@ import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
 
 import java.util.Objects;
 
-// repository actions of the GUI (new, and later open/save): runs the operation, then reports its outcome
 public class RepositoryModel implements RepositoryEventHandler, UnsavedChanges {
 
     private final RepositoryOperations repositories;
@@ -54,7 +53,6 @@ public class RepositoryModel implements RepositoryEventHandler, UnsavedChanges {
         return this.repositories.hasUnsavedChanges();
     }
 
-    // the outcome of every action goes to the feedback bar
     private OperationOutcome report(OperationOutcome outcome) {
         this.events.fireEvent(new OperationCompletedEvent(this, outcome));
         return outcome;

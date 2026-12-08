@@ -45,8 +45,6 @@ class RepositoryEntityMapperTest {
         return assertThrows(DomainException.class, () -> RepositoryEntityMapper.toRepository(entity));
     }
 
-    // toEntity
-
     @Test
     void toEntityKeepsTheLabelTheCurrentBranchAndTheBranchesInCreationOrder() throws DomainException {
         RepositoryEntity entity = RepositoryEntityMapper.toEntity(sampleRepository(), "project");
@@ -99,8 +97,6 @@ class RepositoryEntityMapperTest {
         assertThrows(NullPointerException.class, () -> RepositoryEntityMapper.toEntity(null, "project"));
         assertThrows(NullPointerException.class, () -> RepositoryEntityMapper.toEntity(repository, null));
     }
-
-    // toRepository
 
     @Test
     void toRepositoryGivesBackTheSameRepository() throws DomainException {

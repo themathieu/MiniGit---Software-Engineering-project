@@ -6,7 +6,6 @@ import ch.supsi.minigit.backend.business.model.Repository;
 import java.util.HashMap;
 import java.util.Map;
 
-// Test double
 public class InMemoryRepositoryStore implements RepositoryStore {
 
     private final Map<String, Repository> saved = new HashMap<>();

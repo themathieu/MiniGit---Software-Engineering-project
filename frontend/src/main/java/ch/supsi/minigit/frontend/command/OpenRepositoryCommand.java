@@ -6,7 +6,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-// GUI action 'open repository' -> asks the location and hands it to the controller
 public class OpenRepositoryCommand implements Command {
 
     private final RepositoryEventController receiver;

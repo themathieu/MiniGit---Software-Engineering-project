@@ -16,7 +16,6 @@ import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 
-// A branch of a saved repository
 @Entity
 @Table(name = "branches")
 public class BranchEntity {
@@ -33,14 +32,12 @@ public class BranchEntity {
     @OrderColumn(name = "list_index")
     private List<FileEmbeddable> files = new ArrayList<>();
 
-    // the commits belong to the branch: saved and deleted with it
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "branch_id", nullable = false)
     @OrderColumn(name = "list_index")
     private List<CommitEntity> commits = new ArrayList<>();
 
     protected BranchEntity() {
-        // for JPA
     }
 
     BranchEntity(String name, List<FileEmbeddable> files, List<CommitEntity> commits) {

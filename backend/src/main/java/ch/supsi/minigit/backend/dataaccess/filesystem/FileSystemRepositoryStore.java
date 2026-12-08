@@ -12,7 +12,6 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Objects;
 
-// A repository store on the filesystem
 // the location is the path of a JSON file
 public class FileSystemRepositoryStore implements RepositoryStore {
 
@@ -23,8 +22,6 @@ public class FileSystemRepositoryStore implements RepositoryStore {
         this.baseDirectory = Objects.requireNonNull(baseDirectory, "baseDirectory must not be null");
         this.format = Objects.requireNonNull(format, "format must not be null");
     }
-
-    // write the repository to the file
 
 
     @Override

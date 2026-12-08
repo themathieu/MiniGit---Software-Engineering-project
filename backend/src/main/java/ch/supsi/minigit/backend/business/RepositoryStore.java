@@ -9,7 +9,6 @@ public interface RepositoryStore {
     String NOT_FOUND_KEY = "error.repository.not.found";
     String STORE_FAILED_KEY = "error.repository.store";
 
-    // Saves the repository at the location. If the location is already used, its repository is replaced.
     void save(Repository repository, String location) throws DomainException;
 
     Repository load(String location) throws DomainException;

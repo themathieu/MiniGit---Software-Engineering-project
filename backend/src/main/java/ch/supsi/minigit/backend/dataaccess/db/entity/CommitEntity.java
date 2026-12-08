@@ -16,7 +16,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-// A commit of a branch with the snapshot of its files
 @Entity
 @Table(name = "commits")
 public class CommitEntity {
@@ -40,7 +39,6 @@ public class CommitEntity {
     private List<FileEmbeddable> files = new ArrayList<>();
 
     protected CommitEntity() {
-        // for JPA
     }
 
     CommitEntity(String commitId, String message, Instant timestamp, List<FileEmbeddable> files) {

@@ -47,7 +47,6 @@ public final class TextFile {
         this.deletionDate = other.deletionDate;
     }
 
-    // rebuild a file as it was saved, with its dates.
     public static TextFile restore(String name, String content, String committedContent, Instant lastModified, Instant lastCommitDate, boolean deleted, Instant deletionDate) throws DomainException {
 
         TextFile file = new TextFile(name);

@@ -55,8 +55,6 @@ class CommandModelTest {
         return last(commands).result().outcome();
     }
 
-    // touch
-
     @Test
     void touchPublishesTheNewFilesWhenARepositoryIsActive() {
         backend.createRepository();
@@ -104,8 +102,6 @@ class CommandModelTest {
         assertEquals(List.of("file1.txt"), lastOutcome().parameters());
         assertTrue(files.isEmpty());
     }
-
-    // rm
 
     @Test
     void rmRemovesTheFilesAndPublishesTheRemainingOnes() {
@@ -181,8 +177,6 @@ class CommandModelTest {
 
         assertFalse(last(commands).result().hasOutput());
     }
-
-    // interpreter feedback
 
     @Test
     void anUnknownCommandPublishesANotFoundError() {
@@ -277,7 +271,6 @@ class CommandModelTest {
         assertThrows(NullPointerException.class, () -> new CommandModel(mock(CommandOperations.class), null));
     }
 
-    // commit
     @Test
     void aSuccessfulCommitRefreshesTheFileStatus() {
         backend.createRepository();

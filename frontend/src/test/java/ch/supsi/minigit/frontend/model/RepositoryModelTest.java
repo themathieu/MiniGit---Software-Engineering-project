@@ -44,7 +44,6 @@ class RepositoryModelTest {
         return new RepositoryModel(operations, events);
     }
 
-    // whole in-memory backend
     private RepositoryModel modelWithPersistence() {
         Backend backend = TestBackends.withDefaultPreferences();
         RepositoryOperations operations = new DefaultRepositoryOperations(backend.miniGit(), backend.persistence(),

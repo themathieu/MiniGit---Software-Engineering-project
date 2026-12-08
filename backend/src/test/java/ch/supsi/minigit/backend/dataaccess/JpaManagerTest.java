@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class JpaManagerTest {
 
-    private static final String TEST_PU = "minigit-test-pu"; // test persistence unit name
+    private static final String TEST_PU = "minigit-test-pu";
 
     @Test
     void theFirstUseOpensTheGivenPersistenceUnit() {

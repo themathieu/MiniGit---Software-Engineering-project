@@ -6,7 +6,6 @@ import org.hibernate.Length;
 
 import java.time.Instant;
 
-// A file as stored in the database
 @Embeddable
 public class FileEmbeddable {
 
@@ -33,7 +32,6 @@ public class FileEmbeddable {
     private Instant deletionDate;
 
     protected FileEmbeddable() {
-        // for JPA
     }
 
     FileEmbeddable(String name, String content, String committedContent, Instant lastModified, Instant lastCommitDate, boolean deleted, Instant deletionDate) {

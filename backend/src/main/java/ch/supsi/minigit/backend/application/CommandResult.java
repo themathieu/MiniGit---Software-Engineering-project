@@ -11,7 +11,6 @@ import java.util.Objects;
  The output is data, not a translated message. */
 public record CommandResult(OperationOutcome outcome, List<String> output, boolean clearOutput, boolean stateChanged) {
 
-    // key of the outcome of a successful command
     public static final String SUCCESS_KEY = CommandOutcome.SUCCESS_KEY;
 
     public CommandResult {

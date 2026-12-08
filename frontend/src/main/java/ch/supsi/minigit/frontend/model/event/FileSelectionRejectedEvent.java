@@ -2,8 +2,6 @@ package ch.supsi.minigit.frontend.model.event;
 
 import java.util.Objects;
 
-// selecting another file was refused (pending edits): the view must show again the file that stays selected
-// two events are equal when they carry the same file name
 public final class FileSelectionRejectedEvent extends AbstractEvent {
 
     private final String currentFileName;

@@ -39,8 +39,6 @@ class RepositoryDocumentMapperTest {
         return assertThrows(DomainException.class, () -> RepositoryDocumentMapper.toRepository(document));
     }
 
-    // toDocument
-
     @Test
     void toDocumentOfANewRepositoryHasTheVersionMainAndNothingElse() throws DomainException {
         RepositoryDocument document = RepositoryDocumentMapper.toDocument(new Repository());
@@ -79,8 +77,6 @@ class RepositoryDocumentMapperTest {
     void toDocumentNeedsARepository() {
         assertThrows(NullPointerException.class, () -> RepositoryDocumentMapper.toDocument(null));
     }
-
-    // toRepository
 
     @Test
     void toRepositoryRebuildsTheBranchesTheCurrentOneTheFilesAndTheCommits() throws DomainException {

@@ -11,13 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-// Converts a repository to its JPA entities and back
 public class RepositoryEntityMapper {
 
     public static final String INVALID_KEY = RepositoryDocument.INVALID_KEY;
 
     private RepositoryEntityMapper() {
-        // utility class
     }
 
     public static RepositoryEntity toEntity(Repository repository, String label) {

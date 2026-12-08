@@ -7,7 +7,7 @@ import java.util.function.Predicate;
 public class DeleteFileCommand implements Command {
 
     private final FileEventController receiver;
-    private final Predicate<String> confirmation; // dialog
+    private final Predicate<String> confirmation;
     private String fileName;
 
     public DeleteFileCommand(FileEventController receiver, Predicate<String> confirmation) {

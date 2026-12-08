@@ -14,12 +14,11 @@ public class FxmlViewLoader {
 
     private FxmlViewLoader() {}
 
-    // loads the FXML layout and injects its @FXML fields into the given view
     static void load(String resource, Object view) {
         load(resource, view, null);
     }
 
-    // as above; the %key texts of the FXML are read from the messages, in the preferred language
+    // the %key texts of the FXML are read from the messages, in the preferred language
     static void load(String resource, Object view, MessageProvider messages) {
         URL fxmlUrl = FxmlViewLoader.class.getResource(resource);
         if (fxmlUrl == null) {

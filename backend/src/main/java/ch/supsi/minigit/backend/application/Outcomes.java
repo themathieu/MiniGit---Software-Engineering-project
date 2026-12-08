@@ -5,7 +5,6 @@ import ch.supsi.minigit.backend.business.exception.DomainException;
 final class Outcomes {
 
     private Outcomes() {
-        // utility class
     }
 
     static OperationOutcome errorOf(DomainException e) {

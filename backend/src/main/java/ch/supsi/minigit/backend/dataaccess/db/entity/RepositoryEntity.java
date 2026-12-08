@@ -14,7 +14,6 @@ import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 
-// A repository saved in the database
 @Entity
 @Table(name = "repositories")
 public class RepositoryEntity {
@@ -36,7 +35,6 @@ public class RepositoryEntity {
     private List<BranchEntity> branches = new ArrayList<>();
 
     protected RepositoryEntity() {
-        // for JPA
     }
 
     RepositoryEntity(String label, String currentBranch, List<BranchEntity> branches) {

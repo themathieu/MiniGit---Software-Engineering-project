@@ -92,7 +92,6 @@ public class FileManagerViewFxml implements ControlledFxView {
                 }
             };
 
-            // edit file
             cell.setOnMouseClicked(event -> {
                 if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2
                         && !cell.isEmpty() && !isRemoved(cell.getItem())) {
@@ -115,13 +114,10 @@ public class FileManagerViewFxml implements ControlledFxView {
             return cell;
         });
 
-        // edit file (context menu)
         this.editMenuItem.setOnAction(event -> commands.get("editFileCommand").execute());
 
-        // save file (context menu)
         this.saveMenuItem.setOnAction(event -> commands.get("saveFileCommand").execute());
 
-        // reset file (context menu)
         this.resetMenuItem.setOnAction(event -> commands.get("resetFileCommand").execute());
 
         // delete file: the selected file is handed to the command, which asks for confirmation
@@ -159,7 +155,6 @@ public class FileManagerViewFxml implements ControlledFxView {
         return List.of(this.fileManagerView.disableProperty());
     }
 
-    // the context menu items Save and Reset: enabled only while the shown file has unsaved edits
     @Override
     public List<BooleanProperty> pendingEditsWidgets() {
         return List.of(this.saveMenuItem.disableProperty(), this.resetMenuItem.disableProperty());

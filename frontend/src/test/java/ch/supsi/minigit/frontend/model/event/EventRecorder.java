@@ -12,7 +12,6 @@ public final class EventRecorder {
     public static final Object SOURCE = new Object();
 
     private EventRecorder() {
-        // utility class, no instances
     }
 
     // the events of one type, in publication order

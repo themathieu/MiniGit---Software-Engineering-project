@@ -6,8 +6,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-// GUI action 'new branch': ask the name and hands it to the controller.
-// A cancelled diaglog does nothing; a blank name is passed on, the backend refuses it and the feedback bar shows why.
 public class NewBranchCommand implements Command {
 
     private final RepositoryEventController receiver;

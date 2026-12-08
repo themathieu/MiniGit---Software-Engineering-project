@@ -11,7 +11,6 @@ import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import java.util.Objects;
 
 // reads the repository state from the backend and publishes it as events.
-// The frontend keeps no copy of that state: the backend is the only source of truth.
 public class RepositoryStatePublisher {
 
     private final MiniGitApplication backend;

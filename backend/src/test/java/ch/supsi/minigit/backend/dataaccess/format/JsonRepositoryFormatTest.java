@@ -101,8 +101,6 @@ class JsonRepositoryFormatTest {
         return assertThrows(DomainException.class, () -> format.fromJson(json));
     }
 
-    // toJson and fromJson
-
     @Test
     void aNewRepositoryGoesToJsonAndBack() throws DomainException {
         Repository repository = new Repository();
@@ -172,8 +170,6 @@ class JsonRepositoryFormatTest {
     void fromJsonNeedsText() {
         assertThrows(NullPointerException.class, () -> format.fromJson(null));
     }
-
-    // a text that is not a repository
 
     @Test
     void fromJsonRefusesTextThatIsNotJsonOrNotComplete() throws DomainException {

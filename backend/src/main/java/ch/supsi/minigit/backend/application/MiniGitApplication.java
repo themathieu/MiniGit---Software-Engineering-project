@@ -20,7 +20,6 @@ public interface MiniGitApplication {
         return addFiles(List.of(fileNames));
     }
 
-    // the given files of the current branch, or all of them when names is empty
     FileListResult listFiles(List<String> names);
 
     default FileListResult listFiles() {
@@ -33,7 +32,6 @@ public interface MiniGitApplication {
 
     OperationOutcome saveFileContent(String fileName, String content);
 
-    // commits the saved version of the given files of the current branch
     OperationOutcome commit(String message, List<String> fileNames);
 
     BranchStatusResult branchStatus();

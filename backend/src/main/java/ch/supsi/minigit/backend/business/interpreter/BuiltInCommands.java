@@ -17,10 +17,6 @@ import java.util.stream.Stream;
 
 import static ch.supsi.minigit.backend.business.interpreter.BuiltInCommandsContracts.*;
 
-/* Registers the built-in commands with their handlers.
-Used by the composition roots (MainFx, MainCli) and by the tests, so that they all know the same commands.
-The handlers use the business services, the same ones the application layer uses for the GUI actions: GUI and CLI
-share the same logic. A domain error is not caught here: the executor turns it into an error outcome. */
 public final class BuiltInCommands {
 
     // prefix of a line of `branch -l`: the current branch is marked, the others are aligned with it
@@ -37,7 +33,6 @@ public final class BuiltInCommands {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
     private BuiltInCommands() {
-        // utility class, no instances
     }
 
     public static void registerAll(CommandRegistry registry, FileService files, VersionControlService versionControl) {

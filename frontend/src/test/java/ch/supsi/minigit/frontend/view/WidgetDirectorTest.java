@@ -21,7 +21,6 @@ class WidgetDirectorTest {
                                  List<BooleanProperty> pendingEditsWidgets) implements WidgetColleague {
     }
 
-    // a widget as it is at startup: disabled
     private static BooleanProperty disabledWidget() {
         return new SimpleBooleanProperty(true);
     }

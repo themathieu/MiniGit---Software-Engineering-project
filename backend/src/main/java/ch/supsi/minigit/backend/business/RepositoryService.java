@@ -15,11 +15,6 @@ public interface RepositoryService {
 
     Optional<Repository> getCurrentRepository();
 
-    /**
-     * Guard for every repository-dependent operation.
-     * @return the active repository
-     * @throws DomainException with key @value NO_ACTIVE_REPOSITORY if no repository is active
-     */
     Repository requireCurrentRepository() throws DomainException;
 
     Optional<String> getCurrentLocation();

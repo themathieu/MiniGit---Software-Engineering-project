@@ -30,9 +30,6 @@ public class JpaManager {
         return getEntityManagerFactory().createEntityManager();
     }
 
-    /**
-     * Executes an operation within a transaction without returning a result.
-     */
     public void executeInTransaction(Consumer<EntityManager> action) {
         EntityManager em = getEntityManager();
         EntityTransaction tx = em.getTransaction();
@@ -50,9 +47,6 @@ public class JpaManager {
         }
     }
 
-    /**
-     * Executes an operation within a transaction and returns a result.
-     */
     public <R> R executeInTransactionWithResult(Function<EntityManager, R> action) {
         EntityManager em = getEntityManager();
         EntityTransaction tx = em.getTransaction();

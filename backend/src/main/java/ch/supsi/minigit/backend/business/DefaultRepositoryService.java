@@ -10,7 +10,6 @@ public class DefaultRepositoryService implements RepositoryService {
 
     private Repository currentRepository;
 
-    // where the current repository was last saved
     private String currentLocation;
 
     private boolean unsavedChanges;

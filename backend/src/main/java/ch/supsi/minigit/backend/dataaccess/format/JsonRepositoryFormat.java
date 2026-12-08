@@ -12,8 +12,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import java.util.Objects;
 
-// The file format of a repository: a whole repository to JSON and back.
-// filesystem and database use it
 public final class JsonRepositoryFormat {
 
     private final ObjectMapper mapper = JsonMapper.builder()
