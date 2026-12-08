@@ -4,9 +4,6 @@ import ch.supsi.minigit.backend.business.exception.DomainException;
 
 import java.util.regex.Pattern;
 
-/**
- * A class that validates the names of every artifact (repositories, branches, later files)
- */
 final class Names {
     static final String BLANK_NAME_KEY = "error.name.blank";
     static final String INVALID_NAME_KEY = "error.name.invalid";
@@ -14,7 +11,6 @@ final class Names {
     private static final Pattern VALID_NAME = Pattern.compile("[\\p{L}\\p{N}._-]+"); // letters, digits, '.', '_', '-' are safe as a file name and as a command argument
 
     private Names() {
-        // Private constructor to prevent instantiation
     }
 
     static String requireValid(String name) throws DomainException {

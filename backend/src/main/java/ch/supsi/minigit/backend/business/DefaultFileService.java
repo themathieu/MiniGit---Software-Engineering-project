@@ -43,6 +43,8 @@ public class DefaultFileService implements FileService {
         for (TextFile file : newFiles) {
             branch.addFile(file);
         }
+
+        repositories.markChanged();
     }
 
     @Override
@@ -69,6 +71,8 @@ public class DefaultFileService implements FileService {
         for (String name : requested) {
             branch.removeFile(name);
         }
+
+        repositories.markChanged();
     }
 
     @Override
@@ -99,6 +103,7 @@ public class DefaultFileService implements FileService {
                 .orElseThrow(() -> new DomainException(Branch.UNKNOWN_FILE_KEY, name));
 
         file.setContent(content);
+        repositories.markChanged();
     }
 
     private Branch currentBranch() throws DomainException {

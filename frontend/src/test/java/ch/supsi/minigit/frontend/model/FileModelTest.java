@@ -6,6 +6,8 @@ import ch.supsi.minigit.backend.application.FileContentResult;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.PendingChange;
+import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -44,7 +46,7 @@ class FileModelTest {
         assertTrue(outcome.success());
         assertEquals(List.of("a.txt"), outcome.parameters());
         assertEquals(List.of(
-                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of("a.txt")),
+                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of(new PendingFile("a.txt", PendingChange.NEW))),
                 new OperationCompletedEvent(SOURCE, outcome)), published);
     }
 
@@ -99,7 +101,7 @@ class FileModelTest {
         assertEquals("files.removed", outcome.messageKey());
         assertEquals(List.of("a.txt"), outcome.parameters());
         assertEquals(List.of(
-                new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of("b.txt")),
+                new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of(new PendingFile("b.txt", PendingChange.NEW))),
                 new OperationCompletedEvent(SOURCE, outcome)), published);
     }
 
@@ -432,7 +434,7 @@ class FileModelTest {
         assertEquals(Optional.of("hello world"), backend.getFileContent("a.txt").content());
         OperationOutcome outcome = OperationOutcome.success("files.saved", "a.txt");
         assertEquals(List.of(
-                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of("a.txt")),
+                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of(new PendingFile("a.txt", PendingChange.NEW))),
                 new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", true, false)),
                 new OperationCompletedEvent(SOURCE, outcome)), published);
         assertTrue(model.isEditing());
@@ -586,7 +588,7 @@ class FileModelTest {
 
         OperationOutcome outcome = OperationOutcome.success("files.removed", "a.txt");
         assertEquals(List.of(
-                new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of("b.txt")),
+                new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of(new PendingFile("b.txt", PendingChange.NEW))),
                 new OperationCompletedEvent(SOURCE, outcome)), published);
         assertEquals("", model.getCurrentFileName());
     }
@@ -713,5 +715,107 @@ class FileModelTest {
         model.selectFile("a.txt");
 
         assertEquals(Optional.of("hello world"), model.getPendingContent());
+    }
+
+    @Test
+    void aRemovedFileCannotBeOpenedInTheEditor() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        backend.commit("first", List.of("a.txt"));
+        model.deleteFile("a.txt");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        List<FileSelectionRejectedEvent> rejected = record(events, FileSelectionRejectedEvent.class);
+
+        model.selectFile("a.txt");
+
+        assertTrue(current.isEmpty());
+        assertEquals("", model.getCurrentFileName());
+        OperationOutcome outcome = last(outcomes).outcome();
+        assertTrue(outcome.isError());
+        assertEquals(FileModel.FILE_REMOVED_KEY, outcome.messageKey());
+        assertEquals(List.of("a.txt"), outcome.parameters());
+        assertEquals(List.of(new FileSelectionRejectedEvent(SOURCE, "")), rejected);
+    }
+
+    @Test
+    void selectingARemovedFileKeepsTheCurrentFileOpenInTheEditor() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        model.createNewFile("b.txt");
+        backend.saveFileContent("b.txt", "content of b");
+        backend.commit("first", List.of("a.txt", "b.txt"));
+        model.selectFile("b.txt");
+        model.deleteFile("a.txt");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        List<FileSelectionRejectedEvent> rejected = record(events, FileSelectionRejectedEvent.class);
+
+        model.selectFile("a.txt");
+
+        assertTrue(current.isEmpty());
+        assertEquals("b.txt", model.getCurrentFileName());
+        assertEquals(FileModel.FILE_REMOVED_KEY, last(outcomes).outcome().messageKey());
+        assertEquals(List.of(new FileSelectionRejectedEvent(SOURCE, "b.txt")), rejected);
+    }
+
+    @Test
+    void deletingTheOpenCommittedFileStopsShowingItAndBlocksReopeningIt() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        backend.commit("first", List.of("a.txt"));
+        model.selectFile("a.txt");
+
+        model.deleteFile("a.txt");
+        assertEquals("", model.getCurrentFileName());
+
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+        model.selectFile("a.txt");
+
+        assertTrue(current.isEmpty());
+        assertEquals("", model.getCurrentFileName());
+    }
+
+    @Test
+    void readdingARemovedFileAllowsOpeningItAgain() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        backend.commit("first", List.of("a.txt"));
+        model.deleteFile("a.txt");
+        model.createNewFile("a.txt");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        model.selectFile("a.txt");
+
+        assertEquals("a.txt", model.getCurrentFileName());
+        assertEquals(List.of(new CurrentFileChangedEvent(SOURCE, "a.txt", "")), current);
+    }
+
+    @Test
+    void replacingTheRepositoryDiscardsTheEditsOfTheCurrentFile() {
+        backend.createRepository();
+        model.createNewFile("a.txt");
+        model.selectFile("a.txt");
+        model.editFile();
+        model.editContent("draft");
+        assertTrue(model.hasPendingEdits());
+
+        events.fireEvent(new RepositoryReplacedEvent(SOURCE));
+
+        assertFalse(model.hasPendingEdits());
+        assertFalse(model.isEditing());
+        assertEquals("", model.getCurrentFileName());
+    }
+
+    @Test
+    void replacingTheRepositoryWithoutAShownFilePublishesNothing() {
+        backend.createRepository();
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+        List<EditorStateChangedEvent> editorStates = record(events, EditorStateChangedEvent.class);
+
+        events.fireEvent(new RepositoryReplacedEvent(SOURCE));
+
+        assertEquals(List.of(), current);
+        assertEquals(List.of(), editorStates);
     }
 }

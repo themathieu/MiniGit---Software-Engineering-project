@@ -7,6 +7,7 @@ import jakarta.persistence.Persistence;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.Objects;
 
 public class JpaManager {
 
@@ -15,11 +16,10 @@ public class JpaManager {
     private EntityManagerFactory entityManagerFactory;
 
     public JpaManager(String persistenceUnitName) {
-        this.persistenceUnitName = persistenceUnitName;
-        this.entityManagerFactory = Persistence.createEntityManagerFactory(persistenceUnitName);
+        this.persistenceUnitName =  Objects.requireNonNull(persistenceUnitName, "persistenceUnitName must not be null");
     }
 
-    public EntityManagerFactory getEntityManagerFactory() {
+    public synchronized EntityManagerFactory getEntityManagerFactory() {
         if(entityManagerFactory == null || !entityManagerFactory.isOpen()) {
             entityManagerFactory = Persistence.createEntityManagerFactory(persistenceUnitName);
         }
@@ -30,9 +30,6 @@ public class JpaManager {
         return getEntityManagerFactory().createEntityManager();
     }
 
-    /**
-     * Executes an operation within a transaction without returning a result.
-     */
     public void executeInTransaction(Consumer<EntityManager> action) {
         EntityManager em = getEntityManager();
         EntityTransaction tx = em.getTransaction();
@@ -50,9 +47,6 @@ public class JpaManager {
         }
     }
 
-    /**
-     * Executes an operation within a transaction and returns a result.
-     */
     public <R> R executeInTransactionWithResult(Function<EntityManager, R> action) {
         EntityManager em = getEntityManager();
         EntityTransaction tx = em.getTransaction();

@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -34,11 +35,10 @@ public class ToolBarViewFxml implements ControlledFxView {
     private Button resetButton;
     @FXML
     private Button deleteFileButton;
-    @FXML
-    private Button preferencesButton;
 
-    public ToolBarViewFxml(Map<String, Command> commands) {
-        FxmlViewLoader.load("/toolbar.fxml", this);
+
+    public ToolBarViewFxml(Map<String, Command> commands, MessageProvider messages) {
+        FxmlViewLoader.load("/toolbar.fxml", this, messages);
         this.createBehaviour(commands);
     }
 
@@ -52,6 +52,10 @@ public class ToolBarViewFxml implements ControlledFxView {
         NewRepositoryCommand newRepoCommand = (NewRepositoryCommand) commands.get("newRepositoryCommand");
 
         this.newButton.setOnAction(event -> newRepoCommand.execute());
+
+        this.saveButton.setOnAction(event -> commands.get("saveRepositoryCommand").execute());
+
+        this.saveAsButton.setOnAction(event -> commands.get("saveRepositoryAsCommand").execute());
 
         this.newBranchButton.setOnAction(event -> commands.get("newBranchCommand").execute());
 
@@ -67,20 +71,17 @@ public class ToolBarViewFxml implements ControlledFxView {
 
     }
 
-    // the buttons that make sense only with an active repository
     @Override
     public List<BooleanProperty> repositoryWidgets() {
-        // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchButton.disableProperty(), newFileButton.disableProperty());
+        return List.of(saveButton.disableProperty(), saveAsButton.disableProperty(),
+                newBranchButton.disableProperty(), newFileButton.disableProperty());
     }
 
-    // edit and delete file need a file in the current branch, not only a repository
     @Override
     public List<BooleanProperty> fileWidgets() {
         return List.of(editFileButton.disableProperty(), deleteFileButton.disableProperty());
     }
 
-    // save and reset are not repository buttons: they are enabled only while the shown file has unsaved edits
     @Override
     public List<BooleanProperty> pendingEditsWidgets() {
         return List.of(saveFileButton.disableProperty(), resetButton.disableProperty());

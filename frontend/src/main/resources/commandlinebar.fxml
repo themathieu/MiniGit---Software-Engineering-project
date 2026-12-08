@@ -10,9 +10,9 @@
     <padding>
         <Insets top="7" right="7" bottom="7" left="7"/>
     </padding>
-    <Label fx:id="commandLabel" text="Command"/>
+    <Label fx:id="commandLabel" text="%commandline.label"/>
     <Region prefWidth="11" minWidth="11" maxWidth="11"/>
     <TextField fx:id="commandTextField" prefColumnCount="72" />
     <Region prefWidth="11" minWidth="11" maxWidth="11"/>
-    <Button fx:id="enterButton" text="Enter"/>
+    <Button fx:id="enterButton" text="%commandline.enter"/>
 </HBox>

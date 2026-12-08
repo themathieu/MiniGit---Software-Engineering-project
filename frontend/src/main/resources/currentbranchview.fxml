@@ -9,8 +9,8 @@
 <padding>
     <Insets top="7" right="7" bottom="7" left="7"/>
 </padding>
-<Label fx:id="currentBranchLabel" text="Branch"/>
+<Label fx:id="currentBranchLabel" text="%view.branch.label"/>
 <Label fx:id="currentBranchColon" text=":"/>
 <Region prefWidth="11" minWidth="11" maxWidth="11"/>
-<Label fx:id="currentBranchName" text="current branch name" style="-fx-text-fill: rgb(128, 128, 128);"/>
+<Label fx:id="currentBranchName" text="%view.branch.none" style="-fx-text-fill: rgb(128, 128, 128);"/>
 </HBox>

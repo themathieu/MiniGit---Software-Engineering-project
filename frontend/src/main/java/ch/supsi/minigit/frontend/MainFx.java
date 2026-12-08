@@ -1,136 +1,64 @@
 package ch.supsi.minigit.frontend;
 
+import ch.supsi.minigit.backend.Backend;
+import ch.supsi.minigit.frontend.command.Command;
+import ch.supsi.minigit.frontend.di.BackendFacadesModule;
+import ch.supsi.minigit.frontend.di.GuiModule;
+import ch.supsi.minigit.frontend.di.I18nModule;
+import ch.supsi.minigit.frontend.di.ModelModule;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
-
-import ch.supsi.minigit.backend.application.*;
-import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
-import ch.supsi.minigit.backend.business.DefaultFileService;
-import ch.supsi.minigit.backend.business.DefaultPreferencesService;
-import ch.supsi.minigit.backend.business.DefaultRepositoryService;
-import ch.supsi.minigit.backend.business.DefaultVersionControlService;
-import ch.supsi.minigit.backend.business.FileService;
-import ch.supsi.minigit.backend.business.RepositoryService;
-import ch.supsi.minigit.backend.business.VersionControlService;
-import ch.supsi.minigit.backend.dataaccess.PropertiesPreferencesDao;
-import ch.supsi.minigit.frontend.command.*;
-import ch.supsi.minigit.frontend.controller.*;
-import ch.supsi.minigit.frontend.i18n.MessageProvider;
-import ch.supsi.minigit.frontend.i18n.ResourceBundleMessageProvider;
-import ch.supsi.minigit.frontend.model.PreferencesModel;
-import ch.supsi.minigit.frontend.model.operation.*;
-import ch.supsi.minigit.frontend.view.*;
+import ch.supsi.minigit.frontend.view.CommandLineViewFxml;
+import ch.supsi.minigit.frontend.view.CurrentBranchViewFxml;
+import ch.supsi.minigit.frontend.view.CurrentFileViewFxml;
+import ch.supsi.minigit.frontend.view.DataView;
+import ch.supsi.minigit.frontend.view.FileManagerViewFxml;
+import ch.supsi.minigit.frontend.view.MainWindowView;
+import ch.supsi.minigit.frontend.view.MenuBarViewFxml;
+import ch.supsi.minigit.frontend.view.TextEditorViewFxml;
+import ch.supsi.minigit.frontend.view.ToolBarViewFxml;
+import ch.supsi.minigit.frontend.view.UserFeedbackViewFxml;
+import ch.supsi.minigit.frontend.view.WidgetDirector;
+import com.google.inject.Guice;
+import com.google.inject.Inject;
+import com.google.inject.name.Named;
 import javafx.application.Application;
-import javafx.collections.FXCollections;
 import javafx.geometry.Orientation;
 import javafx.scene.Scene;
-import javafx.scene.control.*;
+import javafx.scene.control.SplitPane;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import ch.supsi.minigit.frontend.model.CommandModel;
-import ch.supsi.minigit.frontend.model.FileModel;
-import ch.supsi.minigit.frontend.model.RepositoryModel;
 
-import java.util.function.*;
-
-import java.util.*;
+import java.util.List;
 
 
-// composition root of the GUI: the only place where backend and frontend objects are created and wired
 public class MainFx extends Application {
 
     public static final String APP_TITLE = "MiniGit";
 
-    final private ControlledFxView menuBarView;
-    final private ControlledFxView toolBarView;
-    final private ControlledFxView commandLineView;
-    final private UncontrolledFxView currentBranchView;
-    final private ControlledFxView fileManagerView;
-    final private UncontrolledFxView currentFileView;
-    final private ControlledFxView textEditorView;
-    final private UncontrolledFxView userFeedbackView;
+    @Inject private MenuBarViewFxml menuBarView;
+    @Inject private ToolBarViewFxml toolBarView;
+    @Inject private CommandLineViewFxml commandLineView;
+    @Inject private CurrentBranchViewFxml currentBranchView;
+    @Inject private FileManagerViewFxml fileManagerView;
+    @Inject private CurrentFileViewFxml currentFileView;
+    @Inject private TextEditorViewFxml textEditorView;
+    @Inject private UserFeedbackViewFxml userFeedbackView;
+    @Inject private WidgetDirector widgetDirector;
+    @Inject private ModelEventPublisher events;
+    @Inject @Named(GuiModule.QUIT) private Command quitCommand;
 
     public MainFx() {
-        // BACKEND
-        RepositoryService repositoryService = new DefaultRepositoryService();
-        FileService fileService = new DefaultFileService(repositoryService);
-        VersionControlService versionControlService = new DefaultVersionControlService(repositoryService);
-        MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService, fileService, versionControlService);
+        this(new Backend());
+    }
 
-        // PREFERENCES: loaded once at startup from the file in the user's home; the messages use the preferred language
-        PreferencesApplication preferences =
-                new PreferencesApplicationImpl(new DefaultPreferencesService(new PropertiesPreferencesDao()));
-        MessageProvider messages =
-                new ResourceBundleMessageProvider("i18n.messages", Locale.forLanguageTag(preferences.languageCode()));
+    public MainFx(Backend backend) {
+        Guice.createInjector(new BackendFacadesModule(backend), new I18nModule(), new ModelModule(), new GuiModule())
+                .injectMembers(this);
 
-        // MODEL: one publisher shared by the models (Subject side) and the views (Observer side)
-        ModelEventPublisher events = new ModelEventPublisher();
-        RepositoryStatePublisher repositoryState = new RepositoryStatePublisher(backend, events);
-
-        // OPERATIONS: the only frontend objects that call the backend, shared by GUI actions and commands
-        RepositoryOperations repositoryOperations = new DefaultRepositoryOperations(backend, repositoryState);
-        FileOperations fileOperations = new DefaultFileOperations(backend, repositoryState);
-
-        // COMMAND INTERPRETER: lives in the backend (shared with the CLI), its handlers use the backend facade
-        CommandApplication interpreter = BuiltInCommands.interpreter(backend);
-        CommandOperations commandOperations = new DefaultCommandOperations(interpreter, repositoryState);
-
-        RepositoryModel repositoryModel = new RepositoryModel(repositoryOperations, events);
-        FileModel fileModel = new FileModel(fileOperations, events);
-        CommandModel commandModel = new CommandModel(commandOperations, events);
-
-        // CONTROLLERS: each one knows only the handler interface of its model
-        ApplicationController applicationController = new ApplicationController(repositoryModel);
-        CommandExecutionController commandExecutionController = new CommandExecutionController(commandModel);
-        RepositoryController repositoryController = new RepositoryController(repositoryModel);
-        FileController fileController = new FileController(fileModel);
-
-        // COMMANDS
-        Map<String, Command> commands = new HashMap<>();
-        commands.put("executeUserCommandCommand", new ExecuteUserCommandCommand(commandExecutionController));
-        commands.put("newRepositoryCommand", new NewRepositoryCommand(repositoryController));
-
-        commands.put("newFileCommand", new NewFileCommand(fileController, getNewFileDialog(messages)));
-        commands.put("newBranchCommand", new NewBranchCommand(repositoryController, getNewBranchDialog(messages)));
-
-        Predicate<String> deleteConfirmation = getDeleteConfirmation(messages);
-        commands.put("deleteFileCommand", new DeleteFileCommand(fileController, deleteConfirmation));
-        commands.put("selectFileCommand", new SelectFileCommand(fileController));
-        commands.put("editFileCommand", new EditFileCommand(fileController));
-        commands.put("editContentCommand", new EditContentCommand(fileController));
-        commands.put("saveFileCommand", new SaveFileCommand(fileController));
-        commands.put("resetFileCommand", new ResetFileCommand(fileController, getResetConfirmation(messages)));
-        commands.put("deleteCurrentFileCommand", new DeleteCurrentFileCommand(fileController, getDeleteCurrentFileConfirmation(messages)));
-
-        PreferencesModel preferencesModel = new PreferencesModel(preferences, events);
-        PreferencesController preferencesController = new PreferencesController(preferencesModel);
-        commands.put("preferencesCommand", new EditPreferencesCommand(preferencesController,
-                getPreferencesDialog(messages, preferences.languageCodes(), preferences.persistenceCodes())));
-        commands.put("showHelpCommand", new ShowHelpCommand(commandExecutionController, getHelpPopup(messages)));
-
-        // VIEWS
-        this.menuBarView = new MenuBarViewFxml(commands);
-        this.toolBarView = new ToolBarViewFxml(commands);
-        this.commandLineView = new CommandLineViewFxml(commands);
-        this.currentBranchView = new CurrentBranchViewFxml();
-        this.fileManagerView = new FileManagerViewFxml(commands);
-        this.currentFileView = new CurrentFileViewFxml();
-        this.textEditorView = new TextEditorViewFxml(commands);
-        this.userFeedbackView = new UserFeedbackViewFxml(messages);
-
-        // MEDIATOR: enables and disables the widgets of the views that have user actions
-        WidgetDirector widgetDirector = new WidgetDirector(List.of(
-                this.menuBarView,
-                this.toolBarView,
-                this.commandLineView,
-                this.fileManagerView,
-                this.textEditorView
-        ));
-
-        // OBSERVERS: every view (and the widget director) subscribes to the model events it shows
-        List.of(
+        // OBSERVERS
+        List.<DataView>of(
                 this.menuBarView,
                 this.toolBarView,
                 this.commandLineView,
@@ -139,122 +67,17 @@ public class MainFx extends Application {
                 this.currentFileView,
                 this.textEditorView,
                 this.userFeedbackView,
-                widgetDirector
-        ).forEach(view -> view.subscribeTo(events));
-
-
-
-
-    }
-
-    private static Predicate<String> getDeleteConfirmation(MessageProvider messages) {
-        return fileName -> {
-            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
-            dialog.setTitle(messages.message("dialog.file.delete.title"));
-            dialog.setHeaderText(messages.message("dialog.file.delete.header", List.of(fileName)));
-            dialog.setContentText(messages.message("dialog.file.delete.content"));
-            return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
-        };
-    }
-
-    private static Supplier<Optional<String>> getNewFileDialog(MessageProvider messages) {
-        return () -> {
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle(messages.message("dialog.file.new.title"));
-            dialog.setHeaderText(messages.message("dialog.file.new.header"));
-            dialog.setContentText(messages.message("dialog.file.new.content"));
-            return dialog.showAndWait();
-        };
-    }
-
-    // ask the name of the new branch; empty when the user cancels
-    private static Supplier<Optional<String>> getNewBranchDialog(MessageProvider messages) {
-        return () -> {
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle(messages.message("dialog.branch.new.title"));
-            dialog.setHeaderText(messages.message("dialog.branch.new.header"));
-            dialog.setContentText(messages.message("dialog.branch.new.content"));
-            return dialog.showAndWait();
-        };
-    }
-
-    // same dialog as the context menu, but the name of the file is not known here: the model deletes its current file
-    private static BooleanSupplier getDeleteCurrentFileConfirmation(MessageProvider messages) {
-        return () -> {
-            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
-            dialog.setTitle(messages.message("dialog.file.delete.title"));
-            dialog.setHeaderText(messages.message("dialog.file.delete.current.header"));
-            dialog.setContentText(messages.message("dialog.file.delete.content"));
-            return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
-        };
-    }
-
-    private static BooleanSupplier getResetConfirmation(MessageProvider messages) {
-        return () -> {
-            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
-            dialog.setTitle(messages.message("dialog.file.reset.title"));
-            dialog.setHeaderText(messages.message("dialog.file.reset.header"));
-            dialog.setContentText(messages.message("dialog.file.reset.content"));
-            return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
-        };
-    }
-
-    // the saved preferences in two choice boxes; OK gives the chosen ones, cancel gives nothing
-    private static Function<PreferencesInfo, Optional<PreferencesInfo>> getPreferencesDialog(
-            MessageProvider messages, List<String> languageCodes, List<String> persistenceCodes) {
-        return current -> {
-            ChoiceBox<String> language = new ChoiceBox<>(FXCollections.observableArrayList(languageCodes));
-            language.setValue(current.languageCode());
-            ChoiceBox<String> persistence = new ChoiceBox<>(FXCollections.observableArrayList(persistenceCodes));
-            persistence.setValue(current.persistenceCode());
-
-            GridPane grid = new GridPane();
-            grid.setHgap(10);
-            grid.setVgap(10);
-            grid.addRow(0, new Label(messages.message("dialog.preferences.language")), language);
-            grid.addRow(1, new Label(messages.message("dialog.preferences.persistence")), persistence);
-
-            Dialog<PreferencesInfo> dialog = new Dialog<>();
-            dialog.setTitle(messages.message("dialog.preferences.title"));
-            dialog.setHeaderText(messages.message("dialog.preferences.header"));
-            dialog.getDialogPane().setContent(grid);
-            dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-            dialog.setResultConverter(button -> button == ButtonType.OK
-                    ? new PreferencesInfo(language.getValue(), persistence.getValue())
-                    : null);
-            return dialog.showAndWait();
-        };
-    }
-
-    // the 'Help' popup: the synopsis of every command, the same list printed by the 'help' command
-    private static Consumer<List<String>> getHelpPopup(MessageProvider messages) {
-        return synopses -> {
-            Alert popup = new Alert(Alert.AlertType.INFORMATION);
-            popup.setTitle(messages.message("dialog.help.title"));
-            popup.setHeaderText(messages.message("dialog.help.header"));
-            popup.setContentText(String.join("\n", synopses));
-            popup.showAndWait();
-        };
+                this.widgetDirector
+        ).forEach(view -> view.subscribeTo(this.events));
     }
 
     @Override
     public void start(Stage primaryStage) throws Exception {
-        // handle the main window close request
-        // in real life, this event should not be dealt with here!
-        // it should actually be delegated to a suitable ExitController!
-        primaryStage.setOnCloseRequest(
-                windowEvent -> {
-                    // consume the window event (the main window would be closed otherwise no matter what)
-                    windowEvent.consume();
 
-                    // quit the app
-                    // remove this hard close
-                    // delegate the work to a suitable controller
-                    primaryStage.close();
-                }
-        );
+        // MAIN WINDOW
+        new MainWindowView(primaryStage, this.quitCommand).subscribeTo(this.events);
 
-        // MENU, TOOL, and COMMAND BARS
+        // MENU, TOOL, COMMAND BARS
         VBox topVBox = new VBox();
         topVBox.getChildren().add(this.menuBarView.getNode());
         topVBox.getChildren().add(this.toolBarView.getNode());
@@ -292,7 +115,6 @@ public class MainFx extends Application {
         primaryStage.toFront();
         primaryStage.show();
     }
-
 
     public static void main(String[] args) {
         Application.launch(args);

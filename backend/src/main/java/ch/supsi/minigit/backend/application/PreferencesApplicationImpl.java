@@ -44,6 +44,11 @@ public class PreferencesApplicationImpl implements PreferencesApplication {
     }
 
     @Override
+    public String persistenceCode() {
+        return codeOf(preferencesService.getPreferences().persistence());
+    }
+
+    @Override
     public OperationOutcome savePreferences(PreferencesInfo preferences) {
         Objects.requireNonNull(preferences, "preferences cannot be null");
         Language language = valueOf(Language.class, preferences.languageCode());
@@ -58,7 +63,7 @@ public class PreferencesApplicationImpl implements PreferencesApplication {
             preferencesService.save(new Preferences(language, persistence));
             return OperationOutcome.success(PREFERENCES_SAVED_KEY);
         } catch (DomainException e) {
-            return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
+            return Outcomes.errorOf(e);
         }
     }
 

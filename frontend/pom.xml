@@ -12,6 +12,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <maven.build.timestamp.format>yyyy-MM-dd HH:mm</maven.build.timestamp.format>
+        <build.timestamp>${maven.build.timestamp}</build.timestamp>
     </properties>
 
     <dependencies>
@@ -34,6 +36,12 @@
             <version>21.0.9</version>
         </dependency>
 
+        <dependency>
+            <groupId>com.google.inject</groupId>
+            <artifactId>guice</artifactId>
+            <version>7.0.0</version>
+        </dependency>
+
         <!-- TEST SCOPE  -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -46,6 +54,20 @@
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
             <version>5.23.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.testfx</groupId>
+            <artifactId>testfx-junit5</artifactId>
+            <version>4.0.18</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.testfx</groupId>
+            <artifactId>openjfx-monocle</artifactId>
+            <version>21.0.2</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -71,6 +93,18 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.4</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <testfx.robot>${testfx.robot}</testfx.robot>
+                        <testfx.headless>${testfx.headless}</testfx.headless>
+                        <prism.order>${prism.order}</prism.order>
+                        <glass.platform>${glass.platform}</glass.platform>
+                        <monocle.platform>${monocle.platform}</monocle.platform>
+                        <prism.text>${prism.text}</prism.text>
+                        <prism.verbose>${prism.verbose}</prism.verbose>
+                        <java.awt.headless>${java.awt.headless}</java.awt.headless>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
         </plugins>
     </build>
@@ -142,6 +176,56 @@
                     </plugin>
                 </plugins>
             </build>
+        </profile>
+
+        <!-- HEADLESS GUI TESTS: mvn test -P<profile> -->
+        <profile>
+            <id>headless-wayland</id>
+            <properties>
+                <testfx.headless>true</testfx.headless>
+                <testfx.robot>glass</testfx.robot>
+                <prism.order>sw</prism.order>
+                <glass.platform>Monocle</glass.platform>
+                <monocle.platform>Headless</monocle.platform>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>headless-x11</id>
+            <properties>
+                <testfx.headless>true</testfx.headless>
+                <testfx.robot>glass</testfx.robot>
+                <prism.order>sw</prism.order>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>headless-win</id>
+            <properties>
+                <testfx.headless>true</testfx.headless>
+                <testfx.robot>glass</testfx.robot>
+                <prism.order>sw</prism.order>
+                <prism.text>t2k</prism.text>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>headless-macos</id>
+            <properties>
+                <testfx.headless>true</testfx.headless>
+                <testfx.robot>glass</testfx.robot>
+                <prism.order>sw</prism.order>
+                <prism.text>t2k</prism.text>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>headless-xvfb</id>
+            <properties>
+                <testfx.headless>true</testfx.headless>
+                <testfx.robot>glass</testfx.robot>
+                <prism.order>sw</prism.order>
+            </properties>
         </profile>
     </profiles>
 

@@ -7,8 +7,13 @@ import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.PendingChange;
+import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.backend.application.CommandResult;
-import ch.supsi.minigit.backend.application.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.application.CommandApplicationImpl;
+import ch.supsi.minigit.backend.business.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.FileService;
+import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -36,10 +41,12 @@ class CommandModelTest {
     // wired as in MainFx: backend -> interpreter of the backend -> command operations -> command model
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final RepositoryService repositoryService = new DefaultRepositoryService();
-    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
-            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
+    private final FileService fileService = new DefaultFileService(repositoryService);
+    private final VersionControlService versionControlService = new DefaultVersionControlService(repositoryService);
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService, fileService, versionControlService);
     private final CommandModel model = new CommandModel(
-            new DefaultCommandOperations(BuiltInCommands.interpreter(backend), new RepositoryStatePublisher(backend, events)),
+            new DefaultCommandOperations(new CommandApplicationImpl(BuiltInCommands.interpreter(fileService, versionControlService)),
+                    new RepositoryStatePublisher(backend, events)),
             events);
     private final List<CommandExecutedEvent> commands = record(events, CommandExecutedEvent.class);
     private final List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
@@ -48,8 +55,6 @@ class CommandModelTest {
         return last(commands).result().outcome();
     }
 
-    // touch
-
     @Test
     void touchPublishesTheNewFilesWhenARepositoryIsActive() {
         backend.createRepository();
@@ -57,8 +62,10 @@ class CommandModelTest {
         model.executeCommand("touch file1.txt file2.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(SOURCE, 
-                List.of("file1.txt", "file2.txt"), List.of("file1.txt", "file2.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE,
+                List.of("file1.txt", "file2.txt"),
+                List.of(new PendingFile("file1.txt", PendingChange.NEW),
+                        new PendingFile("file2.txt", PendingChange.NEW)))), files);
     }
 
     @Test
@@ -71,7 +78,7 @@ class CommandModelTest {
 
         assertEquals(List.of(
                 new RepositoryChangedEvent(SOURCE, true, "main"),
-                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of("a.txt")),
+                new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of(new PendingFile("a.txt", PendingChange.NEW))),
                 new CommandExecutedEvent(SOURCE, last(commands).result())), published);
     }
 
@@ -96,8 +103,6 @@ class CommandModelTest {
         assertTrue(files.isEmpty());
     }
 
-    // rm
-
     @Test
     void rmRemovesTheFilesAndPublishesTheRemainingOnes() {
         backend.createRepository();
@@ -106,7 +111,22 @@ class CommandModelTest {
         model.executeCommand("rm a.txt c.txt");
 
         assertTrue(lastOutcome().success());
-        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of("b.txt"))), files);
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("b.txt"),
+                List.of(new PendingFile("b.txt", PendingChange.NEW)))), files);
+    }
+
+    @Test
+    void rmOfACommittedFilePublishesRemovedPendingFile() {
+        backend.createRepository();
+        backend.addFiles("a.txt", "b.txt");
+        backend.commit("first", List.of("a.txt", "b.txt"));
+        files.clear();
+
+        model.executeCommand("rm a.txt");
+
+        assertTrue(lastOutcome().success());
+        assertEquals(List.of(new FilesChangedEvent(SOURCE, List.of("b.txt"),
+                List.of(new PendingFile("a.txt", PendingChange.REMOVED)))), files);
     }
 
     @Test
@@ -158,8 +178,6 @@ class CommandModelTest {
         assertFalse(last(commands).result().hasOutput());
     }
 
-    // interpreter feedback
-
     @Test
     void anUnknownCommandPublishesANotFoundError() {
         model.executeCommand("foo a.txt");
@@ -190,7 +208,7 @@ class CommandModelTest {
 
         CommandResult result = last(commands).result();
         assertTrue(result.outcome().success());
-        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "merge BRANCH", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "ls [-l]", "merge BRANCH", "rm FILE...", "touch FILE..."), result.output());
     }
 
     @Test
@@ -253,7 +271,6 @@ class CommandModelTest {
         assertThrows(NullPointerException.class, () -> new CommandModel(mock(CommandOperations.class), null));
     }
 
-    // commit
     @Test
     void aSuccessfulCommitRefreshesTheFileStatus() {
         backend.createRepository();
@@ -453,8 +470,7 @@ class CommandModelTest {
         model.executeCommand("merge dev");
 
         assertTrue(lastOutcome().success());
-        assertEquals("branch.merged", lastOutcome().messageKey());
-        assertEquals(List.of("dev"), lastOutcome().parameters());
+        assertEquals(CommandResult.SUCCESS_KEY, lastOutcome().messageKey());
         assertEquals(List.of(new RepositoryChangedEvent(SOURCE, true, "main")), repositories);
     }
 

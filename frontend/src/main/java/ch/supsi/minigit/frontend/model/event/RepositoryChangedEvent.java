@@ -3,7 +3,6 @@ package ch.supsi.minigit.frontend.model.event;
 import java.util.Objects;
 
 // the repository was created (or loaded) or its current branch changed
-// two events are equal when they carry the same data
 public final class RepositoryChangedEvent extends AbstractEvent {
 
     private final boolean active;

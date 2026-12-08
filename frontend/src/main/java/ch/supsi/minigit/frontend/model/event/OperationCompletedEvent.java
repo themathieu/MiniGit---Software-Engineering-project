@@ -4,8 +4,7 @@ import ch.supsi.minigit.backend.application.OperationOutcome;
 
 import java.util.Objects;
 
-// a GUI action completed, with its outcome
-// two events are equal when they carry the same outcome
+// an action completed, with its outcome
 public final class OperationCompletedEvent extends AbstractEvent {
 
     private final OperationOutcome outcome;

@@ -3,7 +3,6 @@ package ch.supsi.minigit.frontend.model.event;
 import java.util.Objects;
 
 // the file shown by the editor changed
-// two events are equal when they carry the same name and content
 public final class CurrentFileChangedEvent extends AbstractEvent {
 
     private final String fileName;

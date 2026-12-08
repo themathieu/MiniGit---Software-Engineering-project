@@ -8,8 +8,7 @@ import ch.supsi.minigit.frontend.model.operation.RepositoryOperations;
 
 import java.util.Objects;
 
-// repository actions of the GUI (new, and later open/save): runs the operation, then reports its outcome
-public class RepositoryModel implements RepositoryEventHandler, ApplicationEventHandler {
+public class RepositoryModel implements RepositoryEventHandler, UnsavedChanges {
 
     private final RepositoryOperations repositories;
     private final ModelEventPublisher events;
@@ -21,22 +20,41 @@ public class RepositoryModel implements RepositoryEventHandler, ApplicationEvent
 
     @Override
     public OperationOutcome createRepository() {
-        OperationOutcome outcome = this.repositories.createRepository();
-        this.events.fireEvent(new OperationCompletedEvent(this, outcome));
-        return outcome;
+        return report(this.repositories.createRepository());
     }
 
     @Override
     public OperationOutcome createBranch(String branchName) {
-        OperationOutcome outcome = this.repositories.createBranch(branchName);
-        this.events.fireEvent(new OperationCompletedEvent(this, outcome));
-        return outcome;
+        return report(this.repositories.createBranch(branchName));
     }
 
     @Override
-    public boolean save() {
-        // todo: save the repository (US#1 / US-E)
-        return false;
+    public OperationOutcome saveRepository() {
+        return report(this.repositories.saveRepository());
     }
 
+    @Override
+    public OperationOutcome saveRepositoryAs(String location) {
+        return report(this.repositories.saveRepositoryAs(location));
+    }
+
+    @Override
+    public OperationOutcome openRepository(String location) {
+        return report(this.repositories.openRepository(location));
+    }
+
+    @Override
+    public boolean hasSaveLocation() {
+        return this.repositories.hasSaveLocation();
+    }
+
+    @Override
+    public boolean hasUnsavedChanges() {
+        return this.repositories.hasUnsavedChanges();
+    }
+
+    private OperationOutcome report(OperationOutcome outcome) {
+        this.events.fireEvent(new OperationCompletedEvent(this, outcome));
+        return outcome;
+    }
 }

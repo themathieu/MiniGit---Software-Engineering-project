@@ -25,6 +25,19 @@ class PreferencesApplicationImplTest {
     }
 
     @Test
+    void thePersistenceInUseIsGivenAsItsLowercaseCodeNotTheSavedOne() {
+        when(service.getPreferences()).thenReturn(new Preferences(Language.EN, PersistenceType.DATABASE));
+        when(service.getSavedPreferences()).thenReturn(new Preferences(Language.EN, PersistenceType.FILESYSTEM));
+
+        assertEquals(PreferencesApplication.DATABASE_PERSISTENCE, application.persistenceCode());
+    }
+
+    @Test
+    void theDatabaseCodeIsOneOfThePersistenceChoices() {
+        assertTrue(application.persistenceCodes().contains(PreferencesApplication.DATABASE_PERSISTENCE));
+    }
+
+    @Test
     void theSavedPreferencesAreGivenAsCodes() {
         when(service.getSavedPreferences()).thenReturn(new Preferences(Language.IT, PersistenceType.DATABASE));
 

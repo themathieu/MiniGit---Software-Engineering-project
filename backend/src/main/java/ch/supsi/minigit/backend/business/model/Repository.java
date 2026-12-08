@@ -24,6 +24,27 @@ public class Repository {
         this.branches.add(currentBranch);
     }
 
+    private Repository(List<Branch> branches, Branch currentBranch) {
+        this.branches.addAll(branches);
+        this.currentBranch = currentBranch;
+    }
+
+    public static Repository restore(List<Branch> branches, String currentBranchName) throws DomainException {
+        Objects.requireNonNull(branches, "branches cannot be null");
+        Objects.requireNonNull(currentBranchName, "currentBranchName cannot be null");
+
+        List<Branch> restored = new ArrayList<>();
+        for (Branch branch : branches) {
+            if (restored.contains(branch)) {
+                throw new DomainException(DUPLICATE_BRANCH_KEY, branch.getName());
+            }
+            restored.add(branch);
+        }
+
+        branchNamed(restored, DEFAULT_BRANCH_NAME);
+        return new Repository(restored, branchNamed(restored, currentBranchName));
+    }
+
     public List<Branch> getBranches() {
         return List.copyOf(branches);
     }
@@ -74,7 +95,12 @@ public class Repository {
         branches.remove(branch);
     }
 
+
     private Branch findBranch(String name) throws DomainException {
+        return branchNamed(branches, name);
+    }
+
+    private static Branch branchNamed(List<Branch> branches, String name) throws DomainException {
         return branches.stream()
                 .filter(b -> b.getName().equals(name))
                 .findFirst()

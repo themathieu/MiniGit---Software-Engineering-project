@@ -4,7 +4,12 @@ import java.util.List;
 
 public interface PreferencesApplication {
 
+    String DATABASE_PERSISTENCE = "database";
+
     String languageCode();
+
+    // the persistence in use
+    String persistenceCode();
 
     PreferencesInfo savedPreferences();
 

@@ -5,7 +5,6 @@ import ch.supsi.minigit.backend.application.CommandResult;
 import java.util.Objects;
 
 // a textual command was executed by the interpreter with this result
-// two events are equal when they carry the same result
 public final class CommandExecutedEvent extends AbstractEvent {
 
     private final CommandResult result;

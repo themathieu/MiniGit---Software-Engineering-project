@@ -1,6 +1,7 @@
 package ch.supsi.minigit.backend.application;
 
 import ch.supsi.minigit.backend.business.model.Branch;
+import ch.supsi.minigit.backend.business.model.BuildInfo;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +20,6 @@ public interface MiniGitApplication {
         return addFiles(List.of(fileNames));
     }
 
-    // the given files of the current branch, or all of them when names is empty
     FileListResult listFiles(List<String> names);
 
     default FileListResult listFiles() {
@@ -32,7 +32,6 @@ public interface MiniGitApplication {
 
     OperationOutcome saveFileContent(String fileName, String content);
 
-    // commits the saved version of the given files of the current branch
     OperationOutcome commit(String message, List<String> fileNames);
 
     BranchStatusResult branchStatus();
@@ -58,4 +57,8 @@ public interface MiniGitApplication {
     default OperationOutcome merge(Branch branch) {
         return merge(branch == null ? null : branch.getName());
     }
+
+    BuildInfo backendBuildInfo();
+
+    ApplicationInfo applicationInfo(BuildInfo clientBuildInfo);
 }

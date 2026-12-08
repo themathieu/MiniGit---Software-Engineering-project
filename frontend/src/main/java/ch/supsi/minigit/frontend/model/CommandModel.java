@@ -8,8 +8,7 @@ import ch.supsi.minigit.frontend.model.operation.CommandOperations;
 import java.util.List;
 import java.util.Objects;
 
-// textual commands typed by the user: runs them with the interpreter of the backend (shared with the CLI),
-// then reports the result. The state changes are published by the operation, before the result
+// textual commands typed by the user: runs them with the interpreter of the backend (shared with the CLI)
 public class CommandModel implements CommandEventHandler {
 
     private final CommandOperations operations;

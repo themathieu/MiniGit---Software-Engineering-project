@@ -2,7 +2,10 @@ package ch.supsi.minigit.frontend.model.operation;
 
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
 
+import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+import ch.supsi.minigit.backend.Backend;
+import ch.supsi.minigit.frontend.di.TestBackends;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
@@ -34,7 +37,13 @@ class DefaultRepositoryOperationsTest {
     }
 
     private RepositoryOperations operationsWith(MiniGitApplication backend) {
-        return new DefaultRepositoryOperations(backend, new RepositoryStatePublisher(backend, events));
+        return new DefaultRepositoryOperations(backend, mock(PersistenceApplication.class),
+                new RepositoryStatePublisher(backend, events));
+    }
+
+    private RepositoryOperations operationsOn(Backend backend) {
+        return new DefaultRepositoryOperations(backend.miniGit(), backend.persistence(),
+                new RepositoryStatePublisher(backend.miniGit(), events));
     }
 
     @Test
@@ -66,10 +75,12 @@ class DefaultRepositoryOperationsTest {
     @Test
     void nullCollaboratorsAreRejected() {
         MiniGitApplication backend = mock(MiniGitApplication.class);
+        PersistenceApplication persistence = mock(PersistenceApplication.class);
         RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
 
-        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(null, state));
-        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(backend, null));
+        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(null, persistence, state));
+        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(backend, null, state));
+        assertThrows(NullPointerException.class, () -> new DefaultRepositoryOperations(backend, persistence, null));
     }
 
     @Test
@@ -97,6 +108,109 @@ class DefaultRepositoryOperationsTest {
         assertFalse(outcome.success());
         assertEquals("error.branch.duplicate", outcome.messageKey());
         assertEquals(List.of("main"), outcome.parameters());
+        assertTrue(published.isEmpty());
+    }
+
+    @Test
+    void theUnsavedChangesComeFromThePersistenceFacade() {
+        MiniGitApplication backend = mock(MiniGitApplication.class);
+        PersistenceApplication persistence = mock(PersistenceApplication.class);
+        when(persistence.hasUnsavedChanges()).thenReturn(true);
+
+        RepositoryOperations operations = new DefaultRepositoryOperations(backend, persistence,
+                new RepositoryStatePublisher(backend, events));
+
+        assertTrue(operations.hasUnsavedChanges());
+    }
+
+    @Test
+    void saveRepositoryAsSavesAtTheLocationAndPublishesNothing() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        operations.createRepository();
+        List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+
+        OperationOutcome outcome = operations.saveRepositoryAs("project");
+
+        assertTrue(outcome.success());
+        assertEquals("repository.saved", outcome.messageKey());
+        assertEquals(List.of("project"), outcome.parameters());
+        assertTrue(operations.hasSaveLocation());
+        assertTrue(published.isEmpty());
+    }
+
+    @Test
+    void saveRepositorySavesAgainAtTheLocationOfTheLastSaveAs() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        operations.createRepository();
+        operations.saveRepositoryAs("project");
+
+        OperationOutcome outcome = operations.saveRepository();
+
+        assertTrue(outcome.success());
+        assertEquals(List.of("project"), outcome.parameters());
+    }
+
+    @Test
+    void aRepositoryNeverSavedHasNoSaveLocationAndSaveIsRefused() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        operations.createRepository();
+
+        OperationOutcome outcome = operations.saveRepository();
+
+        assertFalse(operations.hasSaveLocation());
+        assertFalse(outcome.success());
+        assertEquals("error.repository.never.saved", outcome.messageKey());
+    }
+
+    @Test
+    void saveRepositoryAsRefusesALocationAlreadyUsed() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        operations.createRepository();
+        operations.saveRepositoryAs("project");
+        operations.createRepository();
+
+        OperationOutcome outcome = operations.saveRepositoryAs("project");
+
+        assertFalse(outcome.success());
+        assertEquals("error.repository.exists", outcome.messageKey());
+        assertEquals(List.of("project"), outcome.parameters());
+    }
+
+    @Test
+    void openRepositoryLoadsPublishesTheNewStateAndReturnsTheOutcome() {
+        Backend backend = TestBackends.withDefaultPreferences();
+        RepositoryOperations operations = operationsOn(backend);
+        operations.createRepository();
+        operations.createBranch("dev");
+        backend.miniGit().addFiles(List.of("a.txt"));
+        operations.saveRepositoryAs("project");
+        operations.createRepository();
+
+        List<AbstractEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = operations.openRepository("project");
+
+        assertTrue(outcome.success());
+        assertEquals("repository.loaded", outcome.messageKey());
+        assertEquals(List.of("project"), outcome.parameters());
+        assertTrue(operations.hasSaveLocation());
+        assertFalse(operations.hasUnsavedChanges());
+        assertEquals(2, published.size());
+        assertEquals(new RepositoryChangedEvent(SOURCE, true, "dev"), published.get(0));
+        assertEquals(List.of("a.txt"), ((FilesChangedEvent) published.get(1)).fileNames());
+    }
+
+    @Test
+    void aFailedOpenPublishesNothing() {
+        RepositoryOperations operations = operationsOn(TestBackends.withDefaultPreferences());
+        List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+
+        OperationOutcome outcome = operations.openRepository("missing");
+
+        assertFalse(outcome.success());
+        assertEquals("error.repository.not.found", outcome.messageKey());
+        assertEquals(List.of("missing"), outcome.parameters());
         assertTrue(published.isEmpty());
     }
 }

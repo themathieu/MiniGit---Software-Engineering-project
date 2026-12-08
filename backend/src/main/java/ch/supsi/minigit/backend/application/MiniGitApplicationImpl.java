@@ -4,11 +4,18 @@ import ch.supsi.minigit.backend.business.FileService;
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
+import ch.supsi.minigit.backend.business.model.ApplicationMetadata;
 import ch.supsi.minigit.backend.business.model.Branch;
+import ch.supsi.minigit.backend.business.model.BuildInfo;
 import ch.supsi.minigit.backend.business.model.FileState;
+import ch.supsi.minigit.backend.dataaccess.PropertiesApplicationInfoDao;
+import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+
+import static ch.supsi.minigit.backend.application.Outcomes.errorOf;
 
 public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String REPOSITORY_CREATED_KEY = "repository.created";
@@ -24,11 +31,26 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     private final RepositoryService repositories;
     private final FileService files;
     private final VersionControlService versionControl;
+    private final PropertiesBuildInfoDao buildInfoDao;
+    private final PropertiesApplicationInfoDao applicationInfoDao;
 
     public MiniGitApplicationImpl(RepositoryService repositories, FileService files, VersionControlService versionControl) {
+        this(repositories, files, versionControl, new PropertiesBuildInfoDao(), new PropertiesApplicationInfoDao());
+    }
+
+    public MiniGitApplicationImpl(RepositoryService repositories, FileService files,
+                                  VersionControlService versionControl, PropertiesBuildInfoDao buildInfoDao) {
+        this(repositories, files, versionControl, buildInfoDao, new PropertiesApplicationInfoDao());
+    }
+
+    public MiniGitApplicationImpl(RepositoryService repositories, FileService files,
+                                  VersionControlService versionControl, PropertiesBuildInfoDao buildInfoDao,
+                                  PropertiesApplicationInfoDao applicationInfoDao) {
         this.repositories = repositories;
         this.files = files;
         this.versionControl = versionControl;
+        this.buildInfoDao = Objects.requireNonNull(buildInfoDao, "buildInfoDao cannot be null");
+        this.applicationInfoDao = Objects.requireNonNull(applicationInfoDao, "applicationInfoDao cannot be null");
     }
 
     @Override
@@ -109,12 +131,6 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
         } catch (DomainException e) {
             return errorOf(e);
         }
-    }
-
-
-    // a domain error becomes an error outcome with the same key and parameters
-    private static OperationOutcome errorOf(DomainException e) {
-        return OperationOutcome.error(e.getMessageKey(), e.getParameters().toArray());
     }
 
     @Override
@@ -198,5 +214,23 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     @Override
     public OperationOutcome merge(Branch branch) {
         return merge(branch == null ? null : branch.getName());
+    }
+
+    @Override
+    public BuildInfo backendBuildInfo() {
+        return buildInfoDao.load();
+    }
+
+    @Override
+    public ApplicationInfo applicationInfo(BuildInfo clientBuildInfo) {
+        Objects.requireNonNull(clientBuildInfo, "clientBuildInfo cannot be null");
+        ApplicationMetadata metadata = applicationInfoDao.load();
+        return new ApplicationInfo(
+                metadata.name(),
+                metadata.developers(),
+                metadata.release(),
+                clientBuildInfo,
+                buildInfoDao.load()
+        );
     }
 }

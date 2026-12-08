@@ -7,16 +7,18 @@
 
     <persistence-unit name="minigit-pu" transaction-type="RESOURCE_LOCAL">
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
-        <class>ch.supsi.minigit.backend.business.entity.ExampleEntity</class>
+
+        <class>ch.supsi.minigit.backend.dataaccess.db.entity.RepositoryEntity</class>
+        <class>ch.supsi.minigit.backend.dataaccess.db.entity.BranchEntity</class>
+        <class>ch.supsi.minigit.backend.dataaccess.db.entity.CommitEntity</class>
+        <class>ch.supsi.minigit.backend.dataaccess.db.entity.FileEmbeddable</class>
 
         <properties>
-            <!-- JDBC Connection Settings (PostgreSQL Docker Container) -->
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
             <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/minigit_db"/>
             <property name="jakarta.persistence.jdbc.user" value="user"/>
             <property name="jakarta.persistence.jdbc.password" value="password"/>
 
-            <!-- Hibernate Settings -->
             <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect"/>
             <property name="hibernate.hbm2ddl.auto" value="update"/>
             <property name="hibernate.show_sql" value="true"/>

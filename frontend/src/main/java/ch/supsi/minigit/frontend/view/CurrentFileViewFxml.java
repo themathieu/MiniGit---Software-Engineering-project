@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.view;
 
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.model.event.CurrentFileChangedEvent;
 import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
 import ch.supsi.minigit.frontend.observer.ObserverRegistry;
@@ -19,9 +20,8 @@ public class CurrentFileViewFxml implements UncontrolledFxView {
     @FXML
     private Label currentFileName;
 
-    public CurrentFileViewFxml() {
-        FxmlViewLoader.load("/currentfileview.fxml", this);
-        this.currentFileName.setText("current file name");
+    public CurrentFileViewFxml(MessageProvider messages) {
+        FxmlViewLoader.load("/currentfileview.fxml", this, messages);
     }
 
     @Override

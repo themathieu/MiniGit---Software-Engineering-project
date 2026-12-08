@@ -2,7 +2,10 @@ package ch.supsi.minigit.frontend.model;
 
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
 
+import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
+import ch.supsi.minigit.backend.Backend;
+import ch.supsi.minigit.frontend.di.TestBackends;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
@@ -36,7 +39,15 @@ class RepositoryModelTest {
         RepositoryService repositoryService = new DefaultRepositoryService();
         MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
                 new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
-        RepositoryOperations operations = new DefaultRepositoryOperations(backend, new RepositoryStatePublisher(backend, events));
+        RepositoryOperations operations = new DefaultRepositoryOperations(backend, mock(PersistenceApplication.class),
+                new RepositoryStatePublisher(backend, events));
+        return new RepositoryModel(operations, events);
+    }
+
+    private RepositoryModel modelWithPersistence() {
+        Backend backend = TestBackends.withDefaultPreferences();
+        RepositoryOperations operations = new DefaultRepositoryOperations(backend.miniGit(), backend.persistence(),
+                new RepositoryStatePublisher(backend.miniGit(), events));
         return new RepositoryModel(operations, events);
     }
 
@@ -69,12 +80,31 @@ class RepositoryModelTest {
     }
 
     @Test
-    void saveIsNotImplementedYetAndDoesNotUseTheOperations() {
-        RepositoryOperations operations = mock(RepositoryOperations.class);
-        RepositoryModel model = new RepositoryModel(operations, events);
+    void saveRepositoryAsReportsOnlyTheOutcome() {
+        RepositoryModel model = modelWithPersistence();
+        model.createRepository();
+        List<AbstractEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        assertFalse(model.save());
-        verifyNoInteractions(operations);
+        OperationOutcome outcome = model.saveRepositoryAs("project");
+
+        assertTrue(outcome.success());
+        assertEquals("repository.saved", outcome.messageKey());
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), published);
+        assertTrue(model.hasSaveLocation());
+    }
+
+    @Test
+    void saveRepositoryReportsItsOutcomeTheRefusalToo() {
+        RepositoryModel model = modelWithPersistence();
+        model.createRepository();
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.saveRepository();
+
+        assertEquals("error.repository.never.saved", outcome.messageKey());
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), outcomes);
+        assertFalse(model.hasSaveLocation());
     }
 
     @Test
@@ -112,6 +142,51 @@ class RepositoryModelTest {
 
         assertFalse(outcome.success());
         assertEquals("error.name.blank", outcome.messageKey());
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), published);
+    }
+
+    @Test
+    void theUnsavedChangesAreThoseOfTheRepository() {
+        RepositoryOperations operations = mock(RepositoryOperations.class);
+        when(operations.hasUnsavedChanges()).thenReturn(true);
+
+        assertTrue(new RepositoryModel(operations, events).hasUnsavedChanges());
+    }
+
+    @Test
+    void openRepositoryPublishesTheNewStateThenTheOutcome() {
+        Backend backend = TestBackends.withDefaultPreferences();
+        RepositoryOperations operations = new DefaultRepositoryOperations(backend.miniGit(), backend.persistence(),
+                new RepositoryStatePublisher(backend.miniGit(), events));
+        RepositoryModel model = new RepositoryModel(operations, events);
+        model.createRepository();
+        model.createBranch("dev");
+        model.saveRepositoryAs("project");
+        model.createRepository();
+
+        List<AbstractEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.openRepository("project");
+
+        assertTrue(outcome.success());
+        assertEquals("repository.loaded", outcome.messageKey());
+        assertEquals(List.of(
+                new RepositoryChangedEvent(SOURCE, true, "dev"),
+                new FilesChangedEvent(SOURCE, List.of()),
+                new OperationCompletedEvent(SOURCE, outcome)), published);
+    }
+
+    @Test
+    void aFailedOpenReportsOnlyTheOutcome() {
+        RepositoryModel model = modelWithPersistence();
+        List<AbstractEvent> published = recordInOrder(events,
+                RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
+
+        OperationOutcome outcome = model.openRepository("missing");
+
+        assertFalse(outcome.success());
+        assertEquals("error.repository.not.found", outcome.messageKey());
         assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), published);
     }
 }

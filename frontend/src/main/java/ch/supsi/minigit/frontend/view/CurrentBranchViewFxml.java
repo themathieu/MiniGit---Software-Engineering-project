@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.view;
 
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import ch.supsi.minigit.frontend.observer.ObserverRegistry;
 import javafx.fxml.FXML;
@@ -18,9 +19,8 @@ public class CurrentBranchViewFxml implements UncontrolledFxView {
     @FXML
     private Label currentBranchName;
 
-    public CurrentBranchViewFxml() {
-        FxmlViewLoader.load("/currentbranchview.fxml", this);
-        this.currentBranchName.setText("current branch name");
+    public CurrentBranchViewFxml(MessageProvider messages) {
+        FxmlViewLoader.load("/currentbranchview.fxml", this, messages);
     }
 
     @Override

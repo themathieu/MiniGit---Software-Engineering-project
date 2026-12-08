@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import ch.supsi.minigit.frontend.model.event.RepositoryReplacedEvent;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import ch.supsi.minigit.backend.application.FileInfo;
@@ -10,7 +11,6 @@ import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 import java.util.Objects;
 
 // reads the repository state from the backend and publishes it as events.
-// The frontend keeps no copy of that state: the backend is the only source of truth.
 public class RepositoryStatePublisher {
 
     private final MiniGitApplication backend;
@@ -31,11 +31,14 @@ public class RepositoryStatePublisher {
 
     // without an active repository the list is empty
     public void publishFiles() {
-        this.events.fireEvent(new FilesChangedEvent(this, this.backend.listFiles().files().stream()
-                .map(FileInfo::name)
-                .toList(), this.backend.branchStatus().pendingFiles().stream()
-                .map(file -> file.name())
-                .toList()));
+        this.events.fireEvent(new FilesChangedEvent(this,
+                this.backend.listFiles().files().stream().map(FileInfo::name).toList(),
+                this.backend.branchStatus().pendingFiles()));
+    }
+
+    public void publishReplaced() {
+        this.events.fireEvent(new RepositoryReplacedEvent(this));
+        this.publishAll();
     }
 
 }

@@ -2,6 +2,7 @@ package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
 import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -53,8 +54,8 @@ public class MenuBarViewFxml implements ControlledFxView {
     @FXML
     private MenuItem helpMenuItem;
 
-    public MenuBarViewFxml(Map<String, Command> commands) {
-        FxmlViewLoader.load("/menubar.fxml", this);
+    public MenuBarViewFxml(Map<String, Command> commands, MessageProvider messages) {
+        FxmlViewLoader.load("/menubar.fxml", this, messages);
         this.createBehaviour(commands);
     }
 
@@ -63,6 +64,12 @@ public class MenuBarViewFxml implements ControlledFxView {
         NewRepositoryCommand newRepoCommand = (NewRepositoryCommand) commands.get("newRepositoryCommand");
 
         this.newMenuItem.setOnAction(event -> newRepoCommand.execute());
+
+        this.openMenuItem.setOnAction(event -> commands.get("openRepositoryCommand").execute());
+
+        this.saveMenuItem.setOnAction(event -> commands.get("saveRepositoryCommand").execute());
+
+        this.saveAsMenuItem.setOnAction(event -> commands.get("saveRepositoryAsCommand").execute());
 
         this.newBranchMenuItem.setOnAction(event -> commands.get("newBranchCommand").execute());
 
@@ -78,8 +85,11 @@ public class MenuBarViewFxml implements ControlledFxView {
 
         this.preferencesMenuItem.setOnAction(event -> commands.get("preferencesCommand").execute());
 
+        this.aboutMenuItem.setOnAction(event -> commands.get("showAboutCommand").execute());
+
         this.helpMenuItem.setOnAction(event -> commands.get("showHelpCommand").execute());
 
+        this.quitMenuItem.setOnAction(event -> commands.get("quitCommand").execute());
     }
 
     @Override
@@ -87,20 +97,17 @@ public class MenuBarViewFxml implements ControlledFxView {
         return this.menuBar;
     }
 
-    // the menu items that make sense only with an active repository
     @Override
     public List<BooleanProperty> repositoryWidgets() {
-        // save repository / save as stay disabled until the persistence features exist
-        return List.of(newBranchMenuItem.disableProperty(), newFileMenuItem.disableProperty());
+        return List.of(saveMenuItem.disableProperty(), saveAsMenuItem.disableProperty(),
+                newBranchMenuItem.disableProperty(), newFileMenuItem.disableProperty());
     }
 
-    // edit and delete file need a file in the current branch, not only a repository
     @Override
     public List<BooleanProperty> fileWidgets() {
         return List.of(editFileMenuItem.disableProperty(), deleteFileMenuItem.disableProperty());
     }
 
-    // save and reset are not repository items: they are enabled only while the shown file has unsaved edits
     @Override
     public List<BooleanProperty> pendingEditsWidgets() {
         return List.of(saveFileMenuItem.disableProperty(), resetFileMenuItem.disableProperty());

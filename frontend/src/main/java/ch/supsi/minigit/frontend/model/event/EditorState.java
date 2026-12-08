@@ -2,7 +2,6 @@ package ch.supsi.minigit.frontend.model.event;
 
 import java.util.Objects;
 
-// the state of the editor session
 public record EditorState(String fileName, boolean editing, boolean pendingEdits) {
 
     public EditorState {

@@ -332,4 +332,81 @@ class TextFileTest {
 
         assertEquals(T1, file.getLastRelevantDate().orElseThrow());
     }
+
+    @Test
+    void restoreKeepsEveryValueOfTheSavedFile() throws DomainException {
+        TextFile file = TextFile.restore("a.txt", "edited", "saved", T1, T0, false, null);
+
+        assertEquals("a.txt", file.getName());
+        assertEquals("edited", file.getContent());
+        assertEquals("saved", file.getCommittedContent().orElseThrow());
+        assertEquals(T1, file.getLastModified());
+        assertEquals(T0, file.getLastCommitDate().orElseThrow());
+        assertFalse(file.isDeleted());
+        assertTrue(file.getDeletionDate().isEmpty());
+        assertEquals(FileState.MODIFIED, file.getState());
+    }
+
+    @Test
+    void restoreOfAFileNeverCommittedIsNew() throws DomainException {
+        TextFile file = TextFile.restore("a.txt", "", null, T0, null, false, null);
+
+        assertEquals(FileState.NEW, file.getState());
+        assertTrue(file.getCommittedContent().isEmpty());
+        assertTrue(file.getLastCommitDate().isEmpty());
+    }
+
+    @Test
+    void restoreOfARemovedFileKeepsTheStateOfItsRemoval() throws DomainException {
+        TextFile notCommitted = TextFile.restore("a.txt", "x", "x", T0, T0, true, null);
+        TextFile committed = TextFile.restore("a.txt", "x", "x", T0, T0, true, T1);
+
+        assertTrue(notCommitted.isDeleted());
+        assertEquals(FileState.REMOVED, notCommitted.getState());
+        assertTrue(committed.isDeleted());
+        assertEquals(FileState.UNCHANGED, committed.getState());
+        assertEquals(T1, committed.getDeletionDate().orElseThrow());
+        assertEquals(T1, committed.getLastRelevantDate().orElseThrow());
+    }
+
+    @Test
+    void aRestoredFileCanBeEditedAndCommittedAgain() throws DomainException {
+        TextFile file = TextFile.restore("a.txt", "saved", "saved", T0, T0, false, null);
+
+        file.setContent("edited");
+        assertEquals(FileState.MODIFIED, file.getState());
+        assertTrue(file.getLastModified().isAfter(T1));
+
+        file.markCommitted(T1);
+        assertEquals(FileState.UNCHANGED, file.getState());
+        assertEquals(T1, file.getLastCommitDate().orElseThrow());
+    }
+
+    @Test
+    void restoreRefusesAStateAFileCannotHave() {
+        Object[][] impossible = {
+                {null, "saved", T0, T0, false, null},      // no content
+                {"x", "saved", null, T0, false, null},     // no date of the last change
+                {"x", "saved", T0, null, false, null},     // committed content without commit date
+                {"x", null, T0, T0, false, null},          // commit date without committed content
+                {"x", "saved", T0, T0, false, T1},         // removal date of a file that is not removed
+                {"x", null, T0, null, true, null},         // removed but never committed: it would have disappeared
+        };
+        for (Object[] c : impossible) {
+            DomainException e = assertThrows(DomainException.class, () -> TextFile.restore("a.txt", (String) c[0],
+                    (String) c[1], (Instant) c[2], (Instant) c[3], (boolean) c[4], (Instant) c[5]));
+
+            assertEquals(TextFile.INVALID_STATE_KEY, e.getMessageKey());
+            assertEquals(java.util.List.of("a.txt"), e.getParameters());
+        }
+    }
+
+    @Test
+    void restoreRefusesAnInvalidName() {
+        DomainException e = assertThrows(DomainException.class,
+                () -> TextFile.restore("../a.txt", "", null, T0, null, false, null));
+
+        assertEquals(Names.INVALID_NAME_KEY, e.getMessageKey());
+        assertEquals(java.util.List.of("../a.txt"), e.getParameters());
+    }
 }

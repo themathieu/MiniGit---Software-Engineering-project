@@ -262,16 +262,13 @@ class DefaultVersionControlServiceTest {
 
         files.removeFiles(List.of("a.txt"));
 
-        // 1. Hidden before committing the removal
         assertEquals(List.of("b.txt"), fileNames(repositories));
         assertThrows(DomainException.class, () -> files.listFiles(List.of("a.txt")));
         assertThrows(DomainException.class, () -> files.readFile("a.txt"));
         assertThrows(DomainException.class, () -> files.saveFile("a.txt", "new content"));
 
-        // Commit the removal
         service.commit("remove a", List.of("a.txt"));
 
-        // 2. Hidden after committing the removal
         assertEquals(List.of("b.txt"), fileNames(repositories));
         assertThrows(DomainException.class, () -> files.listFiles(List.of("a.txt")));
         assertThrows(DomainException.class, () -> files.readFile("a.txt"));
@@ -364,17 +361,47 @@ class DefaultVersionControlServiceTest {
         service.createBranch("dev");
         service.checkout("main");
 
-        // Same branch error
         DomainException sameBranch = assertThrows(DomainException.class, () -> service.merge("main"));
         assertEquals(Branch.MERGE_SAME_BRANCH_KEY, sameBranch.getMessageKey());
 
-        // Unknown branch error
         DomainException unknownBranch = assertThrows(DomainException.class, () -> service.merge("unknown"));
         assertEquals(Repository.UNKNOWN_BRANCH_KEY, unknownBranch.getMessageKey());
 
-        // Uncommitted changes error
         files.addFiles(List.of("dirty.txt"));
         DomainException uncommitted = assertThrows(DomainException.class, () -> service.merge("dev"));
         assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, uncommitted.getMessageKey());
+    }
+
+    @Test
+    void commitsAndBranchesLeaveUnsavedChanges() throws DomainException {
+        RepositoryService repositories = repositoryWithMain();
+        FileService files = new DefaultFileService(repositories, CLOCK);
+        VersionControlService service = new DefaultVersionControlService(repositories, CLOCK);
+        files.addFiles(List.of("a.txt"));
+
+        repositories.markSaved();
+        service.commit("first", List.of("a.txt"));
+        assertTrue(repositories.hasUnsavedChanges());
+
+        repositories.markSaved();
+        service.createBranch("dev");
+        assertTrue(repositories.hasUnsavedChanges());
+
+        repositories.markSaved();
+        service.checkout("main");
+        assertTrue(repositories.hasUnsavedChanges());
+    }
+
+    @Test
+    void queriesLeaveTheRepositorySaved() throws DomainException {
+        RepositoryService repositories = repositoryWithMain();
+        VersionControlService service = new DefaultVersionControlService(repositories, CLOCK);
+        repositories.markSaved();
+
+        service.listBranches();
+        service.branchStatus();
+        service.currentBranchName();
+
+        assertFalse(repositories.hasUnsavedChanges());
     }
 }
