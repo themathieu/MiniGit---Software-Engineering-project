@@ -1,7 +1,6 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
-import ch.supsi.minigit.frontend.command.ExecuteUserCommandCommand;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
@@ -13,6 +12,7 @@ import javafx.scene.layout.HBox;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class CommandLineViewFxml implements ControlledFxView {
 
@@ -35,16 +35,19 @@ public class CommandLineViewFxml implements ControlledFxView {
 
 
     private void createBehaviour(Map<String, Command> commands) {
-        ExecuteUserCommandCommand command = (ExecuteUserCommandCommand) commands.get("executeUserCommandCommand");
+        Command command = commands.get("executeUserCommandCommand");
 
         this.enterButton.setOnAction(event -> this.executeTypedCommand(command));
         this.commandTextField.setOnAction(event -> this.executeTypedCommand(command));
     }
 
-    private void executeTypedCommand(ExecuteUserCommandCommand command) {
-        command.setUserCommand(this.commandTextField.getText());
+    private void executeTypedCommand(Command command) {
         command.execute();
         this.commandTextField.clear();
+    }
+
+    public Optional<String> commandText() {
+        return Optional.ofNullable(this.commandTextField.getText());
     }
 
     @Override

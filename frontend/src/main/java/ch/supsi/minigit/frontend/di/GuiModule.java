@@ -33,6 +33,7 @@ import ch.supsi.minigit.frontend.view.WidgetDirector;
 import ch.supsi.minigit.frontend.view.dialog.Dialogs;
 import ch.supsi.minigit.frontend.view.dialog.QuitConfirmationDialog;
 import com.google.inject.AbstractModule;
+import com.google.inject.Provider;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import com.google.inject.name.Named;
@@ -120,9 +121,13 @@ public class GuiModule extends AbstractModule {
                                   BuildInfoController buildInfoController,
                                   PreferencesApplication preferences,
                                   MessageProvider messages,
-                                  @Named(QUIT) Command quitCommand) {
+                                  @Named(QUIT) Command quitCommand,
+                                  Provider<CommandLineViewFxml> commandLineView,
+                                  Provider<FileManagerViewFxml> fileManagerView,
+                                  Provider<TextEditorViewFxml> textEditorView) {
         Map<String, Command> commands = new HashMap<>();
-        commands.put("executeUserCommandCommand", new ExecuteUserCommandCommand(commandController));
+        commands.put("executeUserCommandCommand",
+                new ExecuteUserCommandCommand(commandController, () -> commandLineView.get().commandText()));
         commands.put("newRepositoryCommand", new NewRepositoryCommand(repositoryController));
         commands.put("newFileCommand", new NewFileCommand(fileController, Dialogs.newFileName(messages)));
         commands.put("newBranchCommand", new NewBranchCommand(repositoryController, Dialogs.newBranchName(messages)));
@@ -133,10 +138,13 @@ public class GuiModule extends AbstractModule {
         commands.put("openRepositoryCommand",
                 new OpenRepositoryCommand(repositoryController, openLocation(preferences, messages)));
 
-        commands.put("deleteFileCommand", new DeleteFileCommand(fileController, Dialogs.deleteFileConfirmation(messages)));
-        commands.put("selectFileCommand", new SelectFileCommand(fileController));
+        commands.put("deleteFileCommand", new DeleteFileCommand(
+                fileController, () -> fileManagerView.get().selectedFile(), Dialogs.deleteFileConfirmation(messages)));
+        commands.put("selectFileCommand",
+                new SelectFileCommand(fileController, () -> fileManagerView.get().selectedFile()));
         commands.put("editFileCommand", new EditFileCommand(fileController));
-        commands.put("editContentCommand", new EditContentCommand(fileController));
+        commands.put("editContentCommand",
+                new EditContentCommand(fileController, () -> textEditorView.get().editorContent()));
         commands.put("saveFileCommand", new SaveFileCommand(fileController));
         commands.put("resetFileCommand", new ResetFileCommand(fileController, Dialogs.resetFileConfirmation(messages)));
         commands.put("deleteCurrentFileCommand",

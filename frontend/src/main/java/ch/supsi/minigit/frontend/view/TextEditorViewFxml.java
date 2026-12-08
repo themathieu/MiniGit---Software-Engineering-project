@@ -1,7 +1,6 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
-import ch.supsi.minigit.frontend.command.EditContentCommand;
 import ch.supsi.minigit.frontend.model.event.CurrentFileChangedEvent;
 import ch.supsi.minigit.frontend.model.event.EditorStateChangedEvent;
 import ch.supsi.minigit.frontend.observer.ObserverRegistry;
@@ -13,6 +12,7 @@ import javafx.scene.control.TextArea;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class TextEditorViewFxml implements ControlledFxView {
 
@@ -34,13 +34,16 @@ public class TextEditorViewFxml implements ControlledFxView {
     private void createBehaviour(Map<String, Command> commands) {
         this.fileEditor.setEditable(false);
 
-        EditContentCommand editContentCommand = (EditContentCommand) commands.get("editContentCommand");
+        Command editContentCommand = commands.get("editContentCommand");
         this.fileEditor.textProperty().addListener((observable, previous, text) -> {
             if (!this.showingModelContent && this.fileEditor.isEditable()) {
-                editContentCommand.setContent(text);
                 editContentCommand.execute();
             }
         });
+    }
+
+    public Optional<String> editorContent() {
+        return Optional.ofNullable(this.fileEditor.getText());
     }
 
     private void showContent(String content) {

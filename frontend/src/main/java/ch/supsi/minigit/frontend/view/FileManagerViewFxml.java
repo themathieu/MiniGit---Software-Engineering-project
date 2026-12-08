@@ -3,8 +3,6 @@ package ch.supsi.minigit.frontend.view;
 import ch.supsi.minigit.backend.application.PendingChange;
 import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.frontend.command.Command;
-import ch.supsi.minigit.frontend.command.DeleteFileCommand;
-import ch.supsi.minigit.frontend.command.SelectFileCommand;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.model.event.*;
 import ch.supsi.minigit.frontend.observer.ObserverRegistry;
@@ -23,6 +21,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class FileManagerViewFxml implements ControlledFxView {
 
@@ -120,23 +119,20 @@ public class FileManagerViewFxml implements ControlledFxView {
 
         this.resetMenuItem.setOnAction(event -> commands.get("resetFileCommand").execute());
 
-        // delete file: the selected file is handed to the command, which asks for confirmation
-        DeleteFileCommand deleteFileCommand = (DeleteFileCommand) commands.get("deleteFileCommand");
-        this.deleteMenuItem.setOnAction(event -> {
-            String selected = this.fileManagerView.getSelectionModel().getSelectedItem();
-            if (selected != null) {
-                deleteFileCommand.setFileName(selected);
-                deleteFileCommand.execute();
-            }
-        });
+        // delete file: the command reads the selected file and asks for confirmation
+        Command deleteFileCommand = commands.get("deleteFileCommand");
+        this.deleteMenuItem.setOnAction(event -> deleteFileCommand.execute());
 
-        SelectFileCommand selectFileCommand = (SelectFileCommand) commands.get("selectFileCommand");
+        Command selectFileCommand = commands.get("selectFileCommand");
         this.fileManagerView.getSelectionModel().selectedItemProperty().addListener((observable, previous, selected) -> {
             if (!this.restoringSelection && selected != null) {
-                selectFileCommand.setFileName(selected);
                 selectFileCommand.execute();
             }
         });
+    }
+
+    public Optional<String> selectedFile() {
+        return Optional.ofNullable(this.fileManagerView.getSelectionModel().getSelectedItem());
     }
 
     @Override

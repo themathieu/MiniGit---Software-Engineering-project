@@ -3,24 +3,21 @@ package ch.supsi.minigit.frontend.command;
 import ch.supsi.minigit.frontend.controller.FileEventController;
 
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 public class EditContentCommand implements Command {
 
     private final FileEventController receiver;
-    private String content;
+    private final Supplier<Optional<String>> contentSupplier;
 
-    public EditContentCommand(FileEventController receiver) {
+    public EditContentCommand(FileEventController receiver, Supplier<Optional<String>> contentSupplier) {
         this.receiver = Objects.requireNonNull(receiver, "receiver must not be null");
-    }
-
-    public void setContent(String content) {
-        this.content = content;
+        this.contentSupplier = Objects.requireNonNull(contentSupplier, "contentSupplier must not be null");
     }
 
     @Override
     public void execute() {
-        if (this.content != null) {
-            this.receiver.editContent(this.content);
-        }
+        this.contentSupplier.get().ifPresent(this.receiver::editContent);
     }
 }

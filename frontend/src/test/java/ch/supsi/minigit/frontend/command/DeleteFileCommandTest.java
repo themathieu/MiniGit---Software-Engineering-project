@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 class DeleteFileCommandTest {
@@ -14,9 +16,8 @@ class DeleteFileCommandTest {
     @Test
     void confirmedDeletionAsksTheControllerToDeleteThatFile() {
         FileEventController receiver = mock(FileEventController.class);
-        DeleteFileCommand command = new DeleteFileCommand(receiver, name -> true);
+        DeleteFileCommand command = new DeleteFileCommand(receiver, () -> Optional.of("a.txt"), name -> true);
 
-        command.setFileName("a.txt");
         command.execute();
 
         verify(receiver).deleteFile("a.txt");
@@ -26,9 +27,9 @@ class DeleteFileCommandTest {
     @Test
     void theConfirmationIsAskedForTheSelectedFile() {
         List<String> asked = new ArrayList<>();
-        DeleteFileCommand command = new DeleteFileCommand(mock(FileEventController.class), name -> asked.add(name));
+        DeleteFileCommand command = new DeleteFileCommand(
+                mock(FileEventController.class), () -> Optional.of("a.txt"), asked::add);
 
-        command.setFileName("a.txt");
         command.execute();
 
         assertEquals(List.of("a.txt"), asked);
@@ -37,9 +38,8 @@ class DeleteFileCommandTest {
     @Test
     void aDeclinedConfirmationDeletesNothing() {
         FileEventController receiver = mock(FileEventController.class);
-        DeleteFileCommand command = new DeleteFileCommand(receiver, name -> false);
+        DeleteFileCommand command = new DeleteFileCommand(receiver, () -> Optional.of("a.txt"), name -> false);
 
-        command.setFileName("a.txt");
         command.execute();
 
         verifyNoInteractions(receiver);
@@ -49,11 +49,20 @@ class DeleteFileCommandTest {
     void withoutASelectedFileNothingHappens() {
         FileEventController receiver = mock(FileEventController.class);
         List<String> asked = new ArrayList<>();
-        DeleteFileCommand command = new DeleteFileCommand(receiver, name -> asked.add(name));
+        DeleteFileCommand command = new DeleteFileCommand(receiver, Optional::empty, asked::add);
 
         command.execute();
 
         verifyNoInteractions(receiver);
         assertEquals(List.of(), asked);
+    }
+
+    @Test
+    void nullCollaboratorsAreRejected() {
+        FileEventController receiver = mock(FileEventController.class);
+
+        assertThrows(NullPointerException.class, () -> new DeleteFileCommand(null, Optional::empty, name -> true));
+        assertThrows(NullPointerException.class, () -> new DeleteFileCommand(receiver, null, name -> true));
+        assertThrows(NullPointerException.class, () -> new DeleteFileCommand(receiver, Optional::empty, null));
     }
 }

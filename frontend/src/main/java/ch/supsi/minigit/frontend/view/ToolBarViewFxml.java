@@ -1,7 +1,6 @@
 package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.frontend.command.Command;
-import ch.supsi.minigit.frontend.command.NewRepositoryCommand;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import javafx.beans.property.BooleanProperty;
 import javafx.fxml.FXML;
@@ -49,9 +48,7 @@ public class ToolBarViewFxml implements ControlledFxView {
     }
 
     private void createBehaviour(Map<String, Command> commands) {
-        NewRepositoryCommand newRepoCommand = (NewRepositoryCommand) commands.get("newRepositoryCommand");
-
-        this.newButton.setOnAction(event -> newRepoCommand.execute());
+        this.newButton.setOnAction(event -> commands.get("newRepositoryCommand").execute());
 
         this.saveButton.setOnAction(event -> commands.get("saveRepositoryCommand").execute());
 

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 public class NewFileCommandTest {
@@ -22,5 +23,12 @@ public class NewFileCommandTest {
         NewFileCommand cmd = new NewFileCommand(receiver, Optional::empty);
         cmd.execute();
         verifyNoInteractions(receiver);
+    }
+
+    @Test
+    void nullCollaboratorsAreRejected() {
+        FileEventController receiver = mock(FileEventController.class);
+        assertThrows(NullPointerException.class, () -> new NewFileCommand(null, Optional::empty));
+        assertThrows(NullPointerException.class, () -> new NewFileCommand(receiver, null));
     }
 }

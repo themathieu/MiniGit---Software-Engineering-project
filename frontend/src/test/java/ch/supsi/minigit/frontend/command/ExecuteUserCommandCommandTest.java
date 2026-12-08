@@ -28,26 +28,6 @@ class ExecuteUserCommandCommandTest {
     }
 
     @Test
-    void theSetCommandIsHandedToTheController() {
-        RecordingController receiver = new RecordingController();
-        ExecuteUserCommandCommand command = new ExecuteUserCommandCommand(receiver);
-        command.setUserCommand("branch -l");
-
-        command.execute();
-
-        assertEquals(List.of("branch -l"), receiver.executed);
-    }
-
-    @Test
-    void executingWithoutSettingACommandDoesNothing() {
-        RecordingController receiver = new RecordingController();
-
-        new ExecuteUserCommandCommand(receiver).execute();
-
-        assertTrue(receiver.executed.isEmpty());
-    }
-
-    @Test
     void theSuppliedCommandIsHandedToTheController() {
         RecordingController receiver = new RecordingController();
 
@@ -69,7 +49,6 @@ class ExecuteUserCommandCommandTest {
     void nullCollaboratorsAreRejected() {
         RecordingController receiver = new RecordingController();
 
-        assertThrows(NullPointerException.class, () -> new ExecuteUserCommandCommand(null));
         assertThrows(NullPointerException.class, () -> new ExecuteUserCommandCommand(null, Optional::empty));
         assertThrows(NullPointerException.class, () -> new ExecuteUserCommandCommand(receiver, null));
     }
