@@ -2,7 +2,6 @@ package ch.supsi.minigit.backend.business;
 
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Preferences;
-import ch.supsi.minigit.backend.dataaccess.PreferencesDao;
 
 import java.io.IOException;
 import java.util.Objects;

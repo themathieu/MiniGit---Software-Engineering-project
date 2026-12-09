@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.dataaccess;
 
+import ch.supsi.minigit.backend.business.PreferencesDao;
 import ch.supsi.minigit.backend.business.model.Language;
 import ch.supsi.minigit.backend.business.model.PersistenceType;
 import ch.supsi.minigit.backend.business.model.Preferences;

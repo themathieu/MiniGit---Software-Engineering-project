@@ -2,11 +2,11 @@ package ch.supsi.minigit.frontend.di;
 
 import ch.supsi.minigit.backend.Backend;
 import ch.supsi.minigit.backend.BackendModule;
+import ch.supsi.minigit.backend.business.PreferencesDao;
 import ch.supsi.minigit.backend.business.RepositoryStore;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Preferences;
 import ch.supsi.minigit.backend.business.model.Repository;
-import ch.supsi.minigit.backend.dataaccess.PreferencesDao;
 import com.google.inject.util.Modules;
 
 import java.util.HashMap;

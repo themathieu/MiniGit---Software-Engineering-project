@@ -4,7 +4,6 @@ import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Language;
 import ch.supsi.minigit.backend.business.model.PersistenceType;
 import ch.supsi.minigit.backend.business.model.Preferences;
-import ch.supsi.minigit.backend.dataaccess.PreferencesDao;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

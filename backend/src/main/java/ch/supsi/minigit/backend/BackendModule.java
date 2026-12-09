@@ -4,7 +4,6 @@ package ch.supsi.minigit.backend;
 import ch.supsi.minigit.backend.application.*;
 import ch.supsi.minigit.backend.business.*;
 import ch.supsi.minigit.backend.business.interpreter.BuiltInCommands;
-import ch.supsi.minigit.backend.dataaccess.PreferencesDao;
 import ch.supsi.minigit.backend.dataaccess.PropertiesPreferencesDao;
 import ch.supsi.minigit.backend.dataaccess.filesystem.FileSystemRepositoryStore;
 import ch.supsi.minigit.backend.dataaccess.format.JsonRepositoryFormat;

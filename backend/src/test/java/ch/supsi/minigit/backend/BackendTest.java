@@ -1,7 +1,7 @@
 package ch.supsi.minigit.backend;
 
+import ch.supsi.minigit.backend.business.PreferencesDao;
 import ch.supsi.minigit.backend.business.model.Preferences;
-import ch.supsi.minigit.backend.dataaccess.PreferencesDao;
 import com.google.inject.util.Modules;
 import org.junit.jupiter.api.Test;
 
