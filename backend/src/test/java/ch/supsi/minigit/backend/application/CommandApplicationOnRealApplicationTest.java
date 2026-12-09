@@ -1,5 +1,7 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 // the commands typed by the user through the real application (no mocks): what GUI and CLI both get
 class CommandApplicationOnRealApplicationTest {
@@ -20,7 +23,9 @@ class CommandApplicationOnRealApplicationTest {
     private final RepositoryService repositoryService = new DefaultRepositoryService();
     private final FileService fileService = new DefaultFileService(repositoryService);
     private final VersionControlService versionControlService = new DefaultVersionControlService(repositoryService);
-    private final MiniGitApplication application = new MiniGitApplicationImpl(repositoryService, fileService, versionControlService);
+    private final MiniGitApplication application = new MiniGitApplicationImpl(
+            repositoryService, fileService, versionControlService,
+            mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     private final CommandApplication commands =
             new CommandApplicationImpl(BuiltInCommands.interpreter(fileService, versionControlService));
 

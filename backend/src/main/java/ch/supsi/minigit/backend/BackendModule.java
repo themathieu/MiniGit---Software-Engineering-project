@@ -4,6 +4,8 @@ package ch.supsi.minigit.backend;
 import ch.supsi.minigit.backend.application.*;
 import ch.supsi.minigit.backend.business.*;
 import ch.supsi.minigit.backend.business.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.dataaccess.PropertiesApplicationInfoDao;
+import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 import ch.supsi.minigit.backend.dataaccess.PropertiesPreferencesDao;
 import ch.supsi.minigit.backend.dataaccess.filesystem.FileSystemRepositoryStore;
 import ch.supsi.minigit.backend.dataaccess.format.JsonRepositoryFormat;
@@ -25,6 +27,18 @@ public class BackendModule extends AbstractModule {
     @Singleton
     PreferencesDao preferencesDao() {
         return new PropertiesPreferencesDao();
+    }
+
+    @Provides
+    @Singleton
+    BuildInfoDao buildInfoDao() {
+        return new PropertiesBuildInfoDao();
+    }
+
+    @Provides
+    @Singleton
+    ApplicationInfoDao applicationInfoDao() {
+        return new PropertiesApplicationInfoDao();
     }
 
     // opens the database only at the first use (the application starts even when PostgreSQL is not running)
@@ -81,8 +95,9 @@ public class BackendModule extends AbstractModule {
     @Provides
     @Singleton
     MiniGitApplication miniGitApplication(RepositoryService repositories, FileService files,
-                                          VersionControlService versionControl) {
-        return new MiniGitApplicationImpl(repositories, files, versionControl);
+                                          VersionControlService versionControl,
+                                          BuildInfoDao buildInfoDao, ApplicationInfoDao applicationInfoDao) {
+        return new MiniGitApplicationImpl(repositories, files, versionControl, buildInfoDao, applicationInfoDao);
     }
 
     @Provides

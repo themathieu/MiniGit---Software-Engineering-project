@@ -10,6 +10,8 @@ import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.application.PendingChange;
 import ch.supsi.minigit.backend.application.PendingFile;
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -24,13 +26,15 @@ import java.util.Optional;
 
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 class DefaultFileOperationsTest {
 
     // real collaborators: in-memory backend and publisher
     private final RepositoryService repositoryService = new DefaultRepositoryService();
     private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
-            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
+            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService),
+            mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final FileOperations operations = new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events));
     private final List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);

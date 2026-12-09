@@ -1,13 +1,13 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.FileService;
 import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.ApplicationMetadata;
 import ch.supsi.minigit.backend.business.model.BuildInfo;
-import ch.supsi.minigit.backend.dataaccess.PropertiesApplicationInfoDao;
-import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 
 import java.util.List;
 import java.util.Objects;
@@ -40,24 +40,15 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     private final RepositoryService repositories;
     private final FileService files;
     private final VersionControlService versionControl;
-    private final PropertiesBuildInfoDao buildInfoDao;
-    private final PropertiesApplicationInfoDao applicationInfoDao;
-
-    public MiniGitApplicationImpl(RepositoryService repositories, FileService files, VersionControlService versionControl) {
-        this(repositories, files, versionControl, new PropertiesBuildInfoDao(), new PropertiesApplicationInfoDao());
-    }
+    private final BuildInfoDao buildInfoDao;
+    private final ApplicationInfoDao applicationInfoDao;
 
     public MiniGitApplicationImpl(RepositoryService repositories, FileService files,
-                                  VersionControlService versionControl, PropertiesBuildInfoDao buildInfoDao) {
-        this(repositories, files, versionControl, buildInfoDao, new PropertiesApplicationInfoDao());
-    }
-
-    public MiniGitApplicationImpl(RepositoryService repositories, FileService files,
-                                  VersionControlService versionControl, PropertiesBuildInfoDao buildInfoDao,
-                                  PropertiesApplicationInfoDao applicationInfoDao) {
-        this.repositories = repositories;
-        this.files = files;
-        this.versionControl = versionControl;
+                                  VersionControlService versionControl, BuildInfoDao buildInfoDao,
+                                  ApplicationInfoDao applicationInfoDao) {
+        this.repositories = Objects.requireNonNull(repositories, "repositories cannot be null");
+        this.files = Objects.requireNonNull(files, "files cannot be null");
+        this.versionControl = Objects.requireNonNull(versionControl, "versionControl cannot be null");
         this.buildInfoDao = Objects.requireNonNull(buildInfoDao, "buildInfoDao cannot be null");
         this.applicationInfoDao = Objects.requireNonNull(applicationInfoDao, "applicationInfoDao cannot be null");
     }

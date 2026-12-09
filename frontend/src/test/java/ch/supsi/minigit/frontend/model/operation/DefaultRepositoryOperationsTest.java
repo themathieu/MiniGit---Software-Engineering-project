@@ -10,6 +10,8 @@ import ch.supsi.minigit.frontend.di.TestBackends;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -33,7 +35,8 @@ class DefaultRepositoryOperationsTest {
     private static MiniGitApplication realBackend() {
         RepositoryService repositoryService = new DefaultRepositoryService();
         return new MiniGitApplicationImpl(repositoryService,
-                new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
+                new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService),
+                mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     }
 
     private RepositoryOperations operationsWith(MiniGitApplication backend) {

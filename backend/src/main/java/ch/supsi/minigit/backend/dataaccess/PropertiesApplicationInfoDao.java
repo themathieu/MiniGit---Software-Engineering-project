@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.dataaccess;
 
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
 import ch.supsi.minigit.backend.business.model.ApplicationMetadata;
 
 import java.io.IOException;
@@ -12,7 +13,7 @@ import java.util.Objects;
 import java.util.Properties;
 import java.util.function.Supplier;
 
-public class PropertiesApplicationInfoDao {
+public class PropertiesApplicationInfoDao implements ApplicationInfoDao {
 
     public static final String APP_INFO_RESOURCE = "/application-info.properties";
     public static final String NAME_KEY = "app.name";
@@ -34,6 +35,7 @@ public class PropertiesApplicationInfoDao {
         this.streamSupplier = Objects.requireNonNull(streamSupplier, "streamSupplier cannot be null");
     }
 
+    @Override
     public ApplicationMetadata load() {
         Properties properties = new Properties();
         try (InputStream in = streamSupplier.get()) {

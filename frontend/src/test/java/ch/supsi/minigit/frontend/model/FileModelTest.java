@@ -8,6 +8,8 @@ import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.application.PendingChange;
 import ch.supsi.minigit.backend.application.PendingFile;
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -31,7 +33,8 @@ class FileModelTest {
     // wired as in MainFx, on the real in-memory backend
     private final RepositoryService repositoryService = new DefaultRepositoryService();
     private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
-            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
+            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService),
+            mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final FileModel model = new FileModel(
             new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events)), events);

@@ -1,5 +1,7 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -13,8 +15,6 @@ import ch.supsi.minigit.backend.business.model.BuildInfo;
 import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.business.model.FileStatus;
 import ch.supsi.minigit.backend.business.model.Repository;
-import ch.supsi.minigit.backend.dataaccess.PropertiesApplicationInfoDao;
-import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,7 +27,8 @@ class MiniGitApplicationImplTest {
 
     private static MiniGitApplication applicationOver(RepositoryService repositories) {
         return new MiniGitApplicationImpl(repositories,
-                new DefaultFileService(repositories), new DefaultVersionControlService(repositories));
+                new DefaultFileService(repositories), new DefaultVersionControlService(repositories),
+                mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     }
 
     private static MiniGitApplication realApplication() {
@@ -35,15 +36,18 @@ class MiniGitApplicationImplTest {
     }
 
     private static MiniGitApplication withRepositories(RepositoryService repositories) {
-        return new MiniGitApplicationImpl(repositories, mock(FileService.class), mock(VersionControlService.class));
+        return new MiniGitApplicationImpl(repositories, mock(FileService.class), mock(VersionControlService.class),
+                mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     }
 
     private static MiniGitApplication withFiles(FileService files) {
-        return new MiniGitApplicationImpl(mock(RepositoryService.class), files, mock(VersionControlService.class));
+        return new MiniGitApplicationImpl(mock(RepositoryService.class), files, mock(VersionControlService.class),
+                mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     }
 
     private static MiniGitApplication withVersionControl(VersionControlService versionControl) {
-        return new MiniGitApplicationImpl(mock(RepositoryService.class), mock(FileService.class), versionControl);
+        return new MiniGitApplicationImpl(mock(RepositoryService.class), mock(FileService.class), versionControl,
+                mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     }
     @Test
     void createRepositoryReturnsSuccessOutcomeWithTheRepositoryName() throws DomainException {
@@ -860,12 +864,13 @@ class MiniGitApplicationImplTest {
 
     @Test
     void backendBuildInfoDelegatesToTheDao() {
-        PropertiesBuildInfoDao dao = mock(PropertiesBuildInfoDao.class);
+        BuildInfoDao dao = mock(BuildInfoDao.class);
         BuildInfo expected = new BuildInfo("1.0", "2026-12-02 20:00");
         when(dao.load()).thenReturn(expected);
         RepositoryService repositories = new DefaultRepositoryService();
         MiniGitApplication application = new MiniGitApplicationImpl(
-                repositories, new DefaultFileService(repositories), new DefaultVersionControlService(repositories), dao);
+                repositories, new DefaultFileService(repositories), new DefaultVersionControlService(repositories),
+                dao, mock(ApplicationInfoDao.class));
 
         assertEquals(expected, application.backendBuildInfo());
         verify(dao).load();
@@ -873,8 +878,8 @@ class MiniGitApplicationImplTest {
 
     @Test
     void applicationInfoCombinesMetadataClientAndBackendBuildInfo() {
-        PropertiesBuildInfoDao buildDao = mock(PropertiesBuildInfoDao.class);
-        PropertiesApplicationInfoDao appDao = mock(PropertiesApplicationInfoDao.class);
+        BuildInfoDao buildDao = mock(BuildInfoDao.class);
+        ApplicationInfoDao appDao = mock(ApplicationInfoDao.class);
         BuildInfo backend = new BuildInfo("1.0-b", "2026-12-02 20:00");
         BuildInfo client = new BuildInfo("1.0-c", "2026-12-02 20:05");
         when(buildDao.load()).thenReturn(backend);
@@ -889,6 +894,26 @@ class MiniGitApplicationImplTest {
         assertEquals(new ApplicationInfo("MiniGit", List.of("Alice", "Bob"), "1.0", client, backend), info);
         verify(buildDao).load();
         verify(appDao).load();
+    }
+
+    @Test
+    void nullCollaboratorsAreRejected() {
+        RepositoryService repositories = new DefaultRepositoryService();
+        FileService files = new DefaultFileService(repositories);
+        VersionControlService versionControl = new DefaultVersionControlService(repositories);
+        BuildInfoDao buildDao = mock(BuildInfoDao.class);
+        ApplicationInfoDao appDao = mock(ApplicationInfoDao.class);
+
+        assertThrows(NullPointerException.class,
+                () -> new MiniGitApplicationImpl(null, files, versionControl, buildDao, appDao));
+        assertThrows(NullPointerException.class,
+                () -> new MiniGitApplicationImpl(repositories, null, versionControl, buildDao, appDao));
+        assertThrows(NullPointerException.class,
+                () -> new MiniGitApplicationImpl(repositories, files, null, buildDao, appDao));
+        assertThrows(NullPointerException.class,
+                () -> new MiniGitApplicationImpl(repositories, files, versionControl, null, appDao));
+        assertThrows(NullPointerException.class,
+                () -> new MiniGitApplicationImpl(repositories, files, versionControl, buildDao, null));
     }
 
     @Test

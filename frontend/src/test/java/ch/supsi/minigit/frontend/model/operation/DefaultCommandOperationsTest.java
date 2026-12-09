@@ -12,6 +12,8 @@ import ch.supsi.minigit.backend.application.OperationOutcome;
 import ch.supsi.minigit.backend.application.PendingChange;
 import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.backend.application.CommandApplicationImpl;
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.interpreter.BuiltInCommands;
 import ch.supsi.minigit.backend.business.FileService;
 import ch.supsi.minigit.backend.business.VersionControlService;
@@ -37,7 +39,9 @@ class DefaultCommandOperationsTest {
     private final RepositoryService repositoryService = new DefaultRepositoryService();
     private final FileService fileService = new DefaultFileService(repositoryService);
     private final VersionControlService versionControlService = new DefaultVersionControlService(repositoryService);
-    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService, fileService, versionControlService);
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(
+            repositoryService, fileService, versionControlService,
+            mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     private final RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
     // wired as in MainFx: the interpreter of the backend on the real in-memory backend
     private final CommandOperations operations =

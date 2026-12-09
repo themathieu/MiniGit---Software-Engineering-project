@@ -8,6 +8,8 @@ import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.PendingChange;
 import ch.supsi.minigit.backend.application.PendingFile;
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.DefaultFileService;
 import ch.supsi.minigit.backend.business.DefaultRepositoryService;
 import ch.supsi.minigit.backend.business.DefaultVersionControlService;
@@ -23,13 +25,15 @@ import java.util.List;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 class RepositoryStatePublisherTest {
 
     // real collaborators: the in-memory backend is fast and deterministic
     private final RepositoryService repositoryService = new DefaultRepositoryService();
     private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService,
-            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService));
+            new DefaultFileService(repositoryService), new DefaultVersionControlService(repositoryService),
+            mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final RepositoryStatePublisher state = new RepositoryStatePublisher(backend, events);
 

@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.dataaccess;
 
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.model.BuildInfo;
 
 import java.io.IOException;
@@ -10,7 +11,7 @@ import java.util.Objects;
 import java.util.Properties;
 import java.util.function.Supplier;
 
-public class PropertiesBuildInfoDao {
+public class PropertiesBuildInfoDao implements BuildInfoDao {
 
     public static final String BACKEND_RESOURCE = "/backend-build.properties";
     public static final String VERSION_KEY = "build.version";
@@ -31,6 +32,7 @@ public class PropertiesBuildInfoDao {
         this.streamSupplier = Objects.requireNonNull(streamSupplier, "streamSupplier cannot be null");
     }
 
+    @Override
     public BuildInfo load() {
         Properties properties = new Properties();
         try (InputStream in = streamSupplier.get()) {

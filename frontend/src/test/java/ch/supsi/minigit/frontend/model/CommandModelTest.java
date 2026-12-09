@@ -12,6 +12,8 @@ import ch.supsi.minigit.backend.application.PendingFile;
 import ch.supsi.minigit.backend.application.CommandResult;
 import ch.supsi.minigit.backend.application.CommandApplicationImpl;
 import ch.supsi.minigit.backend.business.interpreter.BuiltInCommands;
+import ch.supsi.minigit.backend.business.ApplicationInfoDao;
+import ch.supsi.minigit.backend.business.BuildInfoDao;
 import ch.supsi.minigit.backend.business.FileService;
 import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.DefaultFileService;
@@ -43,7 +45,9 @@ class CommandModelTest {
     private final RepositoryService repositoryService = new DefaultRepositoryService();
     private final FileService fileService = new DefaultFileService(repositoryService);
     private final VersionControlService versionControlService = new DefaultVersionControlService(repositoryService);
-    private final MiniGitApplication backend = new MiniGitApplicationImpl(repositoryService, fileService, versionControlService);
+    private final MiniGitApplication backend = new MiniGitApplicationImpl(
+            repositoryService, fileService, versionControlService,
+            mock(BuildInfoDao.class), mock(ApplicationInfoDao.class));
     private final CommandModel model = new CommandModel(
             new DefaultCommandOperations(new CommandApplicationImpl(BuiltInCommands.interpreter(fileService, versionControlService)),
                     new RepositoryStatePublisher(backend, events)),
