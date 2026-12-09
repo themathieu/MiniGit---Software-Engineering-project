@@ -5,15 +5,14 @@ import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.ApplicationMetadata;
-import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.BuildInfo;
-import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.dataaccess.PropertiesApplicationInfoDao;
 import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 import static ch.supsi.minigit.backend.application.Outcomes.errorOf;
 
@@ -27,6 +26,16 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
     public static final String BRANCH_DELETED_KEY = "branch.deleted";
     public static final String BRANCH_SWITCHED_KEY = "branch.switched";
     public static final String BRANCH_MERGED_KEY = "branch.merged";
+
+    @FunctionalInterface
+    private interface DomainAction {
+        void run() throws DomainException;
+    }
+
+    @FunctionalInterface
+    private interface DomainQuery<R> {
+        R get() throws DomainException;
+    }
 
     private final RepositoryService repositories;
     private final FileService files;
@@ -55,12 +64,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
 
     @Override
     public OperationOutcome createRepository() {
-        try {
-            repositories.createRepository();
-            return OperationOutcome.success(REPOSITORY_CREATED_KEY);
-        } catch (DomainException e) {
-            return errorOf(e);
-        }
+        return run(repositories::createRepository, REPOSITORY_CREATED_KEY);
     }
 
     @Override
@@ -75,145 +79,64 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
 
     @Override
     public OperationOutcome addFiles(List<String> fileNames) {
-        try {
-            files.addFiles(fileNames);
-            return OperationOutcome.success(FILES_CREATED_KEY, fileNames.toArray());
-        } catch (DomainException e) {
-            return errorOf(e);
-        }
+        return run(() -> files.addFiles(fileNames), FILES_CREATED_KEY, fileNames.toArray());
     }
 
     @Override
     public OperationOutcome removeFiles(List<String> fileNames) {
-        try {
-            files.removeFiles(fileNames);
-            return OperationOutcome.success(FILES_REMOVED_KEY, fileNames.toArray());
-        } catch (DomainException e) {
-            return errorOf(e);
-        }
+        return run(() -> files.removeFiles(fileNames), FILES_REMOVED_KEY, fileNames.toArray());
     }
 
     @Override
     public FileListResult listFiles(List<String> names) {
-        try {
-            return FileListResult.of(files.listFiles(names).stream()
-                    .map(file -> new FileInfo(file.getName()))
-                    .toList());
-        } catch (DomainException e) {
-            return FileListResult.error(errorOf(e));
-        }
+        return query(() -> FileListResult.of(DtoMapper.fileInfos(files.listFiles(names))), FileListResult::error);
     }
 
     @Override
     public FileContentResult getFileContent(String fileName) {
-        try {
-            return FileContentResult.of(files.readFile(fileName));
-        } catch (DomainException e) {
-            return FileContentResult.error(errorOf(e));
-        }
+        return query(() -> FileContentResult.of(files.readFile(fileName)), FileContentResult::error);
     }
 
     @Override
     public OperationOutcome saveFileContent(String fileName, String content) {
-        try {
-            files.saveFile(fileName, content);
-            return OperationOutcome.success(FILES_SAVED_KEY, fileName);
-        } catch (DomainException e) {
-            return errorOf(e);
-        }
+        return run(() -> files.saveFile(fileName, content), FILES_SAVED_KEY, fileName);
     }
 
     @Override
     public OperationOutcome commit(String message, List<String> fileNames) {
-        try {
-            versionControl.commit(message, fileNames);
-            return OperationOutcome.success(FILES_COMMITTED_KEY, fileNames.toArray());
-        } catch (DomainException e) {
-            return errorOf(e);
-        }
+        return run(() -> versionControl.commit(message, fileNames), FILES_COMMITTED_KEY, fileNames.toArray());
     }
 
     @Override
     public BranchStatusResult branchStatus() {
-        try {
-            return BranchStatusResult.of(versionControl.branchStatus().stream()
-                    .map(status -> new PendingFile(status.fileName(), changeOf(status.state())))
-                    .toList());
-        } catch (DomainException e) {
-            return BranchStatusResult.error(errorOf(e));
-        }
+        return query(() -> BranchStatusResult.of(DtoMapper.pendingFiles(versionControl.branchStatus())),
+                BranchStatusResult::error);
     }
 
     @Override
     public BranchListResult listBranches() {
-        try {
-            return BranchListResult.of(versionControl.listBranches(), versionControl.currentBranchName());
-        } catch (DomainException e) {
-            return BranchListResult.error(errorOf(e));
-        }
-    }
-
-    private static PendingChange changeOf(FileState state) {
-        return switch (state) {
-            case NEW -> PendingChange.NEW;
-            case MODIFIED -> PendingChange.MODIFIED;
-            case REMOVED -> PendingChange.REMOVED;
-            case UNCHANGED -> throw new IllegalStateException("an unchanged file is never in the branch status");
-        };
+        return query(() -> BranchListResult.of(versionControl.listBranches(), versionControl.currentBranchName()),
+                BranchListResult::error);
     }
 
     @Override
     public OperationOutcome createBranch(String branchName) {
-        try {
-            versionControl.createBranch(branchName);
-            return branchName == null
-                    ? OperationOutcome.success(BRANCH_CREATED_KEY)
-                    : OperationOutcome.success(BRANCH_CREATED_KEY, branchName);
-        } catch (DomainException e) {
-            return errorOf(e);
-        }
+        return run(() -> versionControl.createBranch(branchName), BRANCH_CREATED_KEY, branchName);
     }
 
     @Override
     public OperationOutcome deleteBranch(String branchName) {
-        try {
-            versionControl.deleteBranch(branchName);
-            return OperationOutcome.success(BRANCH_DELETED_KEY, branchName);
-        } catch (DomainException e) {
-            return errorOf(e);
-        }
-    }
-
-    @Override
-    public OperationOutcome addBranch(Branch branch) {
-        return createBranch(branch == null ? null : branch.getName());
+        return run(() -> versionControl.deleteBranch(branchName), BRANCH_DELETED_KEY, branchName);
     }
 
     @Override
     public OperationOutcome checkout(String branchName) {
-        try {
-            versionControl.checkout(branchName);
-            return OperationOutcome.success(BRANCH_SWITCHED_KEY, branchName);
-        } catch (DomainException e) {
-            return errorOf(e);
-        }
+        return run(() -> versionControl.checkout(branchName), BRANCH_SWITCHED_KEY, branchName);
     }
 
     @Override
     public OperationOutcome merge(String branchName) {
-        try {
-            versionControl.merge(branchName);
-            return branchName == null
-                    ? OperationOutcome.success(BRANCH_MERGED_KEY)
-                    : OperationOutcome.success(BRANCH_MERGED_KEY, branchName);
-        } catch (DomainException e) {
-            return errorOf(e);
-        }
-    }
-
-    @Override
-    public OperationOutcome merge(Branch branch) {
-        return merge(branch == null ? null : branch.getName());
+        return run(() -> versionControl.merge(branchName), BRANCH_MERGED_KEY, branchName);
     }
 
     @Override
@@ -232,5 +155,22 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
                 clientBuildInfo,
                 buildInfoDao.load()
         );
+    }
+
+    private static OperationOutcome run(DomainAction action, String successKey, Object... parameters) {
+        try {
+            action.run();
+            return OperationOutcome.success(successKey, parameters);
+        } catch (DomainException e) {
+            return errorOf(e);
+        }
+    }
+
+    private static <R> R query(DomainQuery<R> query, Function<OperationOutcome, R> onError) {
+        try {
+            return query.get();
+        } catch (DomainException e) {
+            return onError.apply(errorOf(e));
+        }
     }
 }

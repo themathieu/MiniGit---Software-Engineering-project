@@ -106,7 +106,7 @@ class CommandModelTest {
     @Test
     void rmRemovesTheFilesAndPublishesTheRemainingOnes() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt", "c.txt");
+        backend.addFiles(List.of("a.txt", "b.txt", "c.txt"));
 
         model.executeCommand("rm a.txt c.txt");
 
@@ -118,7 +118,7 @@ class CommandModelTest {
     @Test
     void rmOfACommittedFilePublishesRemovedPendingFile() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt");
+        backend.addFiles(List.of("a.txt", "b.txt"));
         backend.commit("first", List.of("a.txt", "b.txt"));
         files.clear();
 
@@ -132,7 +132,7 @@ class CommandModelTest {
     @Test
     void rmWithAnUnknownFileRemovesNothing() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
 
         model.executeCommand("rm a.txt missing.txt");
 
@@ -159,7 +159,7 @@ class CommandModelTest {
     @Test
     void rmWithAnOptionPublishesTheUsageAndRemovesNothing() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
 
         model.executeCommand("rm -f a.txt");
 
@@ -171,7 +171,7 @@ class CommandModelTest {
     @Test
     void aSuccessfulRmHasNoOutput() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
 
         model.executeCommand("rm a.txt");
 
@@ -274,7 +274,7 @@ class CommandModelTest {
     @Test
     void aSuccessfulCommitRefreshesTheFileStatus() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt");
+        backend.addFiles(List.of("a.txt", "b.txt"));
 
         model.executeCommand("commit -m \"first version\" a.txt b.txt");
 
@@ -285,7 +285,7 @@ class CommandModelTest {
     @Test
     void aRefusedCommitPublishesNoState() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
         model.executeCommand("commit -m first a.txt");
         files.clear();
 
@@ -298,7 +298,7 @@ class CommandModelTest {
     @Test
     void commitRefusesAnEmptyMessage() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
 
         model.executeCommand("commit -m \"\" a.txt");
 
@@ -308,7 +308,7 @@ class CommandModelTest {
     @Test
     void commitRefusesAnUnknownFile() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
 
         model.executeCommand("commit -m first a.txt missing.txt");
 
@@ -319,7 +319,7 @@ class CommandModelTest {
     @Test
     void commitRefusesAFileWithNothingToCommit() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
         model.executeCommand("commit -m first a.txt");
 
         model.executeCommand("commit -m second a.txt");
@@ -331,7 +331,7 @@ class CommandModelTest {
     @Test
     void aFileSavedAfterACommitCanBeCommittedAgain() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
         model.executeCommand("commit -m first a.txt");
         backend.saveFileContent("a.txt", "changed");
 
@@ -350,7 +350,7 @@ class CommandModelTest {
     @Test
     void commitWithoutTheMessageShowsTheUsage() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
 
         model.executeCommand("commit a.txt");
 
@@ -361,7 +361,7 @@ class CommandModelTest {
     @Test
     void branchPrintsThePendingFilesOnePerLine() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt");
+        backend.addFiles(List.of("a.txt", "b.txt"));
 
         model.executeCommand("branch -s");
 
@@ -372,7 +372,7 @@ class CommandModelTest {
     @Test
     void branchPrintsModifiedAndRemovedPendingFiles() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt");
+        backend.addFiles(List.of("a.txt", "b.txt"));
         backend.commit("first", List.of("a.txt", "b.txt"));
         backend.saveFileContent("a.txt", "new content");
         backend.removeFiles(List.of("b.txt"));
@@ -386,7 +386,7 @@ class CommandModelTest {
     @Test
     void branchWithNothingPendingProducesEmptyOutput() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
         backend.commit("first", List.of("a.txt"));
 
         model.executeCommand("branch -s");

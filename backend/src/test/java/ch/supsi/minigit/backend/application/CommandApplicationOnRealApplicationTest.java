@@ -42,7 +42,7 @@ class CommandApplicationOnRealApplicationTest {
     @Test
     void rmRemovesTheFiles() {
         application.createRepository();
-        application.addFiles("a.txt", "b.txt");
+        application.addFiles(List.of("a.txt", "b.txt"));
 
         CommandResult result = run("rm a.txt");
 
@@ -53,7 +53,7 @@ class CommandApplicationOnRealApplicationTest {
     @Test
     void aRefusedCommandKeepsTheErrorAndChangesNothing() {
         application.createRepository();
-        application.addFiles("a.txt");
+        application.addFiles(List.of("a.txt"));
 
         CommandResult result = run("touch a.txt");
 
@@ -65,7 +65,7 @@ class CommandApplicationOnRealApplicationTest {
     @Test
     void commitRecordsTheSnapshotAndLeavesNothingPending() {
         application.createRepository();
-        application.addFiles("a.txt");
+        application.addFiles(List.of("a.txt"));
 
         CommandResult result = run("commit -m first a.txt");
 
@@ -77,7 +77,7 @@ class CommandApplicationOnRealApplicationTest {
     @Test
     void branchStatusListsThePendingFilesAndChangesNothing() {
         application.createRepository();
-        application.addFiles("a.txt", "b.txt");
+        application.addFiles(List.of("a.txt", "b.txt"));
 
         CommandResult result = run("branch -s");
 
@@ -99,7 +99,7 @@ class CommandApplicationOnRealApplicationTest {
     @Test
     void branchListAndBranchStatusAreTwoDifferentCommands() {
         application.createRepository();
-        application.addFiles("a.txt");
+        application.addFiles(List.of("a.txt"));
 
         assertEquals(List.of("* main"), run("branch -l").output());
         assertEquals(List.of("a.txt"), run("branch -s").output());
@@ -129,7 +129,7 @@ class CommandApplicationOnRealApplicationTest {
     @Test
     void checkoutCreatesAndSwitchesToNewBranch() {
         application.createRepository();
-        application.addFiles("a.txt");
+        application.addFiles(List.of("a.txt"));
         application.commit("first", List.of("a.txt"));
 
         CommandResult result = run("checkout -b dev");
@@ -143,7 +143,7 @@ class CommandApplicationOnRealApplicationTest {
     @Test
     void checkoutWithUncommittedChangesIsRefusedAndChangesNothing() {
         application.createRepository();
-        application.addFiles("a.txt");
+        application.addFiles(List.of("a.txt"));
 
         CommandResult result = run("checkout -b dev");
 
@@ -183,7 +183,7 @@ class CommandApplicationOnRealApplicationTest {
     void checkoutWithChangesToCommitIsRefusedAndStaysOnTheCurrentBranch() {
         application.createRepository();
         run("checkout -b dev");
-        application.addFiles("a.txt");
+        application.addFiles(List.of("a.txt"));
 
         CommandResult result = run("checkout main");
 
@@ -196,10 +196,10 @@ class CommandApplicationOnRealApplicationTest {
     @Test
     void checkoutShowsTheFilesOfTheTargetBranch() {
         application.createRepository();
-        application.addFiles("a.txt");
+        application.addFiles(List.of("a.txt"));
         application.commit("first", List.of("a.txt"));
         run("checkout -b dev");
-        application.addFiles("b.txt");
+        application.addFiles(List.of("b.txt"));
         application.commit("second", List.of("b.txt"));
 
         run("checkout main");
@@ -245,10 +245,10 @@ class CommandApplicationOnRealApplicationTest {
     @Test
     void mergeIntegratesChangesFromTargetBranchAndChangesState() {
         application.createRepository();
-        application.addFiles("a.txt");
+        application.addFiles(List.of("a.txt"));
         application.commit("init", List.of("a.txt"));
         run("checkout -b dev");
-        application.addFiles("b.txt");
+        application.addFiles(List.of("b.txt"));
         application.commit("second", List.of("b.txt"));
         run("checkout main");
 
@@ -267,7 +267,7 @@ class CommandApplicationOnRealApplicationTest {
         assertEquals(Branch.MERGE_SAME_BRANCH_KEY, run("merge dev").outcome().messageKey());
         assertEquals("error.branch.unknown", run("merge nope").outcome().messageKey());
 
-        application.addFiles("dirty.txt");
+        application.addFiles(List.of("dirty.txt"));
         assertEquals("error.branch.uncommitted.changes", run("merge main").outcome().messageKey());
     }
 }

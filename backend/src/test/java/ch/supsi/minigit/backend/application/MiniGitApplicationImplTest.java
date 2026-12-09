@@ -412,7 +412,7 @@ class MiniGitApplicationImplTest {
     void commitRefusesAnEmptyMessageUnknownFilesAndFilesWithNothingToCommit() {
         MiniGitApplication application = realApplication();
         application.createRepository();
-        application.addFiles("a.txt");
+        application.addFiles(List.of("a.txt"));
 
         assertEquals("error.commit.message.blank", application.commit(" ", List.of("a.txt")).messageKey());
 
@@ -595,38 +595,6 @@ class MiniGitApplicationImplTest {
         assertTrue(outcome.isError());
         assertEquals("error.branch.duplicate", outcome.messageKey());
         assertEquals(List.of("dev"), outcome.parameters());
-    }
-
-    @Test
-    void addBranchEntityDelegatesToCreateBranch() throws DomainException {
-        VersionControlService service = mock(VersionControlService.class);
-        MiniGitApplication application = withVersionControl(service);
-
-        OperationOutcome outcome = application.addBranch(new Branch("dev"));
-
-        assertTrue(outcome.success());
-        verify(service).createBranch("dev");
-    }
-
-    @Test
-    void addBranchEntityWithNullHandlesNullSafely() throws DomainException {
-        VersionControlService service = mock(VersionControlService.class);
-        MiniGitApplication application = withVersionControl(service);
-
-        application.addBranch((Branch) null);
-
-        verify(service).createBranch(null);
-    }
-
-    @Test
-    void addBranchStringDelegatesToCreateBranch() throws DomainException {
-        VersionControlService service = mock(VersionControlService.class);
-        MiniGitApplication application = withVersionControl(service);
-
-        OperationOutcome outcome = application.addBranch("feature");
-
-        assertTrue(outcome.success());
-        verify(service).createBranch("feature");
     }
 
     @Test
@@ -827,29 +795,6 @@ class MiniGitApplicationImplTest {
         assertFalse(outcome.success());
         assertEquals(Repository.UNCOMMITTED_CHANGES_KEY, outcome.messageKey());
         assertEquals(List.of("main"), outcome.parameters());
-    }
-
-    @Test
-    void mergeBranchEntityDelegatesToMergeString() throws DomainException {
-        VersionControlService service = mock(VersionControlService.class);
-        MiniGitApplication application = withVersionControl(service);
-
-        OperationOutcome outcome = application.merge(new Branch("dev"));
-
-        assertTrue(outcome.success());
-        assertEquals(MiniGitApplicationImpl.BRANCH_MERGED_KEY, outcome.messageKey());
-        assertEquals(List.of("dev"), outcome.parameters());
-        verify(service).merge("dev");
-    }
-
-    @Test
-    void mergeBranchEntityWithNullHandlesNullSafely() throws DomainException {
-        VersionControlService service = mock(VersionControlService.class);
-        MiniGitApplication application = withVersionControl(service);
-
-        application.merge((Branch) null);
-
-        verify(service).merge(null);
     }
 
     @Test

@@ -65,7 +65,7 @@ class DefaultFileOperationsTest {
     @Test
     void removeFilesPublishesTheRemainingFiles() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt", "c.txt");
+        backend.addFiles(List.of("a.txt", "b.txt", "c.txt"));
 
         OperationOutcome outcome = operations.removeFiles(List.of("a.txt", "c.txt"));
 
@@ -77,7 +77,7 @@ class DefaultFileOperationsTest {
     @Test
     void removingACommittedFilePublishesItAsRemoved() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt");
+        backend.addFiles(List.of("a.txt", "b.txt"));
         backend.commit("first", List.of("a.txt", "b.txt"));
         files.clear();
 
@@ -91,7 +91,7 @@ class DefaultFileOperationsTest {
     @Test
     void aRefusedRemovePublishesNothing() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
 
         OperationOutcome outcome = operations.removeFiles(List.of("a.txt", "missing.txt"));
 

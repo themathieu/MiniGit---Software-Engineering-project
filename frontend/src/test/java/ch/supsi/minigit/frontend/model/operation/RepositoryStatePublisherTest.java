@@ -67,7 +67,7 @@ class RepositoryStatePublisherTest {
     @Test
     void publishFilesPublishesOnlyTheFilesOfTheCurrentBranch() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt");
+        backend.addFiles(List.of("a.txt", "b.txt"));
         List<RepositoryChangedEvent> repositories = record(events, RepositoryChangedEvent.class);
         List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
 
@@ -83,7 +83,7 @@ class RepositoryStatePublisherTest {
     @Test
     void publishFilesPublishesTheFilesThatStillNeedACommit() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt");
+        backend.addFiles(List.of("a.txt", "b.txt"));
         backend.commit("first", List.of("a.txt"));
         List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
 
@@ -97,7 +97,7 @@ class RepositoryStatePublisherTest {
     @Test
     void publishFilesCarriesModifiedAndRemovedPendingChanges() {
         backend.createRepository();
-        backend.addFiles("a.txt", "b.txt", "c.txt");
+        backend.addFiles(List.of("a.txt", "b.txt", "c.txt"));
         backend.commit("first", List.of("a.txt", "b.txt", "c.txt"));
         backend.saveFileContent("b.txt", "changed");
         backend.removeFiles(List.of("a.txt"));

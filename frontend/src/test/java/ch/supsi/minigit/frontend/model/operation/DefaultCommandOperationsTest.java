@@ -59,7 +59,7 @@ class DefaultCommandOperationsTest {
     @Test
     void aRefusedCommandPublishesNothing() {
         backend.createRepository();
-        backend.addFiles("a.txt");
+        backend.addFiles(List.of("a.txt"));
 
         CommandResult result = operations.execute("touch a.txt").orElseThrow();
 
