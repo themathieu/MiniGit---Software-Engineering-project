@@ -1,8 +1,8 @@
 package ch.supsi.minigit.frontend.model;
 
 import ch.supsi.minigit.backend.application.ApplicationInfo;
+import ch.supsi.minigit.backend.application.BuildInfo;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
-import ch.supsi.minigit.backend.business.model.BuildInfo;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

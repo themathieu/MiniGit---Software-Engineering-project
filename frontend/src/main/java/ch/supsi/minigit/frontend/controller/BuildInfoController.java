@@ -1,7 +1,7 @@
 package ch.supsi.minigit.frontend.controller;
 
 import ch.supsi.minigit.backend.application.ApplicationInfo;
-import ch.supsi.minigit.backend.business.model.BuildInfo;
+import ch.supsi.minigit.backend.application.BuildInfo;
 import ch.supsi.minigit.frontend.model.BuildInfoEventHandler;
 
 import java.util.Objects;

@@ -68,9 +68,18 @@ class PropertiesBuildInfoDaoTest {
     }
 
     @Test
+    void resourcePathCanBeLoadedExplicitly() {
+        PropertiesBuildInfoDao dao = new PropertiesBuildInfoDao();
+
+        assertEquals(dao.load(), dao.load(PropertiesBuildInfoDao.BACKEND_RESOURCE));
+        assertEquals(new BuildInfo(BuildInfo.UNKNOWN, BuildInfo.UNKNOWN), dao.load("/does-not-exist.properties"));
+    }
+
+    @Test
     void rejectsNullArguments() {
         assertThrows(NullPointerException.class, () -> new BuildInfo(null, "2026-12-02"));
         assertThrows(NullPointerException.class, () -> new BuildInfo("1.0", null));
         assertThrows(NullPointerException.class, () -> new PropertiesBuildInfoDao((String) null));
+        assertThrows(NullPointerException.class, () -> new PropertiesBuildInfoDao().load(null));
     }
 }

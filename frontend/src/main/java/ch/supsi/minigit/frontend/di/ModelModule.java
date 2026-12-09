@@ -4,7 +4,6 @@ import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.backend.application.PreferencesApplication;
-import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
 import ch.supsi.minigit.frontend.model.BuildInfoModel;
 import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.PreferencesModel;
@@ -66,6 +65,6 @@ public class ModelModule extends AbstractModule {
     @Provides
     @Singleton
     BuildInfoModel buildInfoModel(MiniGitApplication backend) {
-        return new BuildInfoModel(new PropertiesBuildInfoDao("/frontend-build.properties").load(), backend);
+        return new BuildInfoModel(backend.buildInfo("/frontend-build.properties"), backend);
     }
 }

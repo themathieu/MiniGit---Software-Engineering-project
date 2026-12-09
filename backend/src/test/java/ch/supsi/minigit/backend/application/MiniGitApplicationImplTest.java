@@ -11,7 +11,6 @@ import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.ApplicationMetadata;
 import ch.supsi.minigit.backend.business.model.Branch;
-import ch.supsi.minigit.backend.business.model.BuildInfo;
 import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.business.model.FileStatus;
 import ch.supsi.minigit.backend.business.model.Repository;
@@ -865,24 +864,40 @@ class MiniGitApplicationImplTest {
     @Test
     void backendBuildInfoDelegatesToTheDao() {
         BuildInfoDao dao = mock(BuildInfoDao.class);
-        BuildInfo expected = new BuildInfo("1.0", "2026-12-02 20:00");
-        when(dao.load()).thenReturn(expected);
+        when(dao.load()).thenReturn(new ch.supsi.minigit.backend.business.model.BuildInfo("1.0", "2026-12-02 20:00"));
         RepositoryService repositories = new DefaultRepositoryService();
         MiniGitApplication application = new MiniGitApplicationImpl(
                 repositories, new DefaultFileService(repositories), new DefaultVersionControlService(repositories),
                 dao, mock(ApplicationInfoDao.class));
 
-        assertEquals(expected, application.backendBuildInfo());
+        assertEquals(new BuildInfo("1.0", "2026-12-02 20:00"), application.backendBuildInfo());
         verify(dao).load();
+    }
+
+    @Test
+    void buildInfoForResourceDelegatesToTheDao() {
+        BuildInfoDao dao = mock(BuildInfoDao.class);
+        when(dao.load("/frontend-build.properties"))
+                .thenReturn(new ch.supsi.minigit.backend.business.model.BuildInfo("1.0-c", "2026-12-02 20:05"));
+        RepositoryService repositories = new DefaultRepositoryService();
+        MiniGitApplication application = new MiniGitApplicationImpl(
+                repositories, new DefaultFileService(repositories), new DefaultVersionControlService(repositories),
+                dao, mock(ApplicationInfoDao.class));
+
+        assertEquals(new BuildInfo("1.0-c", "2026-12-02 20:05"), application.buildInfo("/frontend-build.properties"));
+        verify(dao).load("/frontend-build.properties");
+        assertThrows(NullPointerException.class, () -> application.buildInfo(null));
     }
 
     @Test
     void applicationInfoCombinesMetadataClientAndBackendBuildInfo() {
         BuildInfoDao buildDao = mock(BuildInfoDao.class);
         ApplicationInfoDao appDao = mock(ApplicationInfoDao.class);
+        ch.supsi.minigit.backend.business.model.BuildInfo backendDomain =
+                new ch.supsi.minigit.backend.business.model.BuildInfo("1.0-b", "2026-12-02 20:00");
         BuildInfo backend = new BuildInfo("1.0-b", "2026-12-02 20:00");
         BuildInfo client = new BuildInfo("1.0-c", "2026-12-02 20:05");
-        when(buildDao.load()).thenReturn(backend);
+        when(buildDao.load()).thenReturn(backendDomain);
         when(appDao.load()).thenReturn(new ApplicationMetadata("MiniGit", List.of("Alice", "Bob"), "1.0"));
         RepositoryService repositories = new DefaultRepositoryService();
         MiniGitApplication application = new MiniGitApplicationImpl(

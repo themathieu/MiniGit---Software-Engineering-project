@@ -34,6 +34,16 @@ public class PropertiesBuildInfoDao implements BuildInfoDao {
 
     @Override
     public BuildInfo load() {
+        return load(streamSupplier);
+    }
+
+    @Override
+    public BuildInfo load(String resourcePath) {
+        Objects.requireNonNull(resourcePath, "resourcePath cannot be null");
+        return load(() -> PropertiesBuildInfoDao.class.getResourceAsStream(resourcePath));
+    }
+
+    private static BuildInfo load(Supplier<InputStream> streamSupplier) {
         Properties properties = new Properties();
         try (InputStream in = streamSupplier.get()) {
             if (in == null) {

@@ -1,7 +1,7 @@
 package ch.supsi.minigit.frontend.controller;
 
 import ch.supsi.minigit.backend.application.ApplicationInfo;
-import ch.supsi.minigit.backend.business.model.BuildInfo;
+import ch.supsi.minigit.backend.application.BuildInfo;
 
 public interface BuildInfoEventController extends EventController {
 

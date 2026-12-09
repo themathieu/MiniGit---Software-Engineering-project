@@ -1,9 +1,9 @@
 package ch.supsi.minigit.frontend.command;
 
 import ch.supsi.minigit.backend.application.ApplicationInfo;
-import ch.supsi.minigit.backend.business.model.BuildInfo;
-import ch.supsi.minigit.backend.dataaccess.PropertiesBuildInfoDao;
+import ch.supsi.minigit.backend.application.BuildInfo;
 import ch.supsi.minigit.frontend.controller.BuildInfoEventController;
+import ch.supsi.minigit.frontend.di.TestBackends;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -36,7 +36,7 @@ class ShowAboutCommandTest {
 
     @Test
     void frontendBuildPropertiesResourceIsReadableWithoutUnresolvedPlaceholders() {
-        BuildInfo info = new PropertiesBuildInfoDao("/frontend-build.properties").load();
+        BuildInfo info = TestBackends.withDefaultPreferences().miniGit().buildInfo("/frontend-build.properties");
 
         assertFalse(info.version().isBlank());
         assertFalse(info.buildDate().isBlank());

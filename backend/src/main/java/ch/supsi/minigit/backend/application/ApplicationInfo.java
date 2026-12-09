@@ -1,7 +1,5 @@
 package ch.supsi.minigit.backend.application;
 
-import ch.supsi.minigit.backend.business.model.BuildInfo;
-
 import java.util.List;
 import java.util.Objects;
 

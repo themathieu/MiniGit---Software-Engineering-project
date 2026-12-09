@@ -29,4 +29,8 @@ final class DtoMapper {
             case UNCHANGED -> throw new IllegalStateException("an unchanged file is never in the branch status");
         };
     }
+
+    static BuildInfo buildInfo(ch.supsi.minigit.backend.business.model.BuildInfo buildInfo) {
+        return new BuildInfo(buildInfo.version(), buildInfo.buildDate());
+    }
 }

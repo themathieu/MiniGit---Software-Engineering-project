@@ -1,8 +1,8 @@
 package ch.supsi.minigit.frontend.cli;
 
 import ch.supsi.minigit.backend.application.ApplicationInfo;
+import ch.supsi.minigit.backend.application.BuildInfo;
 import ch.supsi.minigit.backend.application.PreferencesInfo;
-import ch.supsi.minigit.backend.business.model.BuildInfo;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import org.junit.jupiter.api.Test;
 

@@ -7,7 +7,6 @@ import ch.supsi.minigit.backend.business.RepositoryService;
 import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.ApplicationMetadata;
-import ch.supsi.minigit.backend.business.model.BuildInfo;
 
 import java.util.List;
 import java.util.Objects;
@@ -132,7 +131,13 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
 
     @Override
     public BuildInfo backendBuildInfo() {
-        return buildInfoDao.load();
+        return DtoMapper.buildInfo(buildInfoDao.load());
+    }
+
+    @Override
+    public BuildInfo buildInfo(String resourcePath) {
+        Objects.requireNonNull(resourcePath, "resourcePath cannot be null");
+        return DtoMapper.buildInfo(buildInfoDao.load(resourcePath));
     }
 
     @Override
@@ -144,7 +149,7 @@ public class MiniGitApplicationImpl implements MiniGitApplication {
                 metadata.developers(),
                 metadata.release(),
                 clientBuildInfo,
-                buildInfoDao.load()
+                DtoMapper.buildInfo(buildInfoDao.load())
         );
     }
 

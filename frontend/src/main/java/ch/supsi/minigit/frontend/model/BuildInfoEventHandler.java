@@ -1,7 +1,7 @@
 package ch.supsi.minigit.frontend.model;
 
 import ch.supsi.minigit.backend.application.ApplicationInfo;
-import ch.supsi.minigit.backend.business.model.BuildInfo;
+import ch.supsi.minigit.backend.application.BuildInfo;
 
 public interface BuildInfoEventHandler extends EventHandler {
 
