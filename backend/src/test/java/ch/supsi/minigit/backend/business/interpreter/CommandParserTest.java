@@ -1,5 +1,7 @@
 package ch.supsi.minigit.backend.business.interpreter;
 
+import ch.supsi.minigit.backend.business.exception.DomainException;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,12 +43,12 @@ class CommandParserTest {
         return new CommandParser(registry);
     }
 
-    private static ValidatedCommand parse(String line) throws InterpreterException {
+    private static ValidatedCommand parse(String line) throws DomainException {
         return newParser().parse(Tokenizer.tokenize(line));
     }
 
     private static void assertUsage(String line, CommandContract contract) {
-        InterpreterException e = assertThrows(InterpreterException.class, () -> parse(line), line);
+        DomainException e = assertThrows(DomainException.class, () -> parse(line), line);
 
         assertEquals(CommandParser.USAGE_KEY, e.getMessageKey(), line);
         assertEquals(List.of(contract.synopsis()), e.getParameters(), line);
@@ -57,7 +59,7 @@ class CommandParserTest {
         for (String line : new String[]{"foo a.txt", "foo", "Touch a.txt", "\"\""}) {
             String name = assertDoesNotThrow(() -> Tokenizer.tokenize(line)).getFirst().text();
 
-            InterpreterException e = assertThrows(InterpreterException.class, () -> parse(line), line);
+            DomainException e = assertThrows(DomainException.class, () -> parse(line), line);
 
             assertEquals(CommandParser.COMMAND_NOT_FOUND_KEY, e.getMessageKey(), line);
             assertEquals(List.of(name), e.getParameters(), line);
@@ -65,7 +67,7 @@ class CommandParserTest {
     }
 
     @Test
-    void aCommandWithoutOptionsAndArgumentsIsValid() throws InterpreterException {
+    void aCommandWithoutOptionsAndArgumentsIsValid() throws DomainException {
         ValidatedCommand command = parse("clear");
 
         assertSame(CLEAR, command.contract());
@@ -74,7 +76,7 @@ class CommandParserTest {
     }
 
     @Test
-    void argumentsAreCollectedInOrder() throws InterpreterException {
+    void argumentsAreCollectedInOrder() throws DomainException {
         assertEquals(List.of("b.txt", "a.txt"), parse("touch b.txt a.txt").arguments());
     }
 
@@ -87,7 +89,7 @@ class CommandParserTest {
     }
 
     @Test
-    void aFlagIsRecordedWithoutAValue() throws InterpreterException {
+    void aFlagIsRecordedWithoutAValue() throws DomainException {
         ValidatedCommand command = parse("ls -l a.txt");
 
         assertTrue(command.hasOption("-l"));
@@ -96,7 +98,7 @@ class CommandParserTest {
     }
 
     @Test
-    void anOptionalFlagCanBeLeftOut() throws InterpreterException {
+    void anOptionalFlagCanBeLeftOut() throws DomainException {
         ValidatedCommand command = parse("checkout dev");
 
         assertFalse(command.hasOption("-b"));
@@ -110,7 +112,7 @@ class CommandParserTest {
     }
 
     @Test
-    void anOptionWithAValueTakesTheNextToken() throws InterpreterException {
+    void anOptionWithAValueTakesTheNextToken() throws DomainException {
         ValidatedCommand command = parse("commit -m \"fix login\" a.txt b.txt");
 
         assertEquals("fix login", command.optionValue("-m"));
@@ -118,12 +120,12 @@ class CommandParserTest {
     }
 
     @Test
-    void theValueOfAnOptionMayLookLikeAnOption() throws InterpreterException {
+    void theValueOfAnOptionMayLookLikeAnOption() throws DomainException {
         assertEquals("-wip", parse("commit -m -wip a.txt").optionValue("-m"));
     }
 
     @Test
-    void anEmptyQuotedValueIsKept() throws InterpreterException {
+    void anEmptyQuotedValueIsKept() throws DomainException {
         assertEquals("", parse("commit -m \"\" a.txt").optionValue("-m"));
     }
 
@@ -145,7 +147,7 @@ class CommandParserTest {
     }
 
     @Test
-    void optionsMayAppearAfterTheArguments() throws InterpreterException {
+    void optionsMayAppearAfterTheArguments() throws DomainException {
         ValidatedCommand command = parse("commit a.txt -m fix b.txt");
 
         assertEquals("fix", command.optionValue("-m"));
@@ -153,7 +155,7 @@ class CommandParserTest {
     }
 
     @Test
-    void aQuotedTokenIsNeverAnOption() throws InterpreterException {
+    void aQuotedTokenIsNeverAnOption() throws DomainException {
         assertEquals(List.of("-l"), parse("touch \"-l\"").arguments());
 
         ValidatedCommand command = parse("ls \"-l\"");
@@ -162,7 +164,7 @@ class CommandParserTest {
     }
 
     @Test
-    void aLoneDashIsAnArgument() throws InterpreterException {
+    void aLoneDashIsAnArgument() throws DomainException {
         assertEquals(List.of("-"), parse("touch -").arguments());
     }
 

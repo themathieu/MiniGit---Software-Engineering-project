@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.business.interpreter;
 
+import ch.supsi.minigit.backend.business.exception.DomainException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -47,6 +48,16 @@ class CommandOutcomeTest {
         assertEquals("error.file.unknown", outcome.messageKey());
         assertEquals(List.of("a.txt"), outcome.parameters());
         assertFalse(outcome.hasOutput());
+    }
+
+    @Test
+    void errorOfKeepsTheKeyAndTheParametersOfTheDomainError() {
+        CommandOutcome outcome = CommandOutcome.errorOf(new DomainException("error.file.unknown", "a.txt"));
+
+        assertFalse(outcome.success());
+        assertFalse(outcome.stateChanged());
+        assertEquals("error.file.unknown", outcome.messageKey());
+        assertEquals(List.of("a.txt"), outcome.parameters());
     }
 
     @Test

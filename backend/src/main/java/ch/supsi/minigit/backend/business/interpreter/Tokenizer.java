@@ -1,5 +1,7 @@
 package ch.supsi.minigit.backend.business.interpreter;
 
+import ch.supsi.minigit.backend.business.exception.DomainException;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -12,7 +14,7 @@ public class Tokenizer {
     private Tokenizer() {
     }
 
-    public static List<Token> tokenize(String input) throws InterpreterException {
+    public static List<Token> tokenize(String input) throws DomainException {
         Objects.requireNonNull(input, "input cannot be null");
 
         List<Token> tokens = new ArrayList<>();
@@ -40,7 +42,7 @@ public class Tokenizer {
         }
 
         if (inQuotes) {
-            throw new InterpreterException(UNCLOSED_QUOTE_KEY);
+            throw new DomainException(UNCLOSED_QUOTE_KEY);
         }
 
         if (inToken) {

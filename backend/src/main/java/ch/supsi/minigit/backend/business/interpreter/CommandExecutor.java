@@ -16,7 +16,7 @@ public class CommandExecutor {
         try {
             return handler.handle(command);
         } catch (DomainException e) {
-            return CommandOutcome.error(e.getMessageKey(), e.getParameters().toArray());
+            return CommandOutcome.errorOf(e);
         } catch (RuntimeException e) {
             return CommandOutcome.error(RUNTIME_ERROR_KEY, command.name(), e.getMessage());
         }

@@ -1,5 +1,7 @@
 package ch.supsi.minigit.backend.business.interpreter;
 
+import ch.supsi.minigit.backend.business.exception.DomainException;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -42,6 +44,10 @@ public record CommandOutcome(boolean success, String messageKey, List<Object> pa
 
     public static CommandOutcome error(String messageKey, Object... parameters) {
         return new CommandOutcome(false, messageKey, List.of(parameters), List.of(), false, false);
+    }
+
+    public static CommandOutcome errorOf(DomainException e) {
+        return error(e.getMessageKey(), e.getParameters().toArray());
     }
 
     public boolean hasOutput() {

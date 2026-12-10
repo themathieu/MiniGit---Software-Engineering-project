@@ -1,5 +1,7 @@
 package ch.supsi.minigit.backend.business.interpreter;
 
+import ch.supsi.minigit.backend.business.exception.DomainException;
+
 import java.util.*;
 
 /*
@@ -21,7 +23,7 @@ public class CommandParser {
         this.registry = Objects.requireNonNull(registry, "registry must not be null");
     }
 
-    public ValidatedCommand parse(List<Token> tokens) throws InterpreterException {
+    public ValidatedCommand parse(List<Token> tokens) throws DomainException {
 
         Objects.requireNonNull(tokens, "tokens must not be null");
         if (tokens.isEmpty()) {
@@ -29,7 +31,7 @@ public class CommandParser {
         }
 
         String name = tokens.getFirst().text();
-        CommandContract contract = registry.contract(name).orElseThrow(() -> new InterpreterException(COMMAND_NOT_FOUND_KEY, name));
+        CommandContract contract = registry.contract(name).orElseThrow(() -> new DomainException(COMMAND_NOT_FOUND_KEY, name));
 
         Map<String, String> options = new HashMap<>();
         List<String> arguments = new ArrayList<>();
@@ -72,8 +74,8 @@ public class CommandParser {
         return !token.quoted() && token.text().length() > 1 && token.text().startsWith("-");
     }
 
-    private static InterpreterException usage(CommandContract contract) {
-        return new InterpreterException(USAGE_KEY, contract.synopsis());
+    private static DomainException usage(CommandContract contract) {
+        return new DomainException(USAGE_KEY, contract.synopsis());
     }
 }
 
