@@ -5,26 +5,173 @@ import ch.supsi.minigit.backend.business.model.Language;
 import ch.supsi.minigit.backend.business.model.PersistenceType;
 import ch.supsi.minigit.backend.business.model.Preferences;
 import ch.supsi.minigit.frontend.di.TestBackends;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
-import javafx.scene.control.TextArea;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.testfx.api.FxAssert.verifyThat;
+import static org.testfx.matcher.base.NodeMatchers.isEnabled;
 import static org.testfx.matcher.base.NodeMatchers.isVisible;
 
-// Confirmation dialog when creating or opening a repository with unsaved changes
-public class UnsavedChangesConfirmationWalkthroughTest extends AbstractMainGUITest {
+public class PersistenceWalkthroughTest extends AbstractMainGUITest {
 
     @Override
     protected Backend backend() {
         return TestBackends.withPreferences(new Preferences(Language.EN, PersistenceType.DATABASE));
+    }
+
+    @Test
+    public void saveAndSaveAsWithAName() {
+        step("create a repository...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#newButton");
+        });
+
+        step("save a repository never saved: the name is asked, cancel does nothing...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#saveButton");
+            verifyThat("#saveRepositoryDialog", isVisible());
+            clickOn("#saveRepositoryDialogCancelButton");
+            WaitForAsyncUtils.waitForFxEvents();
+
+            assertEquals("New repository created.", lastFeedbackLine());
+        });
+
+        step("save it with a name...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#saveButton");
+            saveWithName("project");
+
+            assertEquals("Repository saved in \"project\".", lastFeedbackLine());
+            assertEquals(Color.DARKGREEN, lastFeedbackLineColor());
+        });
+
+        step("save again: no dialog, the same name...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#fileMenu");
+            clickOn("#saveMenuItem");
+            WaitForAsyncUtils.waitForFxEvents();
+
+            assertTrue(lookup("#saveRepositoryDialog").tryQuery().isEmpty());
+            assertEquals(2, feedbackText().split("Repository saved in \"project\".", -1).length - 1);
+        });
+
+        step("save as with a name already used is refused...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#fileMenu");
+            clickOn("#saveAsMenuItem");
+            saveWithName("project");
+
+            assertEquals("repository project already exists", lastFeedbackLine());
+            assertEquals(Color.RED, lastFeedbackLineColor());
+        });
+
+        step("save as with a blank name is refused...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#saveAsButton");
+            saveWithName("");
+
+            assertEquals("Choose where to save the repository.", lastFeedbackLine());
+            assertEquals(Color.RED, lastFeedbackLineColor());
+        });
+    }
+
+    @Test
+    public void openRepositoryRestoresStateAndRefreshesViews() {
+        step("create a repository with a branch and a committed file, then save it...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#newButton");
+
+            sleep(SLEEP_INTERVAL);
+            clickOn("#newBranchButton");
+            clickOn("#newBranchDialogNameField").write("dev");
+            clickOn("#newBranchDialogOkButton");
+
+            sleep(SLEEP_INTERVAL);
+            clickOn("#newFileButton");
+            clickOn("#newFileDialogNameField").write("a.txt");
+            clickOn("#newFileDialogOkButton");
+
+            clickOn(cellFor("a.txt"));
+            clickOn("#editFileButton");
+            clickOn("#fileEditor");
+            interact(() -> editor().selectAll());
+            write("hello");
+            clickOn("#saveFileButton");
+
+            sleep(SLEEP_INTERVAL);
+            clickOn("#commandTextField").write("commit -m first a.txt");
+            clickOn("#enterButton");
+            WaitForAsyncUtils.waitForFxEvents();
+
+            sleep(SLEEP_INTERVAL);
+            clickOn("#saveButton");
+            verifyThat("#saveRepositoryDialog", isVisible());
+            clickOn("#saveRepositoryDialogNameField").write("project");
+            clickOn("#saveRepositoryDialogOkButton");
+            WaitForAsyncUtils.waitForFxEvents();
+
+            assertEquals("Repository saved in \"project\".", lastFeedbackLine());
+        });
+
+        step("create a new empty repository so branch and files reset...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#newButton");
+            WaitForAsyncUtils.waitForFxEvents();
+
+            assertEquals("main", currentBranchName());
+            assertEquals(List.of(), fileNames());
+        });
+
+        step("cancel the open repository dialog: nothing changes...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#fileMenu");
+            sleep(SLEEP_INTERVAL);
+            clickOn("#openMenuItem");
+
+            verifyThat("#openRepositoryDialog", isVisible());
+            clickOn("#openRepositoryDialogCancelButton");
+            WaitForAsyncUtils.waitForFxEvents();
+
+            assertEquals("main", currentBranchName());
+            assertEquals(List.of(), fileNames());
+        });
+
+        step("opening a missing repository reports an error...", () -> {
+            openRepositoryConfirmingTheDiscard("missing");
+
+            assertEquals("Repository \"missing\" not found.", lastFeedbackLine());
+            assertEquals(Color.RED, lastFeedbackLineColor());
+            assertEquals("main", currentBranchName());
+            assertEquals(List.of(), fileNames());
+        });
+
+        step("opening the saved repository restores branch, files and enables widgets...", () -> {
+            openRepositoryConfirmingTheDiscard("project");
+
+            assertEquals("Repository loaded from \"project\".", lastFeedbackLine());
+            assertEquals(Color.DARKGREEN, lastFeedbackLineColor());
+            assertEquals("dev", currentBranchName());
+            assertEquals(List.of("a.txt"), fileNames());
+
+            verifyThat("#saveButton", isEnabled());
+            verifyThat("#saveAsButton", isEnabled());
+            verifyThat("#newBranchButton", isEnabled());
+            verifyThat("#newFileButton", isEnabled());
+            verifyThat("#editFileButton", isEnabled());
+            verifyThat("#deleteFileButton", isEnabled());
+        });
+
+        step("the content and the commit of the file came back too...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn(cellFor("a.txt"));
+
+            assertEquals("hello", editor().getText());
+            assertEquals(Color.BLACK, cellFor("a.txt").getTextFill());
+        });
     }
 
     @Test
@@ -129,15 +276,6 @@ public class UnsavedChangesConfirmationWalkthroughTest extends AbstractMainGUITe
         });
     }
 
-    private String currentBranchName() {
-        return lookup("#currentBranchName").queryAs(Label.class).getText();
-    }
-
-    private List<String> fileNames() {
-        ListView<String> files = lookup("#fileManagerView").queryListView();
-        return List.copyOf(files.getItems());
-    }
-
     // the repository is saved, but the text being edited would be lost
     @Test
     public void editorEditsAskConfirmationAndAreDiscardedWithTheRepository() {
@@ -216,35 +354,21 @@ public class UnsavedChangesConfirmationWalkthroughTest extends AbstractMainGUITe
         });
     }
 
-    // the location first, then the confirmation
-    private void openRepository(String name) {
-        sleep(SLEEP_INTERVAL);
-        clickOn("#fileMenu");
-        sleep(SLEEP_INTERVAL);
-        clickOn("#openMenuItem");
-        verifyThat("#openRepositoryDialog", isVisible());
-        clickOn("#openRepositoryDialogNameField").write(name);
-        clickOn("#openRepositoryDialogOkButton");
+    private void saveWithName(String name) {
+        verifyThat("#saveRepositoryDialog", isVisible());
+        clickOn("#saveRepositoryDialogNameField");
+        if (!name.isEmpty()) {
+            write(name);
+        }
+        clickOn("#saveRepositoryDialogOkButton");
+        WaitForAsyncUtils.waitForFxEvents();
     }
 
-    private void replaceEditorText(String text) {
-        clickOn("#fileEditor");
-        interact(() -> editor().selectAll());
-        write(text);
-    }
-
-    private ListCell<String> cellFor(String fileName) {
-        return lookup("#fileManagerView .list-cell").<ListCell<String>>queryAll().stream()
-                .filter(cell -> fileName.equals(cell.getItem()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No cell found for " + fileName));
-    }
-
-    private String currentFileName() {
-        return lookup("#currentFileName").queryAs(Label.class).getText();
-    }
-
-    private TextArea editor() {
-        return lookup("#fileEditor").queryAs(TextArea.class);
+    private void openRepositoryConfirmingTheDiscard(String name) {
+        openRepository(name);
+        if (lookup("#unsavedChangesDialog").tryQuery().isPresent()) {
+            clickOn("#unsavedChangesDialogOkButton");
+        }
+        WaitForAsyncUtils.waitForFxEvents();
     }
 }

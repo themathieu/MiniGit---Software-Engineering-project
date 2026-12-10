@@ -6,7 +6,6 @@ import ch.supsi.minigit.backend.business.model.PersistenceType;
 import ch.supsi.minigit.backend.business.model.Preferences;
 import ch.supsi.minigit.frontend.di.TestBackends;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.TextArea;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
@@ -69,13 +68,6 @@ public class QuitWalkthroughTest extends AbstractMainGUITest {
 
             assertFalse(primaryStage.isShowing());
         });
-    }
-
-    private ListCell<String> cellFor(String fileName) {
-        return lookup("#fileManagerView .list-cell").<ListCell<String>>queryAll().stream()
-                .filter(cell -> fileName.equals(cell.getItem()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No cell found for " + fileName));
     }
 
     @Test

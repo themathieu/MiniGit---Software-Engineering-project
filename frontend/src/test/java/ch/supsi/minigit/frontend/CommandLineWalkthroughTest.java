@@ -1,12 +1,8 @@
 package ch.supsi.minigit.frontend;
 
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Text;
-import javafx.scene.text.TextFlow;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 
@@ -131,13 +127,6 @@ public class CommandLineWalkthroughTest extends AbstractMainGUITest {
         });
     }
 
-    private void runCommand(String command) {
-        sleep(SLEEP_INTERVAL);
-        clickOn("#commandTextField").write(command);
-        clickOn("#enterButton");
-        WaitForAsyncUtils.waitForFxEvents();
-    }
-
     private void typeCommandAndPressEnter(String command) {
         sleep(SLEEP_INTERVAL);
         clickOn("#commandTextField").write(command);
@@ -148,19 +137,4 @@ public class CommandLineWalkthroughTest extends AbstractMainGUITest {
     private TextField commandLine() {
         return lookup("#commandTextField").queryAs(TextField.class);
     }
-
-    private List<String> fileNames() {
-        ListView<String> files = lookup("#fileManagerView").queryListView();
-        return List.copyOf(files.getItems());
-    }
-
-    private String currentBranchName() {
-        return lookup("#currentBranchName").queryAs(Label.class).getText();
-    }
-
-    private Color lastFeedbackLineColor() {
-        TextFlow bar = lookup("#userFeedbackBar").queryAs(TextFlow.class);
-        return (Color) ((Text) bar.getChildren().get(bar.getChildren().size() - 1)).getFill();
-    }
-
 }

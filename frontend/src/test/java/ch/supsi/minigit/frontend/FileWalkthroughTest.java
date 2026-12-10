@@ -1,15 +1,10 @@
 package ch.supsi.minigit.frontend;
 
 import javafx.geometry.Bounds;
-import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
-import javafx.scene.control.TextArea;
 import javafx.scene.input.ContextMenuEvent;
-import javafx.scene.input.KeyCode;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
-import org.testfx.util.WaitForAsyncUtils;
 
 import java.util.List;
 
@@ -219,30 +214,6 @@ public class FileWalkthroughTest extends AbstractMainGUITest {
         });
     }
 
-    private void newRepository() {
-        sleep(SLEEP_INTERVAL);
-        clickOn("#newButton");
-    }
-
-    private void newFile(String name) {
-        sleep(SLEEP_INTERVAL);
-        clickOn("#newFileButton");
-        clickOn("#newFileDialogNameField").write(name);
-        clickOn("#newFileDialogOkButton");
-    }
-
-    private void runCommand(String command) {
-        clickOn("#commandTextField").write(command);
-        clickOn("#enterButton");
-        WaitForAsyncUtils.waitForFxEvents();
-    }
-
-    private void replaceEditorText(String text) {
-        clickOn("#fileEditor");
-        interact(() -> editor().selectAll());
-        write(text);
-    }
-
     private void openContextMenu(ListCell<String> cell) {
         Bounds bounds = cell.localToScreen(cell.getBoundsInLocal());
         double x = bounds.getCenterX();
@@ -250,30 +221,4 @@ public class FileWalkthroughTest extends AbstractMainGUITest {
         interact(() -> cell.fireEvent(new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED,
                 cell.getWidth() / 2, cell.getHeight() / 2, x, y, false, null)));
     }
-
-    private ListCell<String> cellFor(String fileName) {
-        return lookup("#fileManagerView .list-cell").<ListCell<String>>queryAll().stream()
-                .filter(cell -> fileName.equals(cell.getItem()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No cell found for " + fileName));
-    }
-
-    private List<String> fileNames() {
-        ListView<String> files = lookup("#fileManagerView").queryListView();
-        return List.copyOf(files.getItems());
-    }
-
-    private String currentFileName() {
-        return lookup("#currentFileName").queryAs(Label.class).getText();
-    }
-
-    private TextArea editor() {
-        return lookup("#fileEditor").queryAs(TextArea.class);
-    }
-
-    private String lastFeedbackLine() {
-        String[] lines = feedbackText().split("\n");
-        return lines[lines.length - 1];
-    }
-
 }

@@ -1,11 +1,7 @@
 package ch.supsi.minigit.frontend;
 
-import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Text;
-import javafx.scene.text.TextFlow;
 import org.junit.jupiter.api.Test;
-import org.testfx.util.WaitForAsyncUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -105,26 +101,4 @@ public class BranchWalkthroughTest extends AbstractMainGUITest {
         }
         clickOn("#newBranchDialogOkButton");
     }
-
-    private void runCommand(String command) {
-        sleep(SLEEP_INTERVAL);
-        clickOn("#commandTextField").write(command);
-        clickOn("#enterButton");
-        WaitForAsyncUtils.waitForFxEvents();
-    }
-
-    private String currentBranchName() {
-        return lookup("#currentBranchName").queryAs(Label.class).getText();
-    }
-
-    private String lastFeedbackLine() {
-        String[] lines = feedbackText().split("\n");
-        return lines[lines.length - 1];
-    }
-
-    private Color lastFeedbackLineColor() {
-        TextFlow bar = lookup("#userFeedbackBar").queryAs(TextFlow.class);
-        return (Color) ((Text) bar.getChildren().get(bar.getChildren().size() - 1)).getFill();
-    }
-
 }
