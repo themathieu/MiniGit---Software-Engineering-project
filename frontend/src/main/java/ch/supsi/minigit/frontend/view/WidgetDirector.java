@@ -14,6 +14,12 @@ public class WidgetDirector implements DataView {
 
     private final List<WidgetColleague> colleagues;
 
+    private boolean repositoryActive;
+
+    private boolean hasFiles;
+
+    private boolean pendingEdits;
+
     public WidgetDirector(List<WidgetColleague> colleagues) {
         this.colleagues = List.copyOf(Objects.requireNonNull(colleagues, "colleagues must not be null"));
     }
@@ -26,18 +32,35 @@ public class WidgetDirector implements DataView {
     }
 
     private void onRepositoryChanged(RepositoryChangedEvent event) {
-        this.colleagues.forEach(colleague -> disableAll(colleague.repositoryWidgets(), !event.active()));
+        this.repositoryActive = event.active();
+        this.colleagues.forEach(this::updateRepositoryWidgets);
     }
 
     private void onFilesChanged(FilesChangedEvent event) {
-        this.colleagues.forEach(colleague -> disableAll(colleague.fileWidgets(), event.fileNames().isEmpty()));
+        this.hasFiles = !event.fileNames().isEmpty();
+        this.colleagues.forEach(this::updateFileWidgets);
     }
 
     private void onEditorStateChanged(EditorStateChangedEvent event) {
-        this.colleagues.forEach(colleague -> disableAll(colleague.pendingEditsWidgets(), !event.pendingEdits()));
+        this.pendingEdits = event.pendingEdits();
+        this.colleagues.forEach(colleague -> {
+            colleague.pendingEditsWidgets().forEach(widget -> widget.set(!this.pendingEdits));
+            this.updateRepositoryWidgets(colleague);
+            this.updateFileWidgets(colleague);
+        });
     }
 
-    private static void disableAll(List<BooleanProperty> widgets, boolean disabled) {
-        widgets.forEach(widget -> widget.set(disabled));
+    private void updateRepositoryWidgets(WidgetColleague colleague) {
+        this.disableAll(colleague, colleague.repositoryWidgets(), !this.repositoryActive);
+        this.disableAll(colleague, colleague.lockedByPendingEditsWidgets(), false);
+    }
+
+    private void updateFileWidgets(WidgetColleague colleague) {
+        this.disableAll(colleague, colleague.fileWidgets(), !this.hasFiles);
+    }
+
+    private void disableAll(WidgetColleague colleague, List<BooleanProperty> widgets, boolean disabled) {
+        List<BooleanProperty> exempt = colleague.pendingEditsExemptWidgets();
+        widgets.forEach(widget -> widget.set(disabled || (this.pendingEdits && !exempt.contains(widget))));
     }
 }

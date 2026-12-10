@@ -18,4 +18,12 @@ public interface WidgetColleague {
     default List<BooleanProperty> pendingEditsWidgets() {
         return List.of();
     }
+
+    default List<BooleanProperty> lockedByPendingEditsWidgets() {
+        return List.of();
+    }
+
+    default List<BooleanProperty> pendingEditsExemptWidgets() {
+        return List.of();
+    }
 }

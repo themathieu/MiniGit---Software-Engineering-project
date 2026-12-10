@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.testfx.api.FxAssert.verifyThat;
+import static org.testfx.matcher.base.NodeMatchers.isDisabled;
 import static org.testfx.matcher.base.NodeMatchers.isEnabled;
 import static org.testfx.matcher.base.NodeMatchers.isVisible;
 
@@ -276,9 +277,8 @@ public class PersistenceWalkthroughTest extends AbstractMainGUITest {
         });
     }
 
-    // the repository is saved, but the text being edited would be lost
     @Test
-    public void editorEditsAskConfirmationAndAreDiscardedWithTheRepository() {
+    public void editorEditsDisableANewRepositoryUntilTheyAreReset() {
         step("create a repository with a committed file and save it as 'project'...", () -> {
             sleep(SLEEP_INTERVAL);
             clickOn("#newButton");
@@ -314,43 +314,19 @@ public class PersistenceWalkthroughTest extends AbstractMainGUITest {
             assertEquals("a.txt *", currentFileName());
         });
 
-        step("new repository and answer 'no': the edits stay...", () -> {
-            sleep(SLEEP_INTERVAL);
-            clickOn("#newButton");
-
-            verifyThat("#unsavedChangesDialog", isVisible());
-            clickOn("#unsavedChangesDialogCancelButton");
-            WaitForAsyncUtils.waitForFxEvents();
-
+        step("while the edits are unsaved a new repository cannot be started...", () -> {
+            verifyThat("#newButton", isDisabled());
             assertEquals("a.txt *", currentFileName());
-            assertEquals("hello world", editor().getText());
         });
 
-        step("open 'project' and answer 'no': the edits stay...", () -> {
-            openRepository("project");
-
-            verifyThat("#unsavedChangesDialog", isVisible());
-            clickOn("#unsavedChangesDialogCancelButton");
-            WaitForAsyncUtils.waitForFxEvents();
-
-            assertEquals("a.txt *", currentFileName());
-            assertEquals("hello world", editor().getText());
-        });
-
-        step("open 'project' and answer 'yes': the edits are discarded, the saved file is back...", () -> {
-            openRepository("project");
-
-            verifyThat("#unsavedChangesDialog", isVisible());
-            clickOn("#unsavedChangesDialogOkButton");
-            WaitForAsyncUtils.waitForFxEvents();
-
-            assertFalse(currentFileName().endsWith("*"));
-            assertEquals(List.of("a.txt"), fileNames());
-
+        step("reset the edits: a new repository can be started again...", () -> {
             sleep(SLEEP_INTERVAL);
-            clickOn(cellFor("a.txt"));
+            clickOn("#resetButton");
+            clickOn("#resetFileDialogOkButton");
+
             assertEquals("a.txt", currentFileName());
             assertEquals("hello", editor().getText());
+            verifyThat("#newButton", isEnabled());
         });
     }
 

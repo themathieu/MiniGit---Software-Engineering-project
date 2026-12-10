@@ -110,4 +110,14 @@ public class MenuBarViewFxml implements ControlledFxView {
         return List.of(saveFileMenuItem.disableProperty(), resetFileMenuItem.disableProperty());
     }
 
+    @Override
+    public List<BooleanProperty> lockedByPendingEditsWidgets() {
+        return List.of(newMenuItem.disableProperty(), openMenuItem.disableProperty());
+    }
+
+    @Override
+    public List<BooleanProperty> pendingEditsExemptWidgets() {
+        return List.of(deleteFileMenuItem.disableProperty());
+    }
+
 }

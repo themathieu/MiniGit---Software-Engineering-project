@@ -112,6 +112,72 @@ public class FileWalkthroughTest extends AbstractMainGUITest {
     }
 
     @Test
+    public void unsavedEditsLockTheOtherWidgetsAndACheckoutShowsTheOtherBranch() {
+        step("create a repository and a committed file...", () -> {
+            newRepository();
+            newFile("a.txt");
+            clickOn(cellFor("a.txt"));
+            sleep(SLEEP_INTERVAL);
+            clickOn("#editFileButton");
+            replaceEditorText("main");
+            sleep(SLEEP_INTERVAL);
+            clickOn("#saveFileButton");
+            runCommand("commit -m init a.txt");
+        });
+
+        step("unsaved edits leave only save, reset and delete enabled...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#editFileButton");
+            replaceEditorText("main edited");
+
+            verifyThat("#saveFileButton", isEnabled());
+            verifyThat("#resetButton", isEnabled());
+            verifyThat("#deleteFileButton", isEnabled());
+            verifyThat("#fileEditor", isEnabled());
+            verifyThat("#newButton", isDisabled());
+            verifyThat("#newFileButton", isDisabled());
+            verifyThat("#newBranchButton", isDisabled());
+            verifyThat("#editFileButton", isDisabled());
+            verifyThat("#commandTextField", isDisabled());
+            verifyThat("#enterButton", isDisabled());
+        });
+
+        step("saving enables the other widgets again...", () -> {
+            sleep(SLEEP_INTERVAL);
+            clickOn("#saveFileButton");
+
+            verifyThat("#newButton", isEnabled());
+            verifyThat("#newFileButton", isEnabled());
+            verifyThat("#newBranchButton", isEnabled());
+            verifyThat("#editFileButton", isEnabled());
+            verifyThat("#commandTextField", isEnabled());
+            verifyThat("#enterButton", isEnabled());
+            verifyThat("#saveFileButton", isDisabled());
+        });
+
+        step("a file changed on a new branch...", () -> {
+            runCommand("commit -m edited a.txt");
+            runCommand("checkout -b dev");
+            sleep(SLEEP_INTERVAL);
+            clickOn("#editFileButton");
+            replaceEditorText("dev");
+            sleep(SLEEP_INTERVAL);
+            clickOn("#saveFileButton");
+            runCommand("commit -m dev a.txt");
+
+            assertEquals("dev", editor().getText());
+        });
+
+        step("the checkout shows the content of the other branch...", () -> {
+            runCommand("checkout main");
+
+            assertEquals("main", currentBranchName());
+            assertEquals("a.txt", currentFileName());
+            assertEquals("main edited", editor().getText());
+        });
+    }
+
+    @Test
     public void deleteAFile() {
         step("create a repository and two files...", () -> {
             newRepository();

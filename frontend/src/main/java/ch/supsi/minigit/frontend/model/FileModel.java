@@ -169,9 +169,20 @@ public class FileModel implements FileEventHandler, UnsavedChanges {
                 .filter(file -> file.change() == PendingChange.REMOVED)
                 .map(PendingFile::name)
                 .collect(Collectors.toUnmodifiableSet());
-        if (!this.currentFileName.isEmpty() && !event.fileNames().contains(this.currentFileName)) {
-            this.clear();
+        if (this.currentFileName.isEmpty()) {
+            return;
         }
+        if (!event.fileNames().contains(this.currentFileName)) {
+            this.clear();
+        } else if (!this.hasPendingEdits()) {
+            this.reloadCurrentFile();
+        }
+    }
+
+    private void reloadCurrentFile() {
+        this.files.readFile(this.currentFileName).content()
+                .filter(content -> !content.equals(this.savedContent))
+                .ifPresent(content -> this.show(this.currentFileName, content));
     }
 
     private void onRepositoryReplaced(RepositoryReplacedEvent event) {

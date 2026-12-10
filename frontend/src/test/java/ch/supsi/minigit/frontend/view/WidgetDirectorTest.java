@@ -18,7 +18,8 @@ class WidgetDirectorTest {
 
     private record FakeColleague(List<BooleanProperty> repositoryWidgets,
                                  List<BooleanProperty> fileWidgets,
-                                 List<BooleanProperty> pendingEditsWidgets) implements WidgetColleague {
+                                 List<BooleanProperty> pendingEditsWidgets,
+                                 List<BooleanProperty> pendingEditsExemptWidgets) implements WidgetColleague {
     }
 
     private static BooleanProperty disabledWidget() {
@@ -29,23 +30,41 @@ class WidgetDirectorTest {
 
     private final BooleanProperty menuNewFile = disabledWidget();
     private final BooleanProperty menuEdit = disabledWidget();
+    private final BooleanProperty menuDelete = disabledWidget();
     private final BooleanProperty menuSave = disabledWidget();
     private final BooleanProperty fileListDisabled = disabledWidget();
     private final BooleanProperty contextSave = disabledWidget();
     private final BooleanProperty editorDisabled = disabledWidget();
+    private final BooleanProperty commandField = new SimpleBooleanProperty(false);
 
-    private final WidgetColleague menu = new FakeColleague(List.of(menuNewFile), List.of(menuEdit), List.of(menuSave));
-    private final WidgetColleague fileList = new FakeColleague(List.of(fileListDisabled), List.of(), List.of(contextSave));
+    private final WidgetColleague menu = new FakeColleague(List.of(menuNewFile), List.of(menuEdit, menuDelete), List.of(menuSave), List.of(menuDelete));
+    private final WidgetColleague fileList = new FakeColleague(List.of(fileListDisabled), List.of(), List.of(contextSave), List.of());
     // a colleague that has only repository widgets keeps the default (no widgets for the pending edits)
     private final WidgetColleague editor = new WidgetColleague() {
         @Override
         public List<BooleanProperty> repositoryWidgets() {
             return List.of(editorDisabled);
         }
+
+        @Override
+        public List<BooleanProperty> pendingEditsExemptWidgets() {
+            return List.of(editorDisabled);
+        }
+    };
+    private final WidgetColleague commandLine = new WidgetColleague() {
+        @Override
+        public List<BooleanProperty> repositoryWidgets() {
+            return List.of();
+        }
+
+        @Override
+        public List<BooleanProperty> lockedByPendingEditsWidgets() {
+            return List.of(commandField);
+        }
     };
 
     private WidgetDirector director() {
-        WidgetDirector director = new WidgetDirector(List.of(menu, fileList, editor));
+        WidgetDirector director = new WidgetDirector(List.of(menu, fileList, editor, commandLine));
         director.subscribeTo(events);
         return director;
     }
@@ -130,6 +149,46 @@ class WidgetDirectorTest {
                 new EditorState("a.txt", true, false)));
         assertTrue(menuSave.get());
         assertTrue(contextSave.get());
+    }
+
+    @Test
+    void unsavedEditsDisableEveryWidgetButTheExemptOnesAndSavingRestoresThem() {
+        director();
+        events.fireEvent(new RepositoryChangedEvent(SOURCE, true, "main"));
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt")));
+
+        events.fireEvent(new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", true, true)));
+        assertTrue(menuNewFile.get());
+        assertTrue(menuEdit.get());
+        assertTrue(fileListDisabled.get());
+        assertTrue(commandField.get());
+        assertFalse(menuDelete.get());
+        assertFalse(editorDisabled.get());
+        assertFalse(menuSave.get());
+
+        events.fireEvent(new EditorStateChangedEvent(SOURCE, new EditorState("a.txt", true, true),
+                new EditorState("a.txt", true, false)));
+        assertFalse(menuNewFile.get());
+        assertFalse(menuEdit.get());
+        assertFalse(fileListDisabled.get());
+        assertFalse(commandField.get());
+        assertFalse(menuDelete.get());
+        assertFalse(editorDisabled.get());
+        assertTrue(menuSave.get());
+    }
+
+    @Test
+    void theWidgetsStayLockedWhenTheRepositoryOrTheFilesChangeDuringTheEdits() {
+        director();
+        events.fireEvent(new RepositoryChangedEvent(SOURCE, true, "main"));
+        events.fireEvent(new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", true, true)));
+
+        events.fireEvent(new RepositoryChangedEvent(SOURCE, true, "main"));
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt")));
+
+        assertTrue(menuNewFile.get());
+        assertTrue(menuEdit.get());
+        assertFalse(menuDelete.get());
     }
 
     @Test

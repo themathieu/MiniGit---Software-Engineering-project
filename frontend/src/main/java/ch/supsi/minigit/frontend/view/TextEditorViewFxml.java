@@ -67,6 +67,11 @@ public class TextEditorViewFxml implements ControlledFxView {
         return List.of(this.textEditorContainerPane.disableProperty());
     }
 
+    @Override
+    public List<BooleanProperty> pendingEditsExemptWidgets() {
+        return List.of(this.textEditorContainerPane.disableProperty());
+    }
+
     private void onCurrentFileChanged(CurrentFileChangedEvent event) {
         this.showContent(event.content());
     }

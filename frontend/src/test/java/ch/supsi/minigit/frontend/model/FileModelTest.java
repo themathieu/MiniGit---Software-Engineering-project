@@ -269,6 +269,42 @@ class FileModelTest {
     }
 
     @Test
+    void aChangedContentOfTheCurrentFileIsShownAgain() {
+        selectSavedFile();
+        backend.saveFileContent("a.txt", "other branch");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of()));
+
+        assertEquals(List.of(new CurrentFileChangedEvent(SOURCE, "a.txt", "other branch")), current);
+        assertEquals("a.txt", model.getCurrentFileName());
+    }
+
+    @Test
+    void theSameContentOfTheCurrentFileIsNotShownAgain() {
+        selectSavedFile();
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of()));
+
+        assertTrue(current.isEmpty());
+    }
+
+    @Test
+    void unsavedEditsAreNotReplacedByAChangedContent() {
+        selectSavedFile();
+        model.editFile();
+        model.editContent("hello world");
+        backend.saveFileContent("a.txt", "other branch");
+        List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
+
+        events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of()));
+
+        assertTrue(current.isEmpty());
+        assertEquals(Optional.of("hello world"), model.getPendingContent());
+    }
+
+    @Test
     void selectFileReadsExactlyThatFile() {
         FileOperations operations = mock(FileOperations.class);
         when(operations.readFile("a.txt")).thenReturn(FileContentResult.of("hello"));

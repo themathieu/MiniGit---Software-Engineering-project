@@ -84,4 +84,14 @@ public class ToolBarViewFxml implements ControlledFxView {
         return List.of(saveFileButton.disableProperty(), resetButton.disableProperty());
     }
 
+    @Override
+    public List<BooleanProperty> lockedByPendingEditsWidgets() {
+        return List.of(newButton.disableProperty());
+    }
+
+    @Override
+    public List<BooleanProperty> pendingEditsExemptWidgets() {
+        return List.of(deleteFileButton.disableProperty());
+    }
+
 }
