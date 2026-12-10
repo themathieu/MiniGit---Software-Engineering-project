@@ -3,7 +3,6 @@ package ch.supsi.minigit.backend.business.interpreter;
 import ch.supsi.minigit.backend.business.FileService;
 import ch.supsi.minigit.backend.business.VersionControlService;
 import ch.supsi.minigit.backend.business.exception.DomainException;
-import ch.supsi.minigit.backend.business.interpreter.handlers.HelpCommandHandler;
 import ch.supsi.minigit.backend.business.model.FileState;
 import ch.supsi.minigit.backend.business.model.FileStatus;
 import ch.supsi.minigit.backend.business.model.TextFile;
@@ -53,7 +52,7 @@ public final class BuiltInCommands {
             versionControl.commit(cmd.optionValue("-m"), cmd.arguments());
             return CommandOutcome.modification();
         });
-        registry.register(HELP_CONTRACT, new HelpCommandHandler(registry));
+        registry.register(HELP_CONTRACT, cmd -> help(registry));
         registry.register(BRANCH_CONTRACT, cmd -> branch(cmd, versionControl));
         registry.register(CHECKOUT_CONTRACT, cmd -> checkout(cmd, versionControl));
         registry.register(MERGE_CONTRACT, cmd -> merge(cmd, versionControl));
@@ -64,6 +63,13 @@ public final class BuiltInCommands {
         CommandRegistry registry = new CommandRegistry();
         registerAll(registry, files, versionControl);
         return new CommandInterpreter(new CommandParser(registry), new CommandExecutor(registry));
+    }
+
+    // reads the registry when it runs
+    private static CommandOutcome help(CommandRegistry registry) {
+        return CommandOutcome.success(registry.contracts().stream()
+                .map(CommandContract::synopsis)
+                .toList());
     }
 
     // exactly one of -l, -s and -d: none or more than one is a wrong syntax that the contract cannot express

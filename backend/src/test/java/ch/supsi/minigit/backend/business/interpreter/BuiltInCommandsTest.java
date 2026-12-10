@@ -59,6 +59,29 @@ class BuiltInCommandsTest {
         verifyNoInteractions(files, versionControl);
     }
 
+    @Test
+    void helpContractHasNoOptionsAndNoArguments() {
+        CommandContract contract = BuiltInCommandsContracts.HELP_CONTRACT;
+
+        assertEquals("help", contract.name());
+        assertTrue(contract.options().isEmpty());
+        assertEquals(0, contract.minArgs());
+        assertEquals(0, contract.maxArgs());
+        assertEquals("help", contract.synopsis());
+    }
+
+    @Test
+    void helpAlsoListsACommandRegisteredAfterTheBuiltInOnes() {
+        CommandRegistry registry = new CommandRegistry();
+        BuiltInCommands.registerAll(registry, files, versionControl);
+        registry.register(CommandContract.builder("zap").synopsis("zap").build(), cmd -> CommandOutcome.clear());
+
+        CommandOutcome result = TestInterpreters.with(registry).execute("help").orElseThrow();
+
+        assertEquals(10, result.output().size());
+        assertEquals("zap", result.output().getLast());
+    }
+
     // the point is that the typed arguments reach the services unchanged, in order
 
     @Test
