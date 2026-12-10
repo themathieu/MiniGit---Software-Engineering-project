@@ -25,9 +25,8 @@ public class PreferencesModel implements PreferencesEventHandler {
     }
 
     @Override
-    public OperationOutcome savePreferences(PreferencesInfo preferences) {
+    public void savePreferences(PreferencesInfo preferences) {
         OperationOutcome outcome = this.preferences.savePreferences(preferences);
         this.events.fireEvent(new OperationCompletedEvent(this, outcome));
-        return outcome;
     }
 }

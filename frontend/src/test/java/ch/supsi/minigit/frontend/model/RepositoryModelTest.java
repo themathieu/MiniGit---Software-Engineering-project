@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.last;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
 import static org.junit.jupiter.api.Assertions.*;
@@ -60,7 +61,7 @@ class RepositoryModelTest {
         List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.createRepository();
+        OperationOutcome outcome = outcomeOf(model::createRepository);
 
         assertTrue(outcome.success());
         assertEquals(List.of(
@@ -78,7 +79,7 @@ class RepositoryModelTest {
         RepositoryModel model = new RepositoryModel(operations, events);
         List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
-        assertSame(error, model.createRepository());
+        assertSame(error, outcomeOf(model::createRepository));
         assertEquals(List.of(new OperationCompletedEvent(SOURCE, error)), outcomes);
     }
 
@@ -89,7 +90,7 @@ class RepositoryModelTest {
         List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.saveRepositoryAs("project");
+        OperationOutcome outcome = outcomeOf(() -> model.saveRepositoryAs("project"));
 
         assertTrue(outcome.success());
         assertEquals("repository.saved", outcome.messageKey());
@@ -103,7 +104,7 @@ class RepositoryModelTest {
         model.createRepository();
         List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.saveRepository();
+        OperationOutcome outcome = outcomeOf(model::saveRepository);
 
         assertEquals("error.repository.never.saved", outcome.messageKey());
         assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), outcomes);
@@ -125,7 +126,7 @@ class RepositoryModelTest {
         List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.createBranch("dev");
+        OperationOutcome outcome = outcomeOf(() -> model.createBranch("dev"));
 
         assertTrue(outcome.success());
         assertEquals(List.of(
@@ -141,7 +142,7 @@ class RepositoryModelTest {
         List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.createBranch("");
+        OperationOutcome outcome = outcomeOf(() -> model.createBranch(""));
 
         assertFalse(outcome.success());
         assertEquals("error.name.blank", outcome.messageKey());
@@ -170,7 +171,7 @@ class RepositoryModelTest {
         List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.openRepository("project");
+        OperationOutcome outcome = outcomeOf(() -> model.openRepository("project"));
 
         assertTrue(outcome.success());
         assertEquals("repository.loaded", outcome.messageKey());
@@ -186,10 +187,16 @@ class RepositoryModelTest {
         List<AbstractEvent> published = recordInOrder(events,
                 RepositoryChangedEvent.class, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.openRepository("missing");
+        OperationOutcome outcome = outcomeOf(() -> model.openRepository("missing"));
 
         assertFalse(outcome.success());
         assertEquals("error.repository.not.found", outcome.messageKey());
         assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), published);
+    }
+
+    private OperationOutcome outcomeOf(Runnable action) {
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        action.run();
+        return last(outcomes).outcome();
     }
 }

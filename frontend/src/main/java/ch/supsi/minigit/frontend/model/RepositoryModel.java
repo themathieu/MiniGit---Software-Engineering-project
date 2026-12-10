@@ -19,28 +19,28 @@ public class RepositoryModel implements RepositoryEventHandler, UnsavedChanges {
     }
 
     @Override
-    public OperationOutcome createRepository() {
-        return report(this.repositories.createRepository());
+    public void createRepository() {
+        report(this.repositories.createRepository());
     }
 
     @Override
-    public OperationOutcome createBranch(String branchName) {
-        return report(this.repositories.createBranch(branchName));
+    public void createBranch(String branchName) {
+        report(this.repositories.createBranch(branchName));
     }
 
     @Override
-    public OperationOutcome saveRepository() {
-        return report(this.repositories.saveRepository());
+    public void saveRepository() {
+        report(this.repositories.saveRepository());
     }
 
     @Override
-    public OperationOutcome saveRepositoryAs(String location) {
-        return report(this.repositories.saveRepositoryAs(location));
+    public void saveRepositoryAs(String location) {
+        report(this.repositories.saveRepositoryAs(location));
     }
 
     @Override
-    public OperationOutcome openRepository(String location) {
-        return report(this.repositories.openRepository(location));
+    public void openRepository(String location) {
+        report(this.repositories.openRepository(location));
     }
 
     @Override
@@ -53,8 +53,7 @@ public class RepositoryModel implements RepositoryEventHandler, UnsavedChanges {
         return this.repositories.hasUnsavedChanges();
     }
 
-    private OperationOutcome report(OperationOutcome outcome) {
+    private void report(OperationOutcome outcome) {
         this.events.fireEvent(new OperationCompletedEvent(this, outcome));
-        return outcome;
     }
 }

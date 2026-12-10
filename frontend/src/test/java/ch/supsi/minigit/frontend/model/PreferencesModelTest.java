@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static ch.supsi.minigit.frontend.model.event.EventRecorder.last;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -37,7 +38,7 @@ class PreferencesModelTest {
         when(application.savePreferences(chosen)).thenReturn(saved);
         List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.savePreferences(chosen);
+        OperationOutcome outcome = outcomeOf(() -> model.savePreferences(chosen));
 
         assertSame(saved, outcome);
         assertEquals(List.of(new OperationCompletedEvent(SOURCE, saved)), outcomes);
@@ -59,5 +60,11 @@ class PreferencesModelTest {
     void nullCollaboratorsAreRejected() {
         assertThrows(NullPointerException.class, () -> new PreferencesModel(null, events));
         assertThrows(NullPointerException.class, () -> new PreferencesModel(application, null));
+    }
+
+    private OperationOutcome outcomeOf(Runnable action) {
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        action.run();
+        return last(outcomes).outcome();
     }
 }

@@ -44,7 +44,7 @@ class FileModelTest {
         backend.createRepository();
         List<AbstractEvent> published = recordInOrder(events, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.createNewFile("a.txt");
+        OperationOutcome outcome = outcomeOf(() -> model.createNewFile("a.txt"));
 
         assertTrue(outcome.success());
         assertEquals(List.of("a.txt"), outcome.parameters());
@@ -60,7 +60,7 @@ class FileModelTest {
         List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
         List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.createNewFile("a.txt");
+        OperationOutcome outcome = outcomeOf(() -> model.createNewFile("a.txt"));
 
         assertEquals("error.file.duplicate", outcome.messageKey());
         assertEquals(List.of("a.txt"), outcome.parameters());
@@ -72,7 +72,7 @@ class FileModelTest {
     void withoutARepositoryTheFileIsRefused() {
         List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.createNewFile("a.txt");
+        OperationOutcome outcome = outcomeOf(() -> model.createNewFile("a.txt"));
 
         assertEquals("error.repository.none", outcome.messageKey());
         assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), outcomes);
@@ -98,7 +98,7 @@ class FileModelTest {
         model.createNewFile("b.txt");
         List<AbstractEvent> published = recordInOrder(events, FilesChangedEvent.class, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.deleteFile("a.txt");
+        OperationOutcome outcome = outcomeOf(() -> model.deleteFile("a.txt"));
 
         assertTrue(outcome.success());
         assertEquals("files.removed", outcome.messageKey());
@@ -114,7 +114,7 @@ class FileModelTest {
         List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
         List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.deleteFile("x.txt");
+        OperationOutcome outcome = outcomeOf(() -> model.deleteFile("x.txt"));
 
         assertEquals("error.file.unknown", outcome.messageKey());
         assertEquals(List.of("x.txt"), outcome.parameters());
@@ -126,7 +126,7 @@ class FileModelTest {
     void withoutARepositoryTheDeletionIsRefused() {
         List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
 
-        OperationOutcome outcome = model.deleteFile("a.txt");
+        OperationOutcome outcome = outcomeOf(() -> model.deleteFile("a.txt"));
 
         assertEquals("error.repository.none", outcome.messageKey());
         assertEquals(List.of(new OperationCompletedEvent(SOURCE, outcome)), outcomes);
@@ -820,5 +820,11 @@ class FileModelTest {
 
         assertEquals(List.of(), current);
         assertEquals(List.of(), editorStates);
+    }
+
+    private OperationOutcome outcomeOf(Runnable action) {
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+        action.run();
+        return last(outcomes).outcome();
     }
 }

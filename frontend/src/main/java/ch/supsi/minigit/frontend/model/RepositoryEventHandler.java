@@ -1,17 +1,16 @@
 package ch.supsi.minigit.frontend.model;
 
-import ch.supsi.minigit.backend.application.OperationOutcome;
 
 public interface RepositoryEventHandler extends EventHandler{
-    OperationOutcome createRepository();
+    void createRepository();
 
-    OperationOutcome createBranch(String branchName);
+    void createBranch(String branchName);
 
-    OperationOutcome saveRepository();
+    void saveRepository();
 
-    OperationOutcome saveRepositoryAs(String location);
+    void saveRepositoryAs(String location);
 
-    OperationOutcome openRepository(String location);
+    void openRepository(String location);
 
     boolean hasSaveLocation();
 

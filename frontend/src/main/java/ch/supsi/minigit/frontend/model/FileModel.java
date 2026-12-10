@@ -47,17 +47,15 @@ public class FileModel implements FileEventHandler, UnsavedChanges {
     }
 
     @Override
-    public OperationOutcome createNewFile(String fileName) {
+    public void createNewFile(String fileName) {
         OperationOutcome outcome = this.files.addFiles(List.of(fileName));
         this.events.fireEvent(new OperationCompletedEvent(this, outcome));
-        return outcome;
     }
 
     @Override
-    public OperationOutcome deleteFile(String fileName) {
+    public void deleteFile(String fileName) {
         OperationOutcome outcome = this.files.removeFiles(List.of(fileName));
         this.events.fireEvent(new OperationCompletedEvent(this, outcome));
-        return outcome;
     }
 
     @Override
