@@ -14,7 +14,7 @@ public class DomainException extends Exception {
     public DomainException(Throwable cause, String messageKey, Object... parameters) {
         super(messageKey, cause);
         this.messageKey = messageKey;
-        this.parameters = List.of(parameters);
+        this.parameters = MessageParameters.of(parameters);
     }
 
     public List<Object> getParameters() {

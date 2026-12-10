@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.exception.MessageParameters;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
@@ -40,5 +41,13 @@ class OperationOutcomeTest {
     void rejectsNullOrBlankKey() {
         assertThrows(NullPointerException.class, () -> OperationOutcome.success(null));
         assertThrows(IllegalArgumentException.class, () -> OperationOutcome.error("  "));
+    }
+
+    @Test
+    void aNullParameterIsRefusedWithAClearMessage() {
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () -> OperationOutcome.success("files.created", "a.txt", null));
+
+        assertEquals(MessageParameters.NULL_PARAMETER, e.getMessage());
     }
 }

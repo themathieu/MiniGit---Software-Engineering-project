@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.business.interpreter;
 
+import ch.supsi.minigit.backend.business.exception.MessageParameters;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import org.junit.jupiter.api.Test;
 
@@ -78,5 +79,13 @@ class CommandOutcomeTest {
 
         assertEquals(List.of(), outcome.parameters());
         assertEquals(List.of(), outcome.output());
+    }
+
+    @Test
+    void aNullParameterIsRefusedWithAClearMessage() {
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () -> CommandOutcome.error("error.file.unknown", (Object) null));
+
+        assertEquals(MessageParameters.NULL_PARAMETER, e.getMessage());
     }
 }

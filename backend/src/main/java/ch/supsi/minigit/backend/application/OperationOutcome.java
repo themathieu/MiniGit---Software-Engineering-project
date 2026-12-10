@@ -1,5 +1,7 @@
 package ch.supsi.minigit.backend.application;
 
+import ch.supsi.minigit.backend.business.exception.MessageParameters;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -10,15 +12,15 @@ public record OperationOutcome(boolean success, String messageKey, List<Object> 
         if (messageKey.isBlank()) {
             throw new IllegalArgumentException("messageKey must not be blank");
         }
-        parameters = parameters == null ? List.of() : List.copyOf(parameters);
+        parameters = MessageParameters.copyOf(parameters);
     }
 
     public static OperationOutcome success(String messageKey, Object... parameters) {
-        return new OperationOutcome(true, messageKey, List.of(parameters));
+        return new OperationOutcome(true, messageKey, MessageParameters.of(parameters));
     }
 
     public static OperationOutcome error(String messageKey, Object... parameters) {
-        return new OperationOutcome(false, messageKey, List.of(parameters));
+        return new OperationOutcome(false, messageKey, MessageParameters.of(parameters));
     }
 
     public boolean isError() {

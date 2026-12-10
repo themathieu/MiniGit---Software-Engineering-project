@@ -41,4 +41,12 @@ class DomainExceptionTest {
         assertEquals(List.of("project.json"), e.getParameters());
         assertEquals("error.repository.store", e.getMessage());
     }
+
+    @Test
+    void aNullParameterIsRefusedWithAClearMessage() {
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () -> new DomainException("error.file.unknown", (Object) null));
+
+        assertEquals(MessageParameters.NULL_PARAMETER, e.getMessage());
+    }
 }

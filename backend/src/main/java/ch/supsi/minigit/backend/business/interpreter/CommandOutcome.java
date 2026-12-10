@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.business.interpreter;
 
+import ch.supsi.minigit.backend.business.exception.MessageParameters;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 
 import java.util.List;
@@ -24,7 +25,7 @@ public record CommandOutcome(boolean success, String messageKey, List<Object> pa
         if (stateChanged && !success) {
             throw new IllegalArgumentException("a failed command cannot change the state");
         }
-        parameters = parameters == null ? List.of() : List.copyOf(parameters);
+        parameters = MessageParameters.copyOf(parameters);
         output = output == null ? List.of() : List.copyOf(output);
     }
 
@@ -43,7 +44,7 @@ public record CommandOutcome(boolean success, String messageKey, List<Object> pa
     }
 
     public static CommandOutcome error(String messageKey, Object... parameters) {
-        return new CommandOutcome(false, messageKey, List.of(parameters), List.of(), false, false);
+        return new CommandOutcome(false, messageKey, MessageParameters.of(parameters), List.of(), false, false);
     }
 
     public static CommandOutcome errorOf(DomainException e) {
