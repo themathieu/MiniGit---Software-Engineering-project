@@ -5,6 +5,7 @@ import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.Commit;
 import ch.supsi.minigit.backend.business.model.Repository;
 import ch.supsi.minigit.backend.business.model.TextFile;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -181,7 +182,15 @@ class JsonRepositoryFormatTest {
 
             assertEquals(RepositoryDocument.INVALID_KEY, e.getMessageKey(), "text: [" + text + "]");
             assertEquals(List.of(), e.getParameters());
+            assertNotNull(e.getCause(), "text: [" + text + "]");
         }
+    }
+
+    @Test
+    void fromJsonKeepsTheErrorOfTheJsonParserAsTheCause() {
+        DomainException e = refusal("not json");
+
+        assertInstanceOf(JsonProcessingException.class, e.getCause());
     }
 
     @Test
@@ -215,6 +224,18 @@ class JsonRepositoryFormatTest {
 
         assertEquals(RepositoryDocument.INVALID_KEY, refusal(mapper.writeValueAsString(missing)).getMessageKey());
         assertEquals(RepositoryDocument.INVALID_KEY, refusal(mapper.writeValueAsString(newer)).getMessageKey());
+    }
+
+    @Test
+    void fromJsonKeepsTheRefusalOfTheDomainAsTheCause() throws Exception {
+        ObjectNode unknownCurrent = tree(new Repository());
+        unknownCurrent.put("currentBranch", "nope");
+
+        DomainException e = refusal(mapper.writeValueAsString(unknownCurrent));
+
+        DomainException cause = assertInstanceOf(DomainException.class, e.getCause());
+        assertEquals("error.branch.unknown", cause.getMessageKey());
+        assertEquals(List.of("nope"), cause.getParameters());
     }
 
     @Test

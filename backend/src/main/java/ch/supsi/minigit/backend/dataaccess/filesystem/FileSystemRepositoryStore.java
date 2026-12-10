@@ -38,7 +38,7 @@ public class FileSystemRepositoryStore implements RepositoryStore {
             }
             Files.writeString(file, json, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new DomainException(STORE_FAILED_KEY, location);
+            throw new DomainException(e, STORE_FAILED_KEY, location);
         }
     }
 
@@ -53,7 +53,7 @@ public class FileSystemRepositoryStore implements RepositoryStore {
         try {
             return format.fromJson(Files.readString(file, StandardCharsets.UTF_8));
         } catch (IOException e) {
-            throw new DomainException(STORE_FAILED_KEY, location);
+            throw new DomainException(e, STORE_FAILED_KEY, location);
         }
     }
 
@@ -68,7 +68,7 @@ public class FileSystemRepositoryStore implements RepositoryStore {
         try {
             return baseDirectory.resolve(location);
         } catch (InvalidPathException e) {
-            throw new DomainException(STORE_FAILED_KEY, location);
+            throw new DomainException(e, STORE_FAILED_KEY, location);
         }
     }
 }

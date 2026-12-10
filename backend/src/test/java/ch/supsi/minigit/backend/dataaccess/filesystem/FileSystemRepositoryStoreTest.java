@@ -15,6 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
@@ -124,6 +125,7 @@ class FileSystemRepositoryStoreTest extends RepositoryStoreContractTest {
 
         assertEquals(RepositoryStore.STORE_FAILED_KEY, e.getMessageKey());
         assertEquals(List.of("folder"), e.getParameters());
+        assertInstanceOf(IOException.class, e.getCause());
     }
 
     @Test
@@ -161,6 +163,7 @@ class FileSystemRepositoryStoreTest extends RepositoryStoreContractTest {
 
         assertEquals(RepositoryStore.STORE_FAILED_KEY, e.getMessageKey());
         assertEquals(List.of("corrupted.bin"), e.getParameters());
+        assertInstanceOf(IOException.class, e.getCause());
     }
 
     @Test
@@ -174,6 +177,7 @@ class FileSystemRepositoryStoreTest extends RepositoryStoreContractTest {
                 assertThrows(DomainException.class, () -> store.save(new Repository(), invalid)))) {
             assertEquals(RepositoryStore.STORE_FAILED_KEY, e.getMessageKey());
             assertEquals(List.of(invalid), e.getParameters());
+            assertInstanceOf(InvalidPathException.class, e.getCause());
         }
         assertThrows(NullPointerException.class, () -> store.load(null));
     }

@@ -8,6 +8,7 @@ import ch.supsi.minigit.backend.business.model.Repository;
 import ch.supsi.minigit.backend.business.model.TextFile;
 import ch.supsi.minigit.backend.dataaccess.db.config.JpaManager;
 import ch.supsi.minigit.backend.dataaccess.format.RepositoryDocumentMapper;
+import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -83,6 +84,7 @@ class DatabaseRepositoryStoreTest extends RepositoryStoreContractTest {
 
         assertEquals(RepositoryStore.STORE_FAILED_KEY, e.getMessageKey());
         assertEquals(List.of(tooLong), e.getParameters());
+        assertInstanceOf(PersistenceException.class, e.getCause());
         assertFalse(store.exists(tooLong));
     }
 
@@ -103,6 +105,7 @@ class DatabaseRepositoryStoreTest extends RepositoryStoreContractTest {
         for (DomainException e : errors) {
             assertEquals(RepositoryStore.STORE_FAILED_KEY, e.getMessageKey());
             assertEquals(List.of("project"), e.getParameters());
+            assertInstanceOf(PersistenceException.class, e.getCause());
         }
     }
 

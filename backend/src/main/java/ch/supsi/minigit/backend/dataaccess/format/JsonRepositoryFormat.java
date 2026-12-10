@@ -26,7 +26,7 @@ public final class JsonRepositoryFormat {
         try {
             return mapper.writeValueAsString(RepositoryDocumentMapper.toDocument(repository));
         } catch (JsonProcessingException e) {
-            throw new DomainException(RepositoryDocument.INVALID_KEY);
+            throw new DomainException(e, RepositoryDocument.INVALID_KEY);
         }
     }
 
@@ -35,7 +35,7 @@ public final class JsonRepositoryFormat {
         try {
             return RepositoryDocumentMapper.toRepository(mapper.readValue(json, RepositoryDocument.class));
         } catch (JsonProcessingException | DomainException e) {
-            throw new DomainException(RepositoryDocument.INVALID_KEY);
+            throw new DomainException(e, RepositoryDocument.INVALID_KEY);
         }
     }
 

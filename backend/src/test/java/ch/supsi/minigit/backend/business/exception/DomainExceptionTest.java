@@ -2,6 +2,7 @@ package ch.supsi.minigit.backend.business.exception;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,5 +23,22 @@ class DomainExceptionTest {
         DomainException e = new DomainException("error.command.quote.unclosed");
 
         assertEquals(List.of(), e.getParameters());
+    }
+
+    @Test
+    void hasNoCauseWhenNoneIsGiven() {
+        assertNull(new DomainException("error.command.unknown", "foo").getCause());
+    }
+
+    @Test
+    void keepsTheCauseTheMessageKeyAndTheParameters() {
+        IOException cause = new IOException("disk full");
+
+        DomainException e = new DomainException(cause, "error.repository.store", "project.json");
+
+        assertSame(cause, e.getCause());
+        assertEquals("error.repository.store", e.getMessageKey());
+        assertEquals(List.of("project.json"), e.getParameters());
+        assertEquals("error.repository.store", e.getMessage());
     }
 }

@@ -34,7 +34,7 @@ public class DefaultPreferencesService implements PreferencesService {
         try {
             dao.save(preferences);
         } catch (IOException e) {
-            throw new DomainException(SAVE_FAILED_KEY);
+            throw new DomainException(e, SAVE_FAILED_KEY);
         }
         this.savedPreferences = preferences;
     }

@@ -8,7 +8,11 @@ public class DomainException extends Exception {
     private final List<Object> parameters;
 
     public DomainException(String messageKey, Object... parameters) {
-        super(messageKey);
+        this(null, messageKey, parameters);
+    }
+
+    public DomainException(Throwable cause, String messageKey, Object... parameters) {
+        super(messageKey, cause);
         this.messageKey = messageKey;
         this.parameters = List.of(parameters);
     }

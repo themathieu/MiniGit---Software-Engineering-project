@@ -55,12 +55,14 @@ class DefaultPreferencesServiceTest {
     @Test
     void aWriteErrorBecomesADomainErrorAndChangesNothing() throws Exception {
         PreferencesDao dao = daoLoading(Preferences.defaults());
-        doThrow(new IOException("disk full")).when(dao).save(ITALIAN);
+        IOException diskFull = new IOException("disk full");
+        doThrow(diskFull).when(dao).save(ITALIAN);
         PreferencesService service = new DefaultPreferencesService(dao);
 
         DomainException e = assertThrows(DomainException.class, () -> service.save(ITALIAN));
 
         assertEquals(PreferencesService.SAVE_FAILED_KEY, e.getMessageKey());
+        assertSame(diskFull, e.getCause());
         assertEquals(Preferences.defaults(), service.getSavedPreferences());
     }
 

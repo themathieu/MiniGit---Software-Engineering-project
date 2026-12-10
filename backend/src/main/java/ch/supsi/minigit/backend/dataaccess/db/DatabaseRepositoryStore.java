@@ -79,7 +79,7 @@ public class DatabaseRepositoryStore implements RepositoryStore {
             em = jpa.getEntityManager();
             return work.runWith(em);
         } catch (PersistenceException e) {
-            throw new DomainException(STORE_FAILED_KEY, label);
+            throw new DomainException(e, STORE_FAILED_KEY, label);
         } finally {
             close(em);
         }
