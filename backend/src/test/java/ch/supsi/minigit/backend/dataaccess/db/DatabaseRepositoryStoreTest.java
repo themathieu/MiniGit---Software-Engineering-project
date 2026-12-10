@@ -110,6 +110,19 @@ class DatabaseRepositoryStoreTest extends RepositoryStoreContractTest {
     }
 
     @Test
+    void aDatabaseThatCannotBeOpenedIsUnavailable() {
+        JpaManager unreachable = new JpaManager("no-such-pu");
+        managers.add(unreachable);
+        RepositoryStore store = new DatabaseRepositoryStore(unreachable);
+
+        DomainException e = assertThrows(DomainException.class, store::checkAvailable);
+
+        assertEquals(DatabaseRepositoryStore.UNAVAILABLE_KEY, e.getMessageKey());
+        assertEquals(List.of(), e.getParameters());
+        assertInstanceOf(PersistenceException.class, e.getCause());
+    }
+
+    @Test
     void theStoreNeedsAJpaManagerALabelAndARepository() throws DomainException {
         RepositoryStore store = createStore();
         Repository repository = new Repository();

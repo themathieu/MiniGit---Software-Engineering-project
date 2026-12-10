@@ -50,5 +50,10 @@ public class DefaultPersistenceService implements PersistenceService {
         Repository loaded = store.load(location);
         repositories.openRepository(loaded, location);
     }
+
+    @Override
+    public void checkAvailable() throws DomainException {
+        store.checkAvailable();
+    }
 }
 

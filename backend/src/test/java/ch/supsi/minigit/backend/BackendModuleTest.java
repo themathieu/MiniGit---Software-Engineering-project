@@ -118,4 +118,16 @@ class BackendModuleTest {
         assertEquals(RepositoryStore.STORE_FAILED_KEY, outcome.messageKey());
         assertEquals(List.of("project"), outcome.parameters());
     }
+
+    @Test
+    void withTheDatabasePreferenceTheFacadeSaysWhetherTheDatabaseIsAvailable() {
+        Backend running = new Backend(backendModule(DATABASE, "minigit-test-pu"));
+        Backend notRunning = new Backend(backendModule(DATABASE, "no-such-pu"));
+
+        OperationOutcome available = running.persistence().checkPersistence();
+        OperationOutcome unavailable = notRunning.persistence().checkPersistence();
+
+        assertEquals(OperationOutcome.success("persistence.available"), available);
+        assertEquals(OperationOutcome.error(DatabaseRepositoryStore.UNAVAILABLE_KEY), unavailable);
+    }
 }

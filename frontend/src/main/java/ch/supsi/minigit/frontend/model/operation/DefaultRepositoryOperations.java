@@ -64,4 +64,9 @@ public class DefaultRepositoryOperations implements RepositoryOperations {
     public boolean hasSaveLocation() {
         return this.persistence.currentRepositoryLocation().isPresent();
     }
+
+    @Override
+    public OperationOutcome checkPersistence() {
+        return this.persistence.checkPersistence();
+    }
 }

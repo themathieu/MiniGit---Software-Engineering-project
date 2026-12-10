@@ -18,4 +18,6 @@ public interface RepositoryOperations {
 
     boolean hasSaveLocation();
 
+    OperationOutcome checkPersistence();
+
 }

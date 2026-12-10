@@ -30,4 +30,8 @@ public class InMemoryRepositoryStore implements RepositoryStore {
     public boolean exists(String location) throws DomainException {
         return saved.containsKey(location);
     }
+
+    @Override
+    public void checkAvailable() {
+    }
 }

@@ -13,4 +13,6 @@ public interface PersistenceApplication {
     Optional<String> currentRepositoryLocation();
 
     boolean hasUnsavedChanges();
+
+    OperationOutcome checkPersistence();
 }

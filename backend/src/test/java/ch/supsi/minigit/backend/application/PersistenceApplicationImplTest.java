@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 
 // on the real services and the in-memory store
 class PersistenceApplicationImplTest {
@@ -134,5 +136,22 @@ class PersistenceApplicationImplTest {
     void loadRepositoryReportsABlankLocation() {
         assertEquals(OperationOutcome.error("error.repository.location.blank"), application.loadRepository(" "));
         assertTrue(application.currentRepositoryLocation().isEmpty());
+    }
+
+    @Test
+    void checkPersistenceSucceedsWhenTheStoreIsAvailable() {
+        assertEquals(OperationOutcome.success(PersistenceApplicationImpl.PERSISTENCE_AVAILABLE_KEY), application.checkPersistence());
+    }
+
+    @Test
+    void checkPersistenceReportsAnUnavailableStoreWithItsKeyAndParameters() throws DomainException {
+        RepositoryStore unavailable = mock(RepositoryStore.class);
+        doThrow(new DomainException("error.persistence.filesystem.unavailable", "/home/x/.minigit/repositories"))
+                .when(unavailable).checkAvailable();
+        PersistenceApplication withoutStore =
+                new PersistenceApplicationImpl(repositories, new DefaultPersistenceService(repositories, unavailable));
+
+        assertEquals(OperationOutcome.error("error.persistence.filesystem.unavailable", "/home/x/.minigit/repositories"),
+                withoutStore.checkPersistence());
     }
 }

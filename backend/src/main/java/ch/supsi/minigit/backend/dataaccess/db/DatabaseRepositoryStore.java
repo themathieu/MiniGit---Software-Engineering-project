@@ -12,11 +12,15 @@ import jakarta.persistence.PersistenceException;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 public class DatabaseRepositoryStore implements RepositoryStore {
 
+    public static final String UNAVAILABLE_KEY = "error.persistence.database.unavailable";
+
     private static final String BY_LABEL = "select r from RepositoryEntity r where r.label = :label";
     private static final String COUNT_BY_LABEL = "select count(r) from RepositoryEntity r where r.label = :label";
+    private static final String COUNT_ALL = "select count(r) from RepositoryEntity r";
 
     private final JpaManager jpa;
 
@@ -63,6 +67,12 @@ public class DatabaseRepositoryStore implements RepositoryStore {
                 .getSingleResult() > 0);
     }
 
+    @Override
+    public void checkAvailable() throws DomainException {
+        withEntityManager(em -> em.createQuery(COUNT_ALL, Long.class).getSingleResult(),
+                e -> new DomainException(e, UNAVAILABLE_KEY));
+    }
+
     private static Optional<RepositoryEntity> find(EntityManager em, String label) {
         return em.createQuery(BY_LABEL, RepositoryEntity.class)
                 .setParameter("label", label)
@@ -74,12 +84,16 @@ public class DatabaseRepositoryStore implements RepositoryStore {
     // one place: opens EntityManager, runs the work, rolls back what was not committed and close it
     private <R> R withEntityManager(String label, Work<R> work) throws DomainException {
         Objects.requireNonNull(label, "label must not be null");
+        return withEntityManager(work, e -> new DomainException(e, STORE_FAILED_KEY, label));
+    }
+
+    private <R> R withEntityManager(Work<R> work, Function<PersistenceException, DomainException> failure) throws DomainException {
         EntityManager em = null;
         try {
             em = jpa.getEntityManager();
             return work.runWith(em);
         } catch (PersistenceException e) {
-            throw new DomainException(e, STORE_FAILED_KEY, label);
+            throw failure.apply(e);
         } finally {
             close(em);
         }

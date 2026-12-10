@@ -17,6 +17,9 @@ public class MainCli {
         Injector injector = Guice.createInjector(
                 new BackendFacadesModule(new Backend()), new I18nModule(), new ModelModule(), new CliModule());
 
+        if (!injector.getInstance(StartupCheck.class).passes()) {
+            return;
+        }
         injector.getInstance(ConsoleFeedbackView.class).subscribeTo(injector.getInstance(ModelEventPublisher.class));
         injector.getInstance(CliMenu.class).run();
     }

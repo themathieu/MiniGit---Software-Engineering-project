@@ -14,5 +14,7 @@ public interface RepositoryStore {
     Repository load(String location) throws DomainException;
 
     boolean exists(String location) throws DomainException;
+
+    void checkAvailable() throws DomainException;
 }
 

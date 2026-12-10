@@ -4,6 +4,8 @@ import ch.supsi.minigit.backend.application.CommandApplication;
 import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.backend.application.PersistenceApplication;
 import ch.supsi.minigit.backend.application.PreferencesApplication;
+import ch.supsi.minigit.frontend.StartupCheck;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.model.BuildInfoModel;
 import ch.supsi.minigit.frontend.model.CommandModel;
 import ch.supsi.minigit.frontend.model.PreferencesModel;
@@ -36,6 +38,12 @@ public class ModelModule extends AbstractModule {
     @Singleton
     RepositoryOperations repositoryOperations(MiniGitApplication backend, PersistenceApplication persistence, RepositoryStatePublisher state) {
         return new DefaultRepositoryOperations(backend, persistence, state);
+    }
+
+    @Provides
+    @Singleton
+    StartupCheck startupCheck(RepositoryOperations operations, MessageProvider messages) {
+        return new StartupCheck(operations, messages, System.err);
     }
 
     @Provides

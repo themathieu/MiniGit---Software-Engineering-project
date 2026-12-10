@@ -15,6 +15,8 @@ import java.util.Objects;
 // the location is the path of a JSON file
 public class FileSystemRepositoryStore implements RepositoryStore {
 
+    public static final String UNAVAILABLE_KEY = "error.persistence.filesystem.unavailable";
+
     private final Path baseDirectory;
     private final JsonRepositoryFormat format;
 
@@ -60,6 +62,18 @@ public class FileSystemRepositoryStore implements RepositoryStore {
     @Override
     public boolean exists(String location) throws DomainException {
         return Files.isRegularFile(fileAt(location));
+    }
+
+    @Override
+    public void checkAvailable() throws DomainException {
+        try {
+            Files.createDirectories(baseDirectory);
+        } catch (IOException e) {
+            throw new DomainException(e, UNAVAILABLE_KEY, baseDirectory.toString());
+        }
+        if (!Files.isWritable(baseDirectory)) {
+            throw new DomainException(UNAVAILABLE_KEY, baseDirectory.toString());
+        }
     }
 
     // a location that is not a valid path on this system cannot be read or written

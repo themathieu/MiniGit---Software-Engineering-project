@@ -22,6 +22,7 @@ import com.google.inject.Guice;
 import com.google.inject.Inject;
 import com.google.inject.name.Named;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.geometry.Orientation;
 import javafx.scene.Scene;
 import javafx.scene.control.SplitPane;
@@ -48,6 +49,7 @@ public class MainFx extends Application {
     @Inject private WidgetDirector widgetDirector;
     @Inject private ModelEventPublisher events;
     @Inject @Named(GuiModule.QUIT) private Command quitCommand;
+    @Inject private StartupCheck startupCheck;
 
     public MainFx() {
         this(new Backend());
@@ -73,6 +75,10 @@ public class MainFx extends Application {
 
     @Override
     public void start(Stage primaryStage) throws Exception {
+        if (!this.startupCheck.passes()) {
+            Platform.exit();
+            return;
+        }
 
         // MAIN WINDOW
         new MainWindowView(primaryStage, this.quitCommand).subscribeTo(this.events);

@@ -41,7 +41,7 @@ public class BackendModule extends AbstractModule {
         return new PropertiesApplicationInfoDao();
     }
 
-    // opens the database only at the first use (the application starts even when PostgreSQL is not running)
+    // opens the database only at the first use
     @Provides
     @Singleton
     JpaManager jpaManager() {

@@ -11,6 +11,7 @@ public class PersistenceApplicationImpl implements PersistenceApplication {
 
     public static final String REPOSITORY_SAVED_KEY = "repository.saved";
     public static final String REPOSITORY_LOADED_KEY = "repository.loaded";
+    public static final String PERSISTENCE_AVAILABLE_KEY = "persistence.available";
 
     private final RepositoryService repositories;
     private final PersistenceService persistence;
@@ -61,6 +62,16 @@ public class PersistenceApplicationImpl implements PersistenceApplication {
     @Override
     public boolean hasUnsavedChanges() {
         return repositories.hasUnsavedChanges();
+    }
+
+    @Override
+    public OperationOutcome checkPersistence() {
+        try {
+            persistence.checkAvailable();
+            return OperationOutcome.success(PERSISTENCE_AVAILABLE_KEY);
+        } catch (DomainException e) {
+            return Outcomes.errorOf(e);
+        }
     }
 
 

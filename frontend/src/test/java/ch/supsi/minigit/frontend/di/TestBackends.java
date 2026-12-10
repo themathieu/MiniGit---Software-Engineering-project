@@ -53,6 +53,10 @@ public final class TestBackends {
             public boolean exists(String location) {
                 return this.saved.containsKey(location);
             }
+
+            @Override
+            public void checkAvailable() {
+            }
         };
 
         return new Backend(Modules.override(new BackendModule()).with(binder -> {

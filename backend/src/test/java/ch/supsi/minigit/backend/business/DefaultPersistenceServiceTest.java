@@ -211,4 +211,21 @@ class DefaultPersistenceServiceTest {
         assertEquals(Optional.of("current.json"), repositories.getCurrentLocation());
         assertFalse(repositories.hasUnsavedChanges());
     }
+
+    @Test
+    void checkAvailablePassesWhenTheStoreIsAvailable() {
+        assertDoesNotThrow(service::checkAvailable);
+    }
+
+    @Test
+    void checkAvailablePassesOnTheErrorOfTheStore() throws DomainException {
+        RepositoryStore unavailable = mock(RepositoryStore.class);
+        DomainException error = new DomainException("error.persistence.database.unavailable");
+        doThrow(error).when(unavailable).checkAvailable();
+
+        DomainException e = assertThrows(DomainException.class,
+                () -> new DefaultPersistenceService(repositories, unavailable).checkAvailable());
+
+        assertSame(error, e);
+    }
 }

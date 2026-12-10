@@ -216,4 +216,24 @@ class DefaultRepositoryOperationsTest {
         assertEquals(List.of("missing"), outcome.parameters());
         assertTrue(published.isEmpty());
     }
+
+    @Test
+    void checkPersistenceReturnsTheOutcomeOfThePersistenceFacadeAndPublishesNothing() {
+        MiniGitApplication backend = mock(MiniGitApplication.class);
+        PersistenceApplication persistence = mock(PersistenceApplication.class);
+        OperationOutcome unavailable = OperationOutcome.error("error.persistence.database.unavailable");
+        when(persistence.checkPersistence()).thenReturn(unavailable);
+        List<AbstractEvent> published = recordInOrder(events, RepositoryChangedEvent.class, FilesChangedEvent.class);
+
+        OperationOutcome outcome = new DefaultRepositoryOperations(backend, persistence,
+                new RepositoryStatePublisher(backend, events)).checkPersistence();
+
+        assertSame(unavailable, outcome);
+        assertTrue(published.isEmpty());
+    }
+
+    @Test
+    void theInMemoryStoreOfTheTestBackendIsAvailable() {
+        assertTrue(operationsOn(TestBackends.withDefaultPreferences()).checkPersistence().success());
+    }
 }

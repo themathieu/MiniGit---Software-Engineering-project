@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 // the contract of every store plus what is specific to files
 class FileSystemRepositoryStoreTest extends RepositoryStoreContractTest {
@@ -180,6 +181,45 @@ class FileSystemRepositoryStoreTest extends RepositoryStoreContractTest {
             assertInstanceOf(InvalidPathException.class, e.getCause());
         }
         assertThrows(NullPointerException.class, () -> store.load(null));
+    }
+
+    @Test
+    void checkAvailableCreatesTheMissingFolder() throws DomainException {
+        Path base = directory.resolve("home/.minigit/repositories");
+
+        new FileSystemRepositoryStore(base, new JsonRepositoryFormat()).checkAvailable();
+
+        assertTrue(Files.isDirectory(base));
+    }
+
+    @Test
+    void aFolderThatCannotBeCreatedIsUnavailable() throws IOException {
+        Path file = Files.writeString(directory.resolve("not-a-folder"), "text", StandardCharsets.UTF_8);
+        Path base = file.resolve("repositories");
+        RepositoryStore store = new FileSystemRepositoryStore(base, new JsonRepositoryFormat());
+
+        DomainException e = assertThrows(DomainException.class, store::checkAvailable);
+
+        assertEquals(FileSystemRepositoryStore.UNAVAILABLE_KEY, e.getMessageKey());
+        assertEquals(List.of(base.toString()), e.getParameters());
+        assertInstanceOf(IOException.class, e.getCause());
+    }
+
+    @Test
+    void aReadOnlyFolderIsUnavailable() throws IOException {
+        Path base = Files.createDirectory(directory.resolve("read-only"));
+        // root, as in some CI containers, may write anyway: then there is nothing to check
+        assumeTrue(base.toFile().setWritable(false) && !Files.isWritable(base));
+        RepositoryStore store = new FileSystemRepositoryStore(base, new JsonRepositoryFormat());
+
+        try {
+            DomainException e = assertThrows(DomainException.class, store::checkAvailable);
+
+            assertEquals(FileSystemRepositoryStore.UNAVAILABLE_KEY, e.getMessageKey());
+            assertEquals(List.of(base.toString()), e.getParameters());
+        } finally {
+            base.toFile().setWritable(true);
+        }
     }
 
     @Test

@@ -15,5 +15,7 @@ public interface PersistenceService {
 
     void load(String location) throws DomainException;
 
+    void checkAvailable() throws DomainException;
+
 
 }

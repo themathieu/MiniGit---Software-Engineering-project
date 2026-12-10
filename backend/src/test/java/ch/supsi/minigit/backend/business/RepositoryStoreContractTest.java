@@ -14,6 +14,11 @@ public abstract class RepositoryStoreContractTest {
     protected abstract RepositoryStore createStore();
 
     @Test
+    void aStoreReadyToUseIsAvailable() {
+        assertDoesNotThrow(() -> createStore().checkAvailable());
+    }
+
+    @Test
     void nothingExistsInAnEmptyStore() throws DomainException {
         assertFalse(createStore().exists("project"));
     }
