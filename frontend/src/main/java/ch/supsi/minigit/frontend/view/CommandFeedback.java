@@ -1,6 +1,7 @@
-package ch.supsi.minigit.frontend.i18n;
+package ch.supsi.minigit.frontend.view;
 
 import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.frontend.i18n.MessageProvider;
 
 import java.util.Objects;
 import java.util.Optional;

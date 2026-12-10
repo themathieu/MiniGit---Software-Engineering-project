@@ -2,7 +2,7 @@ package ch.supsi.minigit.frontend.cli;
 
 import ch.supsi.minigit.backend.application.CommandResult;
 import ch.supsi.minigit.backend.application.OperationOutcome;
-import ch.supsi.minigit.frontend.i18n.CommandFeedback;
+import ch.supsi.minigit.frontend.view.CommandFeedback;
 import ch.supsi.minigit.frontend.i18n.MessageProvider;
 import ch.supsi.minigit.frontend.model.event.CommandExecutedEvent;
 import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
