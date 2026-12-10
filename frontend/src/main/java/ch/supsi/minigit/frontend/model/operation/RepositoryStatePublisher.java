@@ -1,14 +1,16 @@
 package ch.supsi.minigit.frontend.model.operation;
 
+import ch.supsi.minigit.backend.application.*;
+import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryReplacedEvent;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
-import ch.supsi.minigit.backend.application.FileInfo;
-import ch.supsi.minigit.backend.application.MiniGitApplication;
 import ch.supsi.minigit.frontend.model.event.FilesChangedEvent;
 import ch.supsi.minigit.frontend.model.event.RepositoryChangedEvent;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 // reads the repository state from the backend and publishes it as events.
 public class RepositoryStatePublisher {
@@ -29,11 +31,22 @@ public class RepositoryStatePublisher {
         this.publishFiles();
     }
 
-    // without an active repository the list is empty
+    // without an active repository the lists are empty; a failed read is reported, the views keep their state
     public void publishFiles() {
+        if (!this.backend.hasActiveRepository()) {
+            this.events.fireEvent(new FilesChangedEvent(this, List.of(), List.of()));
+            return;
+        }
+        FileListResult files = this.backend.listFiles();
+        BranchStatusResult status = this.backend.branchStatus();
+        Optional<OperationOutcome> error = files.error().or(status::error);
+        if (error.isPresent()) {
+            this.events.fireEvent(new OperationCompletedEvent(this, error.get()));
+            return;
+        }
         this.events.fireEvent(new FilesChangedEvent(this,
-                this.backend.listFiles().files().stream().map(FileInfo::name).toList(),
-                this.backend.branchStatus().pendingFiles()));
+                files.files().stream().map(FileInfo::name).toList(),
+                status.pendingFiles()));
     }
 
     public void publishReplaced() {

@@ -5,6 +5,11 @@ import static ch.supsi.minigit.frontend.model.event.EventRecorder.SOURCE;
 import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import ch.supsi.minigit.backend.application.MiniGitApplication;
+import ch.supsi.minigit.frontend.model.event.OperationCompletedEvent;
+import ch.supsi.minigit.backend.application.OperationOutcome;
+import ch.supsi.minigit.backend.application.FileListResult;
+import ch.supsi.minigit.backend.application.FileInfo;
+import ch.supsi.minigit.backend.application.BranchStatusResult;
 import ch.supsi.minigit.backend.application.MiniGitApplicationImpl;
 import ch.supsi.minigit.backend.application.PendingChange;
 import ch.supsi.minigit.backend.application.PendingFile;
@@ -26,6 +31,7 @@ import static ch.supsi.minigit.frontend.model.event.EventRecorder.record;
 import static ch.supsi.minigit.frontend.model.event.EventRecorder.recordInOrder;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class RepositoryStatePublisherTest {
 
@@ -130,5 +136,37 @@ class RepositoryStatePublisherTest {
 
         assertEquals(List.of(RepositoryReplacedEvent.class, RepositoryChangedEvent.class, FilesChangedEvent.class),
                 published.stream().map(Object::getClass).toList());
+    }
+
+    @Test
+    void aFailedFileListIsReportedAndNoFilesArePublished() {
+        MiniGitApplication failing = mock(MiniGitApplication.class);
+        OperationOutcome error = OperationOutcome.error("error.repository.store", "project");
+        when(failing.hasActiveRepository()).thenReturn(true);
+        when(failing.listFiles()).thenReturn(FileListResult.error(error));
+        when(failing.branchStatus()).thenReturn(BranchStatusResult.of(List.of()));
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        new RepositoryStatePublisher(failing, events).publishFiles();
+
+        assertTrue(files.isEmpty());
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, error)), outcomes);
+    }
+
+    @Test
+    void aFailedBranchStatusIsReportedAndNoFilesArePublished() {
+        MiniGitApplication failing = mock(MiniGitApplication.class);
+        OperationOutcome error = OperationOutcome.error("error.repository.none");
+        when(failing.hasActiveRepository()).thenReturn(true);
+        when(failing.listFiles()).thenReturn(FileListResult.of(List.of(new FileInfo("a.txt"))));
+        when(failing.branchStatus()).thenReturn(BranchStatusResult.error(error));
+        List<FilesChangedEvent> files = record(events, FilesChangedEvent.class);
+        List<OperationCompletedEvent> outcomes = record(events, OperationCompletedEvent.class);
+
+        new RepositoryStatePublisher(failing, events).publishFiles();
+
+        assertTrue(files.isEmpty());
+        assertEquals(List.of(new OperationCompletedEvent(SOURCE, error)), outcomes);
     }
 }
