@@ -31,7 +31,17 @@ class RepositoryEntityPersistenceTest {
     }
 
     private void persist(Repository repository, String label) {
-        jpa.executeInTransaction(em -> em.persist(RepositoryEntityMapper.toEntity(repository, label)));
+        EntityManager em = jpa.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.persist(RepositoryEntityMapper.toEntity(repository, label));
+            em.getTransaction().commit();
+        } finally {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            em.close();
+        }
     }
 
     // a new EntityManager: the repository is read from the database, not from the cache of the one that saved it

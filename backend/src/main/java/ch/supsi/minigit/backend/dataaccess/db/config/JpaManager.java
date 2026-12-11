@@ -2,11 +2,8 @@ package ch.supsi.minigit.backend.dataaccess.db.config;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.Persistence;
 
-import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.Objects;
 
 public class JpaManager {
@@ -28,41 +25,6 @@ public class JpaManager {
 
     public EntityManager getEntityManager() {
         return getEntityManagerFactory().createEntityManager();
-    }
-
-    public void executeInTransaction(Consumer<EntityManager> action) {
-        EntityManager em = getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            action.accept(em);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
-            throw new RuntimeException("Transaction failed", e);
-        } finally {
-            em.close();
-        }
-    }
-
-    public <R> R executeInTransactionWithResult(Function<EntityManager, R> action) {
-        EntityManager em = getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            R result = action.apply(em);
-            tx.commit();
-            return result;
-        } catch (Exception e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
-            throw new RuntimeException("Transaction failed", e);
-        } finally {
-            em.close();
-        }
     }
 
     public synchronized void close() {
