@@ -18,7 +18,7 @@ class EditorStateChangedEventTest {
 
     @Test
     void isAPropertyEventWithTheOldAndTheNewState() {
-        EditorState old = EditorState.readOnly("a.txt");
+        EditorState old = new EditorState("a.txt", false, false);
         EditorState current = new EditorState("a.txt", true, false);
 
         EditorStateChangedEvent event = new EditorStateChangedEvent(SOURCE, old, current);
@@ -35,8 +35,8 @@ class EditorStateChangedEventTest {
 
     @Test
     void twoEventsWithTheSameNewStateAreEqualWhateverTheSourceAndTheOldState() {
-        EditorStateChangedEvent first = new EditorStateChangedEvent(SOURCE, null, EditorState.readOnly("a.txt"));
-        EditorStateChangedEvent second = new EditorStateChangedEvent(new Object(), EditorState.readOnly("b.txt"), EditorState.readOnly("a.txt"));
+        EditorStateChangedEvent first = new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", false, false));
+        EditorStateChangedEvent second = new EditorStateChangedEvent(new Object(), new EditorState("b.txt", false, false), new EditorState("a.txt", false, false));
 
         assertEquals(first, second);
         assertEquals(first.hashCode(), second.hashCode());

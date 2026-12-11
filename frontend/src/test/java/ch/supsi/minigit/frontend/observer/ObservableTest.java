@@ -154,7 +154,7 @@ class ObservableTest {
         List<EditorStateChangedEvent> received = new ArrayList<>();
         subject.addObserver(received::add, EditorStateChangedEvent.class);
 
-        subject.fireEvent(new EditorStateChangedEvent(SOURCE, null, EditorState.readOnly("")));
+        subject.fireEvent(new EditorStateChangedEvent(SOURCE, null, new EditorState("", false, false)));
 
         assertEquals(1, received.size());
     }

@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.dataaccess.format;
 
+import ch.supsi.minigit.backend.business.RepositoryStore;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.Repository;
@@ -103,7 +104,7 @@ class RepositoryDocumentMapperTest {
         Branch main = RepositoryDocumentMapper.toRepository(document).getCurrentBranch();
 
         assertTrue(main.getFiles().isEmpty());
-        assertEquals(T2, main.findDeletedFile("gone.txt").orElseThrow().getDeletionDate().orElseThrow());
+        assertEquals(T2, main.findFile("gone.txt").orElseThrow().getDeletionDate().orElseThrow());
     }
 
     @Test
@@ -111,7 +112,7 @@ class RepositoryDocumentMapperTest {
         for (int version : new int[]{0, 2, -1}) {
             DomainException e = refusal(new RepositoryDocument(version, "main", List.of(main())));
 
-            assertEquals(RepositoryDocument.INVALID_KEY, e.getMessageKey(), "version " + version);
+            assertEquals(RepositoryStore.INVALID_KEY, e.getMessageKey(), "version " + version);
         }
     }
 
@@ -128,7 +129,7 @@ class RepositoryDocumentMapperTest {
                 new RepositoryDocument(1, "main", java.util.Arrays.asList((BranchDocument) null)),
         };
         for (RepositoryDocument document : documents) {
-            assertEquals(RepositoryDocument.INVALID_KEY, refusal(document).getMessageKey());
+            assertEquals(RepositoryStore.INVALID_KEY, refusal(document).getMessageKey());
         }
     }
 
@@ -145,7 +146,7 @@ class RepositoryDocumentMapperTest {
         for (CommitDocument commit : commits) {
             RepositoryDocument document = documentOf("main", branch("main", List.of(), List.of(commit)));
 
-            assertEquals(RepositoryDocument.INVALID_KEY, refusal(document).getMessageKey());
+            assertEquals(RepositoryStore.INVALID_KEY, refusal(document).getMessageKey());
         }
     }
 

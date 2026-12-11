@@ -10,7 +10,6 @@ import ch.supsi.minigit.frontend.observer.ModelEventPublisher;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -148,20 +147,8 @@ public class FileModel implements FileEventHandler, UnsavedChanges {
         this.deleteFile(this.currentFileName);
     }
 
-    public String getCurrentFileName() {
-        return currentFileName;
-    }
-
-    public boolean isEditing() {
-        return editing;
-    }
-
     public boolean hasPendingEdits() {
         return pendingContent != null;
-    }
-
-    public Optional<String> getPendingContent() {
-        return Optional.ofNullable(pendingContent);
     }
 
     private void onFilesChanged(FilesChangedEvent event) {

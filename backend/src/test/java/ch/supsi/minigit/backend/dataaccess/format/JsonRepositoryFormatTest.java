@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.dataaccess.format;
 
+import ch.supsi.minigit.backend.business.RepositoryStore;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.Commit;
@@ -180,7 +181,7 @@ class JsonRepositoryFormatTest {
         for (String text : texts) {
             DomainException e = refusal(text);
 
-            assertEquals(RepositoryDocument.INVALID_KEY, e.getMessageKey(), "text: [" + text + "]");
+            assertEquals(RepositoryStore.INVALID_KEY, e.getMessageKey(), "text: [" + text + "]");
             assertEquals(List.of(), e.getParameters());
             assertNotNull(e.getCause(), "text: [" + text + "]");
         }
@@ -197,8 +198,8 @@ class JsonRepositoryFormatTest {
     void fromJsonRefusesTextAfterTheDocument() throws DomainException {
         String valid = format.toJson(new Repository());
 
-        assertEquals(RepositoryDocument.INVALID_KEY, refusal(valid + " garbage").getMessageKey());
-        assertEquals(RepositoryDocument.INVALID_KEY, refusal(valid + valid).getMessageKey());
+        assertEquals(RepositoryStore.INVALID_KEY, refusal(valid + " garbage").getMessageKey());
+        assertEquals(RepositoryStore.INVALID_KEY, refusal(valid + valid).getMessageKey());
     }
 
     @Test
@@ -211,7 +212,7 @@ class JsonRepositoryFormatTest {
         ((ObjectNode) badDate.at("/branches/0/files/0")).put("lastModified", "yesterday");
 
         for (ObjectNode node : List.of(unknown, wrongType, badDate)) {
-            assertEquals(RepositoryDocument.INVALID_KEY, refusal(mapper.writeValueAsString(node)).getMessageKey());
+            assertEquals(RepositoryStore.INVALID_KEY, refusal(mapper.writeValueAsString(node)).getMessageKey());
         }
     }
 
@@ -222,8 +223,8 @@ class JsonRepositoryFormatTest {
         ObjectNode newer = tree(new Repository());
         newer.put("formatVersion", RepositoryDocument.CURRENT_VERSION + 1);
 
-        assertEquals(RepositoryDocument.INVALID_KEY, refusal(mapper.writeValueAsString(missing)).getMessageKey());
-        assertEquals(RepositoryDocument.INVALID_KEY, refusal(mapper.writeValueAsString(newer)).getMessageKey());
+        assertEquals(RepositoryStore.INVALID_KEY, refusal(mapper.writeValueAsString(missing)).getMessageKey());
+        assertEquals(RepositoryStore.INVALID_KEY, refusal(mapper.writeValueAsString(newer)).getMessageKey());
     }
 
     @Test
@@ -250,7 +251,7 @@ class JsonRepositoryFormatTest {
         for (ObjectNode node : List.of(unknownCurrent, badFileName, impossibleFile)) {
             DomainException e = refusal(mapper.writeValueAsString(node));
 
-            assertEquals(RepositoryDocument.INVALID_KEY, e.getMessageKey());
+            assertEquals(RepositoryStore.INVALID_KEY, e.getMessageKey());
             assertEquals(List.of(), e.getParameters());
         }
     }

@@ -2,7 +2,7 @@ package ch.supsi.minigit.frontend.command;
 
 import ch.supsi.minigit.frontend.controller.RepositoryEventController;
 
-public class NewRepositoryCommand implements Command{
+public class NewRepositoryCommand implements Command {
 
     final private RepositoryEventController receiver;
 

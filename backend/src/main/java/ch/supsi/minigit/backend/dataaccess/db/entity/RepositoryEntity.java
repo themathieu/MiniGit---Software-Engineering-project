@@ -43,10 +43,6 @@ public class RepositoryEntity {
         this.branches = branches == null ? null : new ArrayList<>(branches);
     }
 
-    String getLabel() {
-        return label;
-    }
-
     String getCurrentBranch() {
         return currentBranch;
     }

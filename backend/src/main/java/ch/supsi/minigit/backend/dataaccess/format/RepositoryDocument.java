@@ -8,9 +8,6 @@ public record RepositoryDocument(int formatVersion, String currentBranch, List<B
 
     public static final int CURRENT_VERSION = 1;
 
-    // key of every error of a document that cannot be read as a repo
-    public static final String INVALID_KEY = "error.repository.format.invalid";
-
     // A branch with all its files and its commit history (the removed ones too)
     public record BranchDocument(String name, List<FileDocument> files, List<CommitDocument> commits) { }
 

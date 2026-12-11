@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.dataaccess.format;
 
+import ch.supsi.minigit.backend.business.RepositoryStore;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.Commit;
@@ -103,6 +104,6 @@ public final class RepositoryDocumentMapper {
     }
 
     private static DomainException invalid() {
-        return new DomainException(RepositoryDocument.INVALID_KEY);
+        return new DomainException(RepositoryStore.INVALID_KEY);
     }
 }

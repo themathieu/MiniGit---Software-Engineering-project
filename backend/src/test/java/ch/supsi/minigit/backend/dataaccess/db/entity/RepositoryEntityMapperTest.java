@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.dataaccess.db.entity;
 
+import ch.supsi.minigit.backend.business.RepositoryStore;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.Repository;
@@ -46,10 +47,9 @@ class RepositoryEntityMapperTest {
     }
 
     @Test
-    void toEntityKeepsTheLabelTheCurrentBranchAndTheBranchesInCreationOrder() throws DomainException {
+    void toEntityKeepsTheCurrentBranchAndTheBranchesInCreationOrder() throws DomainException {
         RepositoryEntity entity = RepositoryEntityMapper.toEntity(sampleRepository(), "project");
 
-        assertEquals("project", entity.getLabel());
         assertEquals("dev", entity.getCurrentBranch());
         assertEquals(List.of("main", "dev"), entity.getBranches().stream().map(BranchEntity::getName).toList());
     }
@@ -136,7 +136,7 @@ class RepositoryEntityMapperTest {
         };
 
         for (int i = 0; i < entities.length; i++) {
-            assertEquals(RepositoryEntityMapper.INVALID_KEY, refusal(entities[i]).getMessageKey(), "case " + i);
+            assertEquals(RepositoryStore.INVALID_KEY, refusal(entities[i]).getMessageKey(), "case " + i);
         }
     }
 
@@ -152,7 +152,7 @@ class RepositoryEntityMapperTest {
         for (CommitEntity commit : commits) {
             DomainException e = refusal(entityOf("main", main(List.of(), List.of(commit))));
 
-            assertEquals(RepositoryEntityMapper.INVALID_KEY, e.getMessageKey());
+            assertEquals(RepositoryStore.INVALID_KEY, e.getMessageKey());
         }
     }
 
@@ -162,15 +162,19 @@ class RepositoryEntityMapperTest {
 
         DomainException e = refusal(entityOf("main", main(List.of(deletedButNeverCommitted), List.of())));
 
-        assertEquals(TextFile.INVALID_STATE_KEY, e.getMessageKey());
-        assertEquals(List.of("a.txt"), e.getParameters());
+        assertEquals(RepositoryStore.INVALID_KEY, e.getMessageKey());
+        DomainException cause = assertInstanceOf(DomainException.class, e.getCause());
+        assertEquals(TextFile.INVALID_STATE_KEY, cause.getMessageKey());
+        assertEquals(List.of("a.txt"), cause.getParameters());
     }
 
     @Test
     void toRepositoryRefusesAnUnknownCurrentBranch() {
         DomainException e = refusal(entityOf("dev", main(List.of(), List.of())));
 
-        assertEquals(Repository.UNKNOWN_BRANCH_KEY, e.getMessageKey());
-        assertEquals(List.of("dev"), e.getParameters());
+        assertEquals(RepositoryStore.INVALID_KEY, e.getMessageKey());
+        DomainException cause = assertInstanceOf(DomainException.class, e.getCause());
+        assertEquals(Repository.UNKNOWN_BRANCH_KEY, cause.getMessageKey());
+        assertEquals(List.of("dev"), cause.getParameters());
     }
 }

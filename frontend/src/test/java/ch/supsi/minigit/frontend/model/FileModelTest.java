@@ -38,6 +38,21 @@ class FileModelTest {
     private final ModelEventPublisher events = new ModelEventPublisher();
     private final FileModel model = new FileModel(
             new DefaultFileOperations(backend, new RepositoryStatePublisher(backend, events)), events);
+    private final List<EditorStateChangedEvent> editorStates = record(events, EditorStateChangedEvent.class);
+
+    private EditorStateChangedEvent lastEditorState() {
+        return editorStates.stream()
+                .filter(event -> event.getSource() == model)
+                .reduce((first, second) -> second)
+                .orElseGet(() -> new EditorStateChangedEvent(model, null, new EditorState("", false, false)));
+    }
+
+    private void assertUnsavedContent(String content) {
+        assertTrue(model.hasPendingEdits());
+        String fileName = lastEditorState().fileName();
+        model.saveFile();
+        assertEquals(content, backend.getFileContent(fileName).content().orElseThrow());
+    }
 
     @Test
     void createNewFilePublishesTheFilesThenTheOutcome() {
@@ -164,7 +179,7 @@ class FileModelTest {
         model.selectFile("a.txt");
 
         assertEquals(List.of(new CurrentFileChangedEvent(SOURCE, "a.txt", "hello")), current);
-        assertEquals("a.txt", model.getCurrentFileName());
+        assertEquals("a.txt", lastEditorState().fileName());
     }
 
     @Test
@@ -190,7 +205,7 @@ class FileModelTest {
         model.selectFile("b.txt");
 
         assertEquals(List.of(new CurrentFileChangedEvent(SOURCE, "b.txt", "bye")), current);
-        assertEquals("b.txt", model.getCurrentFileName());
+        assertEquals("b.txt", lastEditorState().fileName());
     }
 
     @Test
@@ -214,7 +229,7 @@ class FileModelTest {
 
         assertEquals(List.of(CurrentFileChangedEvent.none(SOURCE)), current);
         assertEquals("error.file.unknown", last(outcomes).outcome().messageKey());
-        assertEquals("", model.getCurrentFileName());
+        assertEquals("", lastEditorState().fileName());
     }
 
     @Test
@@ -227,7 +242,7 @@ class FileModelTest {
         model.deleteFile("a.txt");
 
         assertEquals(List.of(CurrentFileChangedEvent.none(SOURCE)), current);
-        assertEquals("", model.getCurrentFileName());
+        assertEquals("", lastEditorState().fileName());
     }
 
     @Test
@@ -255,7 +270,7 @@ class FileModelTest {
         model.deleteFile("b.txt");
 
         assertTrue(current.isEmpty());
-        assertEquals("a.txt", model.getCurrentFileName());
+        assertEquals("a.txt", lastEditorState().fileName());
     }
 
     @Test
@@ -277,7 +292,7 @@ class FileModelTest {
         events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of()));
 
         assertEquals(List.of(new CurrentFileChangedEvent(SOURCE, "a.txt", "other branch")), current);
-        assertEquals("a.txt", model.getCurrentFileName());
+        assertEquals("a.txt", lastEditorState().fileName());
     }
 
     @Test
@@ -301,7 +316,7 @@ class FileModelTest {
         events.fireEvent(new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of()));
 
         assertTrue(current.isEmpty());
-        assertEquals(Optional.of("hello world"), model.getPendingContent());
+        assertUnsavedContent("hello world");
     }
 
     @Test
@@ -332,8 +347,8 @@ class FileModelTest {
 
         model.selectFile("a.txt");
 
-        assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, EditorState.readOnly("a.txt"))), states);
-        assertFalse(model.isEditing());
+        assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", false, false))), states);
+        assertFalse(lastEditorState().editing());
     }
 
     @Test
@@ -344,7 +359,7 @@ class FileModelTest {
         model.editFile();
 
         assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", true, false))), states);
-        assertTrue(model.isEditing());
+        assertTrue(lastEditorState().editing());
         assertFalse(model.hasPendingEdits());
     }
 
@@ -382,7 +397,7 @@ class FileModelTest {
 
         assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", true, true))), states);
         assertTrue(model.hasPendingEdits());
-        assertEquals(Optional.of("hello world"), model.getPendingContent());
+        assertUnsavedContent("hello world");
     }
 
     @Test
@@ -396,7 +411,7 @@ class FileModelTest {
         model.editContent("hello wor");
 
         assertEquals(1, states.size());
-        assertEquals(Optional.of("hello wor"), model.getPendingContent());
+        assertUnsavedContent("hello wor");
     }
 
     @Test
@@ -410,7 +425,6 @@ class FileModelTest {
 
         assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", true, false))), states);
         assertFalse(model.hasPendingEdits());
-        assertTrue(model.getPendingContent().isEmpty());
     }
 
     @Test
@@ -442,8 +456,8 @@ class FileModelTest {
 
         model.selectFile("a.txt");
 
-        assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, EditorState.readOnly("a.txt"))), states);
-        assertFalse(model.isEditing());
+        assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", false, false))), states);
+        assertFalse(lastEditorState().editing());
     }
 
     @Test
@@ -455,8 +469,8 @@ class FileModelTest {
 
         model.deleteFile("a.txt");
 
-        assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, EditorState.readOnly(""))), states);
-        assertFalse(model.isEditing());
+        assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, new EditorState("", false, false))), states);
+        assertFalse(lastEditorState().editing());
         assertFalse(model.hasPendingEdits());
     }
 
@@ -476,7 +490,7 @@ class FileModelTest {
                 new FilesChangedEvent(SOURCE, List.of("a.txt"), List.of(new PendingFile("a.txt", PendingChange.NEW))),
                 new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", true, false)),
                 new OperationCompletedEvent(SOURCE, outcome)), published);
-        assertTrue(model.isEditing());
+        assertTrue(lastEditorState().editing());
         assertFalse(model.hasPendingEdits());
     }
 
@@ -492,7 +506,7 @@ class FileModelTest {
         model.editContent("hello");
 
         assertEquals(List.of(new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", true, true))), states);
-        assertEquals(Optional.of("hello"), model.getPendingContent());
+        assertUnsavedContent("hello");
     }
 
     @Test
@@ -540,7 +554,7 @@ class FileModelTest {
 
         assertEquals(List.of(new OperationCompletedEvent(SOURCE, refused)), outcomes);
         assertTrue(states.isEmpty());
-        assertEquals(Optional.of("hello world"), mockedModel.getPendingContent());
+        assertTrue(mockedModel.hasPendingEdits());
     }
 
     @Test
@@ -558,7 +572,7 @@ class FileModelTest {
                 new EditorStateChangedEvent(SOURCE, null, new EditorState("a.txt", true, false)),
                 new OperationCompletedEvent(SOURCE, OperationOutcome.success(FileModel.FILE_RESET_KEY, "a.txt"))), published);
         assertFalse(model.hasPendingEdits());
-        assertTrue(model.isEditing());
+        assertTrue(lastEditorState().editing());
     }
 
     @Test
@@ -629,7 +643,7 @@ class FileModelTest {
         assertEquals(List.of(
                 new FilesChangedEvent(SOURCE, List.of("b.txt"), List.of(new PendingFile("b.txt", PendingChange.NEW))),
                 new OperationCompletedEvent(SOURCE, outcome)), published);
-        assertEquals("", model.getCurrentFileName());
+        assertEquals("", lastEditorState().fileName());
     }
 
     @Test
@@ -640,7 +654,7 @@ class FileModelTest {
 
         model.deleteCurrentFile();
 
-        assertFalse(model.isEditing());
+        assertFalse(lastEditorState().editing());
         assertFalse(model.hasPendingEdits());
         assertTrue(backend.listFiles().files().isEmpty());
     }
@@ -693,9 +707,9 @@ class FileModelTest {
 
         model.selectFile("b.txt");
 
-        assertEquals("a.txt", model.getCurrentFileName());
-        assertTrue(model.isEditing());
-        assertEquals(Optional.of("hello world"), model.getPendingContent());
+        assertEquals("a.txt", lastEditorState().fileName());
+        assertTrue(lastEditorState().editing());
+        assertUnsavedContent("hello world");
     }
 
     @Test
@@ -708,7 +722,7 @@ class FileModelTest {
 
         assertTrue(current.isEmpty());
         assertTrue(outcomes.isEmpty());
-        assertEquals(Optional.of("hello world"), model.getPendingContent());
+        assertUnsavedContent("hello world");
     }
 
     @Test
@@ -753,7 +767,7 @@ class FileModelTest {
         model.createNewFile("c.txt");
         model.selectFile("a.txt");
 
-        assertEquals(Optional.of("hello world"), model.getPendingContent());
+        assertUnsavedContent("hello world");
     }
 
     @Test
@@ -769,7 +783,7 @@ class FileModelTest {
         model.selectFile("a.txt");
 
         assertTrue(current.isEmpty());
-        assertEquals("", model.getCurrentFileName());
+        assertEquals("", lastEditorState().fileName());
         OperationOutcome outcome = last(outcomes).outcome();
         assertTrue(outcome.isError());
         assertEquals(FileModel.FILE_REMOVED_KEY, outcome.messageKey());
@@ -793,7 +807,7 @@ class FileModelTest {
         model.selectFile("a.txt");
 
         assertTrue(current.isEmpty());
-        assertEquals("b.txt", model.getCurrentFileName());
+        assertEquals("b.txt", lastEditorState().fileName());
         assertEquals(FileModel.FILE_REMOVED_KEY, last(outcomes).outcome().messageKey());
         assertEquals(List.of(new FileSelectionRejectedEvent(SOURCE, "b.txt")), rejected);
     }
@@ -806,13 +820,13 @@ class FileModelTest {
         model.selectFile("a.txt");
 
         model.deleteFile("a.txt");
-        assertEquals("", model.getCurrentFileName());
+        assertEquals("", lastEditorState().fileName());
 
         List<CurrentFileChangedEvent> current = record(events, CurrentFileChangedEvent.class);
         model.selectFile("a.txt");
 
         assertTrue(current.isEmpty());
-        assertEquals("", model.getCurrentFileName());
+        assertEquals("", lastEditorState().fileName());
     }
 
     @Test
@@ -826,7 +840,7 @@ class FileModelTest {
 
         model.selectFile("a.txt");
 
-        assertEquals("a.txt", model.getCurrentFileName());
+        assertEquals("a.txt", lastEditorState().fileName());
         assertEquals(List.of(new CurrentFileChangedEvent(SOURCE, "a.txt", "")), current);
     }
 
@@ -842,8 +856,8 @@ class FileModelTest {
         events.fireEvent(new RepositoryReplacedEvent(SOURCE));
 
         assertFalse(model.hasPendingEdits());
-        assertFalse(model.isEditing());
-        assertEquals("", model.getCurrentFileName());
+        assertFalse(lastEditorState().editing());
+        assertEquals("", lastEditorState().fileName());
     }
 
     @Test

@@ -524,10 +524,10 @@ class MiniGitApplicationImplTest {
         MiniGitApplication application = applicationOver(repositories);
         application.createRepository();
         Repository repository = repositories.requireCurrentRepository();
-        Branch dev = new Branch("dev");
-        repository.addBranch(dev);
-        repository.addBranch(new Branch("feature"));
-        repository.setCurrentBranch(dev);
+        repository.createBranch("dev");
+        repository.checkout("main");
+        repository.createBranch("feature");
+        repository.checkout("dev");
 
         BranchListResult result = application.listBranches();
 

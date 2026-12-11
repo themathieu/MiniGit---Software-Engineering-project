@@ -1,5 +1,6 @@
 package ch.supsi.minigit.backend.dataaccess.format;
 
+import ch.supsi.minigit.backend.business.RepositoryStore;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Repository;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -26,7 +27,7 @@ public final class JsonRepositoryFormat {
         try {
             return mapper.writeValueAsString(RepositoryDocumentMapper.toDocument(repository));
         } catch (JsonProcessingException e) {
-            throw new DomainException(e, RepositoryDocument.INVALID_KEY);
+            throw new DomainException(e, RepositoryStore.INVALID_KEY);
         }
     }
 
@@ -35,7 +36,7 @@ public final class JsonRepositoryFormat {
         try {
             return RepositoryDocumentMapper.toRepository(mapper.readValue(json, RepositoryDocument.class));
         } catch (JsonProcessingException | DomainException e) {
-            throw new DomainException(e, RepositoryDocument.INVALID_KEY);
+            throw new DomainException(e, RepositoryStore.INVALID_KEY);
         }
     }
 

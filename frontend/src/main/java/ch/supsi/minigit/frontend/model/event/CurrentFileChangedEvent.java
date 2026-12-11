@@ -26,10 +26,6 @@ public final class CurrentFileChangedEvent extends AbstractEvent {
         return this.content;
     }
 
-    public boolean hasFile() {
-        return !this.fileName.isEmpty();
-    }
-
     @Override
     public boolean equals(Object other) {
         if (this == other) {

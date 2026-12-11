@@ -14,14 +14,12 @@ class CurrentFileChangedEventTest {
 
         assertEquals("a.txt", event.fileName());
         assertEquals("hello", event.content());
-        assertTrue(event.hasFile());
     }
 
     @Test
-    void noneHasNoFileAndNoContent() {
+    void noneHasNoFileNameAndNoContent() {
         CurrentFileChangedEvent event = CurrentFileChangedEvent.none(SOURCE);
 
-        assertFalse(event.hasFile());
         assertEquals("", event.fileName());
         assertEquals("", event.content());
     }

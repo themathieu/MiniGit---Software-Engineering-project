@@ -257,7 +257,6 @@ class TextFileTest {
 
         assertFalse(file.isDeleted());
         assertTrue(file.getDeletionDate().isEmpty());
-        assertTrue(file.getLastDeletionDate().isEmpty());
     }
 
     @Test
@@ -270,7 +269,6 @@ class TextFileTest {
 
         assertTrue(file.isDeleted());
         assertTrue(file.getDeletionDate().isEmpty());
-        assertTrue(file.getLastDeletionDate().isEmpty());
         assertEquals(FileState.REMOVED, file.getState());
     }
 
@@ -284,7 +282,6 @@ class TextFileTest {
 
         assertTrue(file.isDeleted());
         assertEquals(T1, file.getDeletionDate().orElseThrow());
-        assertEquals(T1, file.getLastDeletionDate().orElseThrow());
         assertEquals(FileState.UNCHANGED, file.getState());
     }
 

@@ -13,11 +13,11 @@ public class JpaManager {
     private EntityManagerFactory entityManagerFactory;
 
     public JpaManager(String persistenceUnitName) {
-        this.persistenceUnitName =  Objects.requireNonNull(persistenceUnitName, "persistenceUnitName must not be null");
+        this.persistenceUnitName = Objects.requireNonNull(persistenceUnitName, "persistenceUnitName must not be null");
     }
 
     public synchronized EntityManagerFactory getEntityManagerFactory() {
-        if(entityManagerFactory == null || !entityManagerFactory.isOpen()) {
+        if (entityManagerFactory == null || !entityManagerFactory.isOpen()) {
             entityManagerFactory = Persistence.createEntityManagerFactory(persistenceUnitName);
         }
         return entityManagerFactory;

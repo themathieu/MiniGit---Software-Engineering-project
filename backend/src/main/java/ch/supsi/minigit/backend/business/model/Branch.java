@@ -53,10 +53,6 @@ public final class Branch {
         return Optional.ofNullable(files.get(fileName));
     }
 
-    public Optional<TextFile> findDeletedFile(String fileName) {
-        return Optional.ofNullable(files.get(fileName)).filter(TextFile::isDeleted);
-    }
-
     public Collection<TextFile> getAllFiles() {
         return Collections.unmodifiableCollection(files.values());
     }
@@ -143,18 +139,18 @@ public final class Branch {
         Objects.requireNonNull(fileNames, "fileNames cannot be null");
         Objects.requireNonNull(date, "date cannot be null");
 
-        if(message.isBlank()) {
+        if (message.isBlank()) {
             throw new DomainException(BLANK_COMMIT_MESSAGE_KEY);
         }
 
         Set<String> requested = new LinkedHashSet<>(fileNames);
-        if(requested.isEmpty()) {
+        if (requested.isEmpty()) {
             throw new DomainException(NO_FILES_TO_COMMIT_KEY);
         }
 
         List<TextFile> toCommit = new ArrayList<>();
         List<TextFile> removalsToCommit = new ArrayList<>();
-        for(String name : requested) {
+        for (String name : requested) {
             TextFile file = files.get(name);
             if (file == null) {
                 throw new DomainException(UNKNOWN_FILE_KEY, name);

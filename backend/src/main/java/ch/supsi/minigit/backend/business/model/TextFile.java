@@ -120,10 +120,6 @@ public final class TextFile {
         return Optional.ofNullable(deletionDate);
     }
 
-    public Optional<Instant> getLastDeletionDate() {
-        return getDeletionDate();
-    }
-
     public Optional<Instant> getLastRelevantDate() {
         return isDeleted() ? getDeletionDate() : getLastCommitDate();
     }

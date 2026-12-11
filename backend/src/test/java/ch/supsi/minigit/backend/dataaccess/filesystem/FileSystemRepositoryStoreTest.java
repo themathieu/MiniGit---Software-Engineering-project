@@ -7,7 +7,6 @@ import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.Repository;
 import ch.supsi.minigit.backend.business.model.TextFile;
 import ch.supsi.minigit.backend.dataaccess.format.JsonRepositoryFormat;
-import ch.supsi.minigit.backend.dataaccess.format.RepositoryDocument;
 import ch.supsi.minigit.backend.dataaccess.format.RepositoryDocumentMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -135,7 +134,7 @@ class FileSystemRepositoryStoreTest extends RepositoryStoreContractTest {
 
         DomainException e = assertThrows(DomainException.class, () -> createStore().load("notes.txt"));
 
-        assertEquals(RepositoryDocument.INVALID_KEY, e.getMessageKey());
+        assertEquals(RepositoryStore.INVALID_KEY, e.getMessageKey());
         assertEquals(List.of(), e.getParameters());
     }
 
@@ -151,7 +150,7 @@ class FileSystemRepositoryStoreTest extends RepositoryStoreContractTest {
 
         for (String name : List.of("empty.json", "truncated.json", "bad-branch.json")) {
             DomainException e = assertThrows(DomainException.class, () -> store.load(name));
-            assertEquals(RepositoryDocument.INVALID_KEY, e.getMessageKey());
+            assertEquals(RepositoryStore.INVALID_KEY, e.getMessageKey());
             assertEquals(List.of(), e.getParameters());
         }
     }

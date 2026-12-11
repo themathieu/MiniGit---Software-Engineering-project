@@ -4,7 +4,7 @@ import java.text.MessageFormat;
 import java.util.*;
 
 
-public class ResourceBundleMessageProvider implements MessageProvider{
+public class ResourceBundleMessageProvider implements MessageProvider {
 
     public static final Locale FALLBACK_LOCALE = Locale.ENGLISH;
 

@@ -201,7 +201,7 @@ class DefaultVersionControlServiceTest {
         VersionControlService service = new DefaultVersionControlService(repositories, CLOCK);
         service.createBranch("dev");
         Repository repository = repositories.requireCurrentRepository();
-        repository.setCurrentBranch(repository.getBranches().get(0));
+        repository.checkout("main");
 
         service.deleteBranch("dev");
 

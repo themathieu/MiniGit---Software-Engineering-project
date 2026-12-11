@@ -1,7 +1,7 @@
 package ch.supsi.minigit.frontend.model;
 
 
-public interface RepositoryEventHandler extends EventHandler{
+public interface RepositoryEventHandler extends EventHandler {
     void createRepository();
 
     void createBranch(String branchName);

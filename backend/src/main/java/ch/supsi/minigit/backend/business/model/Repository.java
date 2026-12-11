@@ -53,20 +53,6 @@ public class Repository {
         return currentBranch;
     }
 
-    public void addBranch(Branch branch) throws DomainException {
-        if (branches.contains(branch)) {
-            throw new DomainException(DUPLICATE_BRANCH_KEY, branch.getName());
-        }
-        branches.add(branch);
-    }
-
-    public void setCurrentBranch(Branch branch) throws DomainException {
-        if (!branches.contains(branch)) {
-            throw new DomainException(UNKNOWN_BRANCH_KEY, branch.getName());
-        }
-        this.currentBranch = branch;
-    }
-
     public Branch createBranch(String name) throws DomainException {
         Names.requireValid(name);
         for (Branch b : branches) {

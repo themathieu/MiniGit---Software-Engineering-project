@@ -11,5 +11,5 @@ public interface PreferencesService {
 
     Preferences getSavedPreferences();
 
-    void save (Preferences preferences) throws DomainException;
+    void save(Preferences preferences) throws DomainException;
 }

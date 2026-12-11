@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class EditorStateTest {
 
     @Test
-    void readOnlyIsNotEditingAndHasNothingToSave() {
-        EditorState state = EditorState.readOnly("a.txt");
+    void aReadOnlyStateHoldsTheFileNameAndHasNothingToSave() {
+        EditorState state = new EditorState("a.txt", false, false);
 
         assertEquals("a.txt", state.fileName());
         assertFalse(state.editing());

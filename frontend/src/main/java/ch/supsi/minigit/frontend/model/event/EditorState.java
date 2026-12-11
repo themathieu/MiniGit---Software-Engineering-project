@@ -10,8 +10,4 @@ public record EditorState(String fileName, boolean editing, boolean pendingEdits
             throw new IllegalArgumentException("pending edits exist only while editing");
         }
     }
-
-    public static EditorState readOnly(String fileName) {
-        return new EditorState(fileName, false, false);
-    }
 }

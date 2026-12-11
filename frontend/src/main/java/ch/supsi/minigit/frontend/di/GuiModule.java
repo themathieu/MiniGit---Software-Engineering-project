@@ -31,7 +31,6 @@ import ch.supsi.minigit.frontend.view.UserFeedbackViewFxml;
 import ch.supsi.minigit.frontend.view.WidgetColleague;
 import ch.supsi.minigit.frontend.view.WidgetDirector;
 import ch.supsi.minigit.frontend.view.dialog.Dialogs;
-import ch.supsi.minigit.frontend.view.dialog.QuitConfirmationDialog;
 import com.google.inject.AbstractModule;
 import com.google.inject.Provider;
 import com.google.inject.Provides;
@@ -101,7 +100,7 @@ public class GuiModule extends AbstractModule {
     @Provides
     @Singleton
     ExitController exitController(ExitModel model, MessageProvider messages) {
-        return new ExitController(model, new QuitConfirmationDialog(messages));
+        return new ExitController(model, Dialogs.quitConfirmation(messages));
     }
 
     //COMMANDS

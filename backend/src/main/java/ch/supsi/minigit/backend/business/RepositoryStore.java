@@ -8,6 +8,7 @@ public interface RepositoryStore {
 
     String NOT_FOUND_KEY = "error.repository.not.found";
     String STORE_FAILED_KEY = "error.repository.store";
+    String INVALID_KEY = "error.repository.format.invalid";
 
     void save(Repository repository, String location) throws DomainException;
 

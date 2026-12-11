@@ -572,7 +572,6 @@ public class BranchTest {
         TextFile deletedFile = branch.findFile("a.txt").orElseThrow();
         assertTrue(deletedFile.isDeleted());
         assertTrue(deletedFile.getDeletionDate().isEmpty());
-        assertTrue(branch.findDeletedFile("a.txt").isPresent());
 
         assertFalse(branch.containsFile("a.txt"));
         assertFalse(branch.getFiles().contains(deletedFile));

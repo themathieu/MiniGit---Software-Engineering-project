@@ -116,18 +116,22 @@ public final class Dialogs {
     }
 
     public static BooleanSupplier discardUnsavedChangesConfirmation(MessageProvider messages) {
+        return yesNoConfirmation(messages, "dialog.unsaved", "unsavedChangesDialog");
+    }
+
+    public static BooleanSupplier quitConfirmation(MessageProvider messages) {
+        return yesNoConfirmation(messages, "dialog.quit", "quitDialog");
+    }
+
+    private static BooleanSupplier yesNoConfirmation(MessageProvider messages, String keyPrefix, String id) {
         return () -> {
             ButtonType yes = new ButtonType(messages.message("dialog.yes"), ButtonBar.ButtonData.YES);
             ButtonType no = new ButtonType(messages.message("dialog.no"), ButtonBar.ButtonData.NO);
 
-            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, messages.message("dialog.unsaved.content"), yes, no);
-            dialog.setTitle(messages.message("dialog.unsaved.title"));
-            dialog.setHeaderText(messages.message("dialog.unsaved.header"));
-
-            String id = "unsavedChangesDialog";
-            dialog.getDialogPane().setId(id);
-            dialog.getDialogPane().lookupButton(yes).setId(id + "OkButton");
-            dialog.getDialogPane().lookupButton(no).setId(id + "CancelButton");
+            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, messages.message(keyPrefix + ".content"), yes, no);
+            dialog.setTitle(messages.message(keyPrefix + ".title"));
+            dialog.setHeaderText(messages.message(keyPrefix + ".header"));
+            setIds(dialog, id);
 
             return dialog.showAndWait().filter(button -> button == yes).isPresent();
         };

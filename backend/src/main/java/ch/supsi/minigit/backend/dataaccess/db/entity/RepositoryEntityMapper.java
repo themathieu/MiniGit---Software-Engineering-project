@@ -1,19 +1,17 @@
 package ch.supsi.minigit.backend.dataaccess.db.entity;
 
+import ch.supsi.minigit.backend.business.RepositoryStore;
 import ch.supsi.minigit.backend.business.exception.DomainException;
 import ch.supsi.minigit.backend.business.model.Branch;
 import ch.supsi.minigit.backend.business.model.Commit;
 import ch.supsi.minigit.backend.business.model.Repository;
 import ch.supsi.minigit.backend.business.model.TextFile;
-import ch.supsi.minigit.backend.dataaccess.format.RepositoryDocument;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 public class RepositoryEntityMapper {
-
-    public static final String INVALID_KEY = RepositoryDocument.INVALID_KEY;
 
     private RepositoryEntityMapper() {
     }
@@ -27,6 +25,14 @@ public class RepositoryEntityMapper {
     }
 
     public static Repository toRepository(RepositoryEntity entity) throws DomainException {
+        try {
+            return restore(entity);
+        } catch (DomainException e) {
+            throw new DomainException(e, RepositoryStore.INVALID_KEY);
+        }
+    }
+
+    private static Repository restore(RepositoryEntity entity) throws DomainException {
         required(entity);
 
         List<Branch> branches = new ArrayList<>();
@@ -99,7 +105,7 @@ public class RepositoryEntityMapper {
     }
 
     private static DomainException invalid() {
-        return new DomainException(INVALID_KEY);
+        return new DomainException(RepositoryStore.INVALID_KEY);
     }
 
 
