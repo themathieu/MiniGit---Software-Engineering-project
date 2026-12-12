@@ -41,47 +41,70 @@ public final class Dialogs {
         }
     }
 
+    private static ButtonType ok(MessageProvider messages) {
+        return new ButtonType(messages.message("dialog.ok"), ButtonBar.ButtonData.OK_DONE);
+    }
+
+    private static ButtonType cancel(MessageProvider messages) {
+        return new ButtonType(messages.message("dialog.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
+    }
+
     public static Predicate<String> deleteFileConfirmation(MessageProvider messages) {
-        return fileName -> {
-            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
-            dialog.setTitle(messages.message("dialog.file.delete.title"));
-            dialog.setHeaderText(messages.message("dialog.file.delete.header", List.of(fileName)));
-            dialog.setContentText(messages.message("dialog.file.delete.content"));
-            setIds(dialog, "deleteFileDialog");
-            return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
-        };
+        return fileName -> okCancelConfirmation(messages, messages.message("dialog.file.delete.title"),
+                messages.message("dialog.file.delete.header", List.of(fileName)),
+                messages.message("dialog.file.delete.content"), "deleteFileDialog");
+    }
+
+    public static BooleanSupplier deleteCurrentFileConfirmation(MessageProvider messages) {
+        return () -> okCancelConfirmation(messages, messages.message("dialog.file.delete.title"),
+                messages.message("dialog.file.delete.current.header"),
+                messages.message("dialog.file.delete.content"), "deleteCurrentFileDialog");
+    }
+
+    public static BooleanSupplier resetFileConfirmation(MessageProvider messages) {
+        return () -> okCancelConfirmation(messages, messages.message("dialog.file.reset.title"),
+                messages.message("dialog.file.reset.header"),
+                messages.message("dialog.file.reset.content"), "resetFileDialog");
+    }
+
+    private static boolean okCancelConfirmation(MessageProvider messages, String title, String header, String content,
+                                                String id) {
+        ButtonType ok = ok(messages);
+        Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, content, ok, cancel(messages));
+        dialog.setTitle(title);
+        dialog.setHeaderText(header);
+        setIds(dialog, id);
+        return dialog.showAndWait().filter(button -> button == ok).isPresent();
     }
 
     public static Supplier<Optional<String>> newFileName(MessageProvider messages) {
-        return () -> {
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle(messages.message("dialog.file.new.title"));
-            dialog.setHeaderText(messages.message("dialog.file.new.header"));
-            dialog.setContentText(messages.message("dialog.file.new.content"));
-            setIds(dialog, "newFileDialog");
-            dialog.getEditor().setId("newFileDialogNameField");
-            return dialog.showAndWait();
-        };
+        return textInput(messages, "dialog.file.new", "newFileDialog");
     }
 
     public static Supplier<Optional<String>> newBranchName(MessageProvider messages) {
-        return () -> {
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle(messages.message("dialog.branch.new.title"));
-            dialog.setHeaderText(messages.message("dialog.branch.new.header"));
-            dialog.setContentText(messages.message("dialog.branch.new.content"));
-            setIds(dialog, "newBranchDialog");
-            dialog.getEditor().setId("newBranchDialogNameField");
-            return dialog.showAndWait();
-        };
+        return textInput(messages, "dialog.branch.new", "newBranchDialog");
     }
 
     public static Supplier<Optional<String>> repositoryName(MessageProvider messages) {
-        return repositoryNameDialog(messages, "dialog.repository.save", "saveRepositoryDialog");
+        return textInput(messages, "dialog.repository.save", "saveRepositoryDialog");
     }
 
     public static Supplier<Optional<String>> openRepositoryName(MessageProvider messages) {
-        return repositoryNameDialog(messages, "dialog.repository.open", "openRepositoryDialog");
+        return textInput(messages, "dialog.repository.open", "openRepositoryDialog");
+    }
+
+    // TextInputDialog returns the text for any button whose data is OK_DONE, so the translated OK still works
+    private static Supplier<Optional<String>> textInput(MessageProvider messages, String keyPrefix, String id) {
+        return () -> {
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.getDialogPane().getButtonTypes().setAll(ok(messages), cancel(messages));
+            dialog.setTitle(messages.message(keyPrefix + ".title"));
+            dialog.setHeaderText(messages.message(keyPrefix + ".header"));
+            dialog.setContentText(messages.message(keyPrefix + ".content"));
+            setIds(dialog, id);
+            dialog.getEditor().setId(id + "NameField");
+            return dialog.showAndWait();
+        };
     }
 
     public static Supplier<Optional<String>> repositoryFile(MessageProvider messages) {
@@ -90,18 +113,6 @@ public final class Dialogs {
 
     public static Supplier<Optional<String>> openRepositoryFile(MessageProvider messages) {
         return repositoryFileChooser(messages, "dialog.repository.open", chooser -> chooser.showOpenDialog(null));
-    }
-
-    private static Supplier<Optional<String>> repositoryNameDialog(MessageProvider messages, String keyPrefix, String id) {
-        return () -> {
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle(messages.message(keyPrefix + ".title"));
-            dialog.setHeaderText(messages.message(keyPrefix + ".header"));
-            dialog.setContentText(messages.message(keyPrefix + ".content"));
-            setIds(dialog, id);
-            dialog.getEditor().setId(id + "NameField");
-            return dialog.showAndWait();
-        };
     }
 
     private static Supplier<Optional<String>> repositoryFileChooser(MessageProvider messages, String keyPrefix,
@@ -137,28 +148,6 @@ public final class Dialogs {
         };
     }
 
-    public static BooleanSupplier deleteCurrentFileConfirmation(MessageProvider messages) {
-        return () -> {
-            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
-            dialog.setTitle(messages.message("dialog.file.delete.title"));
-            dialog.setHeaderText(messages.message("dialog.file.delete.current.header"));
-            dialog.setContentText(messages.message("dialog.file.delete.content"));
-            setIds(dialog, "deleteCurrentFileDialog");
-            return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
-        };
-    }
-
-    public static BooleanSupplier resetFileConfirmation(MessageProvider messages) {
-        return () -> {
-            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
-            dialog.setTitle(messages.message("dialog.file.reset.title"));
-            dialog.setHeaderText(messages.message("dialog.file.reset.header"));
-            dialog.setContentText(messages.message("dialog.file.reset.content"));
-            setIds(dialog, "resetFileDialog");
-            return dialog.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
-        };
-    }
-
     public static Function<PreferencesInfo, Optional<PreferencesInfo>> preferences(
             MessageProvider messages, List<String> languageCodes, List<String> persistenceCodes) {
         return current -> {
@@ -175,13 +164,14 @@ public final class Dialogs {
             grid.addRow(0, new Label(messages.message("dialog.preferences.language")), language);
             grid.addRow(1, new Label(messages.message("dialog.preferences.persistence")), persistence);
 
+            ButtonType ok = ok(messages);
             Dialog<PreferencesInfo> dialog = new Dialog<>();
             dialog.setTitle(messages.message("dialog.preferences.title"));
             dialog.setHeaderText(messages.message("dialog.preferences.header"));
             dialog.getDialogPane().setContent(grid);
-            dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            dialog.getDialogPane().getButtonTypes().addAll(ok, cancel(messages));
             setIds(dialog, "preferencesDialog");
-            dialog.setResultConverter(button -> button == ButtonType.OK
+            dialog.setResultConverter(button -> button == ok
                     ? new PreferencesInfo(language.getValue(), persistence.getValue())
                     : null);
             return dialog.showAndWait();
@@ -190,16 +180,15 @@ public final class Dialogs {
 
     public static Consumer<ApplicationInfo> about(MessageProvider messages) {
         return info -> {
-            Alert popup = new Alert(Alert.AlertType.INFORMATION);
-            popup.setTitle(messages.message("dialog.about.title"));
-            popup.setHeaderText(info.name());
-            popup.setContentText(messages.message("dialog.about.content", List.of(
+            Alert popup = new Alert(Alert.AlertType.INFORMATION, messages.message("dialog.about.content", List.of(
                     info.release(),
                     String.join(", ", info.developers()),
                     info.clientBuildInfo().version(),
                     info.clientBuildInfo().buildDate(),
                     info.backendBuildInfo().version(),
-                    info.backendBuildInfo().buildDate())));
+                    info.backendBuildInfo().buildDate())), ok(messages));
+            popup.setTitle(messages.message("dialog.about.title"));
+            popup.setHeaderText(info.name());
             setIds(popup, "aboutPopup");
             popup.showAndWait();
         };
@@ -207,10 +196,9 @@ public final class Dialogs {
 
     public static Consumer<List<String>> help(MessageProvider messages) {
         return synopses -> {
-            Alert popup = new Alert(Alert.AlertType.INFORMATION);
+            Alert popup = new Alert(Alert.AlertType.INFORMATION, String.join("\n", synopses), ok(messages));
             popup.setTitle(messages.message("dialog.help.title"));
             popup.setHeaderText(messages.message("dialog.help.header"));
-            popup.setContentText(String.join("\n", synopses));
             setIds(popup, "helpPopup");
             popup.showAndWait();
         };

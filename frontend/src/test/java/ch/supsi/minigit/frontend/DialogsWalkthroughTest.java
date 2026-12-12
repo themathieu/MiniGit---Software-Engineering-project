@@ -1,5 +1,6 @@
 package ch.supsi.minigit.frontend;
 
+import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.DialogPane;
 import org.junit.jupiter.api.Test;
@@ -66,6 +67,9 @@ public class DialogsWalkthroughTest extends AbstractMainGUITest {
             assertNotNull(language.getValue());
             assertFalse(persistence.getItems().isEmpty());
             assertNotNull(persistence.getValue());
+
+            assertEquals("OK", lookup("#preferencesDialogOkButton").queryAs(Button.class).getText());
+            assertEquals("Cancel", lookup("#preferencesDialogCancelButton").queryAs(Button.class).getText());
 
             clickOn("#preferencesDialogCancelButton");
             WaitForAsyncUtils.waitForFxEvents();
