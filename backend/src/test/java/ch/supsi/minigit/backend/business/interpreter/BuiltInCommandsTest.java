@@ -55,7 +55,7 @@ class BuiltInCommandsTest {
     void helpListsTheSynopsisOfTheBuiltInCommands() {
         CommandOutcome result = run("help");
 
-        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "ls [-l]", "merge BRANCH", "rm FILE...", "touch FILE..."), result.output());
+        assertEquals(List.of("branch -l | -s | -d BRANCH", "checkout [-b] BRANCH", "clear", "commit -m \"message\" FILE...", "help", "ls [-l] FILE...", "merge BRANCH", "rm FILE...", "touch FILE..."), result.output());
         verifyNoInteractions(files, versionControl);
     }
 
@@ -437,11 +437,61 @@ class BuiltInCommandsTest {
     }
 
     @Test
-    void lsTakesNoArguments() {
-        CommandOutcome result = run("ls a.txt");
+    void lsWithNamesPrintsOnlyThoseFiles() throws DomainException {
+        when(versionControl.branchStatus()).thenReturn(List.of(new FileStatus("d.txt", FileState.REMOVED)));
+        when(files.listFiles(List.of("a.txt", "c.txt"))).thenReturn(List.of(committed("a.txt"), added("c.txt")));
+
+        CommandOutcome result = run("ls a.txt c.txt");
+
+        assertTrue(result.success());
+        assertEquals(List.of("  a.txt", "+ c.txt"), result.output());
+        verify(files, never()).listFiles();
+    }
+
+    @Test
+    void lsWithNamesPrintsARequestedRemovalWithItsMark() throws DomainException {
+        when(versionControl.branchStatus()).thenReturn(List.of(
+                new FileStatus("d.txt", FileState.REMOVED),
+                new FileStatus("e.txt", FileState.REMOVED)));
+        when(files.listFiles(List.of("a.txt"))).thenReturn(List.of(committed("a.txt")));
+
+        CommandOutcome result = run("ls a.txt d.txt");
+
+        assertEquals(List.of("  a.txt", "- d.txt"), result.output());
+    }
+
+    @Test
+    void lsWithOnlyRemovedNamesDoesNotListTheOtherFiles() throws DomainException {
+        when(versionControl.branchStatus()).thenReturn(List.of(new FileStatus("d.txt", FileState.REMOVED)));
+
+        CommandOutcome result = run("ls d.txt");
+
+        assertEquals(List.of("- d.txt"), result.output());
+        verify(files, never()).listFiles();
+        verify(files, never()).listFiles(anyList());
+    }
+
+    @Test
+    void lsLongWithNamesAddsTheDetailsOfThoseFiles() throws DomainException {
+        when(versionControl.branchStatus()).thenReturn(List.of());
+        when(files.listFiles(List.of("b.txt"))).thenReturn(List.of(modified("b.txt")));
+        String date = BuiltInCommands.COMMIT_DATE_FORMAT.format(COMMIT);
+
+        CommandOutcome result = run("ls -l b.txt");
+
+        assertEquals(List.of("  b.txt*  " + date), result.output());
+    }
+
+    @Test
+    void lsWithAnUnknownFileShowsTheErrorOfTheDomain() throws DomainException {
+        when(versionControl.branchStatus()).thenReturn(List.of());
+        when(files.listFiles(List.of("x.txt"))).thenThrow(new DomainException("error.file.unknown", "x.txt"));
+
+        CommandOutcome result = run("ls x.txt");
 
         assertFalse(result.success());
-        assertEquals(List.of("ls [-l]"), result.parameters());
+        assertEquals("error.file.unknown", result.messageKey());
+        assertEquals(List.of("x.txt"), result.parameters());
     }
 
     @Test

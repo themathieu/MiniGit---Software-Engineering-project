@@ -56,7 +56,7 @@ public class BuiltInCommandsContracts {
 
     public static final CommandContract LS_CONTRACT = CommandContract.builder("ls")
             .option(OptionSpec.flag("-l"))
-            .arguments(0, 0)
-            .synopsis("ls [-l]")
+            .arguments(0, CommandContract.UNLIMITED)
+            .synopsis("ls [-l] FILE...")
             .build();
 }

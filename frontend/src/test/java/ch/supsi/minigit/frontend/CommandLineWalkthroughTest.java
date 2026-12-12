@@ -91,7 +91,7 @@ public class CommandLineWalkthroughTest extends AbstractMainGUITest {
                     "branch -l | -s | -d BRANCH",
                     "checkout [-b] BRANCH",
                     "merge BRANCH",
-                    "ls [-l]")) {
+                    "ls [-l] FILE...")) {
                 assertTrue(output.contains(synopsis + "\n"), "help should list: " + synopsis);
             }
         });

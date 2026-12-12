@@ -118,14 +118,30 @@ public final class BuiltInCommands {
     private static CommandOutcome list(ValidatedCommand cmd, FileService files, VersionControlService versionControl)
             throws DomainException {
         boolean details = cmd.hasOption("-l");
+        List<String> names = cmd.arguments();
+        List<String> removed = versionControl.branchStatus().stream()
+                .filter(status -> status.state() == FileState.REMOVED)
+                .map(FileStatus::fileName)
+                .filter(name -> names.isEmpty() || names.contains(name))
+                .toList();
+        List<String> visibleNames = names.stream()
+                .filter(name -> !removed.contains(name))
+                .toList();
+
         List<String> lines = new ArrayList<>();
-        for (TextFile file : files.listFiles()) {
+        for (TextFile file : visibleFiles(files, names, visibleNames)) {
             lines.add(details ? detailedLine(file) : markOf(file) + file.getName());
         }
-        versionControl.branchStatus().stream()
-                .filter(status -> status.state() == FileState.REMOVED)
-                .forEach(status -> lines.add(REMOVED_FILE_MARK + status.fileName()));
+        removed.forEach(name -> lines.add(REMOVED_FILE_MARK + name));
         return CommandOutcome.success(lines);
+    }
+
+    private static List<TextFile> visibleFiles(FileService files, List<String> names, List<String> visibleNames)
+            throws DomainException {
+        if (names.isEmpty()) {
+            return files.listFiles();
+        }
+        return visibleNames.isEmpty() ? List.of() : files.listFiles(visibleNames);
     }
 
     private static String markOf(TextFile file) {
